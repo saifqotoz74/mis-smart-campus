@@ -80,6 +80,9 @@
     ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['library', 'Library', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['mylib', 'Library', ['student']],
+    ['clinic', 'Clinic', ['super_admin', 'branch_admin']],
+    ['cafeteria', 'Cafeteria', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
+    ['transport', 'Transport', ['super_admin', 'executive', 'branch_admin', 'principal']],
     ['inventory', 'Inventory', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
     ['procure', 'Purchasing', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance', 'teacher']],
     ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
@@ -261,12 +264,25 @@
     return ['admin', h('div', {}, h('h1', {}, 'Audit log'), h('div', { class: 'card scroll' }, h('table', { class: 'tbl' }, h('tr', {}, ['When', 'Who', 'Action', 'Detail'].map((x) => h('th', {}, x))), d.audit.map((a) => h('tr', {}, h('td', {}, a.ts.slice(0, 16).replace('T', ' ')), h('td', {}, a.user_name || '-'), h('td', {}, a.action + ' ' + a.entity), h('td', {}, a.detail))))))];
   }
 
+  function portalExtras(k, w, hl, tr) {
+    const out = [];
+    if (w) out.push(h('h2', { style: 'margin-top:12px' }, 'Cafeteria wallet'), h('div', { class: 'stats' }, stat(money(w.wallet.balance_cents), 'Balance'), stat(money(w.wallet.spent_today_cents), 'Spent today'), stat(w.wallet.daily_limit_cents ? money(w.wallet.daily_limit_cents) : 'none', 'Daily limit')),
+      has('parent') ? h('p', {}, h('button', { class: 'btn sm alt', onclick: () => dialogForm('Daily spending limit (0 = none)', [field('Limit', 'daily_limit', { type: 'number', step: '0.01', min: '0', value: w.wallet.daily_limit_cents / 100 })], (v) => api('POST', '/my/wallet/limit', { student_id: k.id, daily_limit: v.daily_limit }), 'Save') }, 'Set daily limit')) : null,
+      w.transactions.slice(0, 5).map((t) => h('div', { class: 'item' }, h('div', { class: 'main' }, t.note, h('div', { class: 'muted small' }, t.day + ' · ' + t.kind)), h('b', { class: t.amount_cents < 0 ? 'neg' : '' }, money(t.amount_cents)))), h('p', { class: 'muted small' }, 'Online top-up is not connected. Top up at the school desk.'));
+    if (tr && tr.route) out.push(h('h2', { style: 'margin-top:12px' }, 'School bus'), h('p', { class: 'muted small' }, tr.route.name + ' · stop ' + tr.route.stop + ' at ' + tr.route.pickup_time + (tr.route.driver_name ? ' · driver ' + tr.route.driver_name : '')), tr.today.length ? tr.today.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.kind.replace('_', ' ')), h('span', { class: 'muted small' }, x.ts.slice(11, 16) + ' UTC'))) : h('p', { class: 'muted small' }, 'Nothing logged today.'));
+    if (hl) out.push(h('h2', { style: 'margin-top:12px' }, 'Health'), hl.profile.allergies ? h('p', { class: 'note' }, 'Allergies: ' + hl.profile.allergies) : null, hl.overdue ? h('p', { class: 'note' }, hl.overdue + ' vaccine(s) overdue. Please see the school clinic.') : h('p', { class: 'muted small' }, 'Vaccinations are up to date.'), hl.visits.slice(0, 3).map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.complaint, h('div', { class: 'muted small' }, x.ts.slice(0, 10) + ' · ' + x.outcome.replace(/_/g, ' '))))));
+    return h('div', {}, out);
+  }
+
   async function portal() {
     const d = await api('GET', '/portal');
+    const [wal, hl, tr] = await Promise.all([api('GET', '/my/wallet'), api('GET', '/my/health'), api('GET', '/my/transport')].map((p) => p.catch(() => ({ children: [] }))));
+    const by = (x, id) => (x.children.find((c) => c.student.id === id) || null);
     return ['portal', h('div', {}, h('h1', {}, 'My family'), d.children.length ? d.children.map((k) => h('div', { class: 'card' }, h('h2', {}, k.full_name), h('p', { class: 'muted small' }, (k.grade_name ? k.grade_name + ' ' + k.class_name + ' · ' : '') + k.student_no),
       h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((s) => stat(k.attendance_30d[s] || 0, s + ' (30 days)')), stat(money(k.balance_cents), 'Fees due', k.balance_cents ? 'neg' : '')),
       h('h2', {}, 'Recent attendance'), k.recent_attendance.length ? k.recent_attendance.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, a.day), badge(a.status, a.status === 'absent' ? 'bad' : a.status === 'present' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'Nothing yet.'),
       h('h2', { style: 'margin-top:12px' }, 'Invoices'), k.invoices.length ? k.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, i.description, h('div', { class: 'muted small' }, 'Due ' + i.due_on + ' · balance ' + money(i.balance_cents))), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.'),
+      portalExtras(k, by(wal, k.id), by(hl, k.id), by(tr, k.id)),
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + k.id }, 'Report card')), h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
   }
   async function account() {
@@ -500,13 +516,102 @@
     return ['procure', out];
   }
 
+  // Search box that lists matching students and links each to #/<base>/s/<id>.
+  function studentFinder(base) {
+    const list = h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Type a name or student number.'));
+    const box = h('input', { type: 'search', placeholder: 'Search students', 'aria-label': 'Search students', autocomplete: 'off' });
+    let t; box.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => {
+      const q = box.value.trim(); if (!q) { list.replaceChildren(h('p', { class: 'muted' }, 'Type a name or student number.')); return; }
+      try { const d = await api('GET', '/students?q=' + encodeURIComponent(q)); list.replaceChildren(...(d.students.length ? d.students.slice(0, 20).map((x) => h('a', { class: 'item', href: '#/' + base + '/s/' + x.id }, h('div', { class: 'main' }, h('b', {}, x.full_name), h('div', { class: 'muted small' }, x.student_no + (x.class_name ? ' · ' + x.grade_name + ' ' + x.class_name : ''))))) : [h('p', { class: 'muted' }, 'No match.')])); } catch (e) { toast(e.message); }
+    }, 250); });
+    return h('div', {}, h('div', { class: 'field' }, box), list);
+  }
+  const tabs = (base, cur, items) => h('div', { class: 'tabs' }, items.map(([k, t]) => h('a', { href: '#/' + base + (k ? '/' + k : ''), class: (cur || '') === k ? 'on' : '' }, t)));
+  const VST = { given: 'ok', overdue: 'bad', not_due: '' };
+
+  async function clinic(sub, id) {
+    const out = h('div', {}, h('h1', {}, 'Clinic'), needBranch(), tabs('clinic', sub === 's' ? '' : sub, [['', 'Students'], ['overdue', 'Vaccines overdue'], ['visits', 'Visits'], ['vaccines', 'Schedule']]));
+    if (sub === 's' && id) {
+      const d = await api('GET', '/clinic/students/' + id), p = d.profile;
+      out.append(h('p', {}, h('a', { href: '#/clinic' }, 'Back')),
+        h('div', { class: 'card' }, h('h2', {}, d.student.full_name), h('p', { class: 'muted small' }, d.student.student_no + ' · born ' + d.student.dob),
+          p.allergies ? h('p', { class: 'note' }, 'Allergies: ' + p.allergies) : null, p.conditions ? h('p', { class: 'note' }, 'Conditions: ' + p.conditions) : null,
+          h('p', { class: 'muted small' }, 'Blood type: ' + (p.blood_type || 'not recorded') + (p.emergency_note ? ' · ' + p.emergency_note : '')),
+          h('button', { class: 'btn sm alt', onclick: () => dialogForm('Health profile', [field('Blood type', 'blood_type', { value: p.blood_type, max: 5 }), field('Allergies', 'allergies', { value: p.allergies, max: 300 }), field('Conditions', 'conditions', { value: p.conditions, max: 300 }), field('Emergency note', 'emergency_note', { value: p.emergency_note, max: 500 })], (v) => api('PUT', '/clinic/students/' + id + '/profile', v), 'Save') }, 'Edit profile')),
+        h('div', { class: 'card' }, h('h2', {}, 'Emergency contacts'), d.emergency_contacts.length ? d.emergency_contacts.map((g) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, g.full_name), h('div', { class: 'muted small' }, g.relation + (g.is_primary ? ' · primary' : ''))), h('a', { class: 'btn sm', href: 'tel:' + g.phone }, g.phone))) : h('p', { class: 'muted' }, 'No guardian on file.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Vaccinations'), d.vaccinations.length ? d.vaccinations.map((v) => h('div', { class: 'item' }, h('div', { class: 'main' }, v.name, h('div', { class: 'muted small' }, v.given_on ? 'Given ' + v.given_on : 'Due from ' + v.due_age_months + ' months')), badge(v.status.replace('_', ' '), VST[v.status]),
+          v.given_on ? null : h('button', { class: 'btn sm', onclick: () => dialogForm('Record ' + v.name, [field('Date given', 'given_on', { type: 'date', value: todayStr() })], (x) => api('POST', '/clinic/students/' + id + '/vaccinate', { vaccine_id: v.id, given_on: x.given_on }), 'Save') }, 'Record'))) : h('p', { class: 'muted' }, 'No vaccine schedule set up yet.')),
+        h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Visits'), h('button', { class: 'btn sm', onclick: () => dialogForm('Log a clinic visit', [field('Complaint', 'complaint', { required: true, max: 300 }), field('Action taken', 'action', { max: 300 }), field('Medication', 'medication', { max: 100 }), field('Dose', 'dose', { max: 60 }), field('Outcome', 'outcome', { options: [['returned_to_class', 'Back to class'], ['sent_home', 'Sent home (parent is told)'], ['referred', 'Referred (parent is told)']] })], (v) => api('POST', '/clinic/visits', Object.assign({ student_id: Number(id) }, v)), 'Save') }, 'Log visit')),
+          d.visits.length ? d.visits.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.complaint), h('div', { class: 'muted small' }, x.ts.slice(0, 16).replace('T', ' ') + ' · ' + x.outcome.replace(/_/g, ' ') + (x.medication ? ' · ' + x.medication + ' ' + x.dose : '') + ' · ' + (x.by || ''))))) : h('p', { class: 'muted' }, 'No visits.')));
+    } else if (sub === 'overdue') {
+      const d = await api('GET', '/clinic/overdue');
+      out.append(h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Rule based: a vaccine is overdue when the student is past its due age and no dose is recorded.'), d.overdue.length ? d.overdue.map((x) => h('a', { class: 'item', href: '#/clinic/s/' + x.id }, h('div', { class: 'main' }, h('b', {}, x.full_name), h('div', { class: 'muted small' }, x.student_no)), badge(x.vaccine, 'bad'))) : h('p', { class: 'muted' }, 'Everyone is up to date.')));
+    } else if (sub === 'visits') {
+      const d = await api('GET', '/clinic/visits');
+      out.append(h('p', {}, h('button', { class: 'btn alt', onclick: () => download('clinic_visits') }, 'CSV')), h('div', { class: 'card' }, d.visits.length ? d.visits.map((x) => h('a', { class: 'item', href: '#/clinic/s/' + x.student_id }, h('div', { class: 'main' }, h('b', {}, x.full_name), h('div', { class: 'muted small' }, x.complaint + ' · ' + x.ts.slice(0, 16).replace('T', ' '))), badge(x.outcome.replace(/_/g, ' '), x.outcome === 'returned_to_class' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'No visits yet.')));
+    } else if (sub === 'vaccines') {
+      const d = await api('GET', '/clinic/vaccines');
+      out.append(h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add vaccine', [field('Name', 'name', { required: true, max: 80 }), field('Due from age (months)', 'due_age_months', { type: 'number', min: 0, value: 12 })], (v) => api('POST', '/clinic/vaccines', v), 'Save') }, 'Add vaccine')), h('div', { class: 'card' }, d.vaccines.length ? d.vaccines.map((v) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, v.name), h('div', { class: 'muted small' }, 'Due from ' + v.due_age_months + ' months')))) : h('p', { class: 'muted' }, 'No vaccines yet.')));
+    } else out.append(studentFinder('clinic'));
+    return ['clinic', out];
+  }
+
+  async function cafeteria(sub, id) {
+    const w = has('super_admin', 'branch_admin');
+    const out = h('div', {}, h('h1', {}, 'Cafeteria'), needBranch(), tabs('cafeteria', sub === 's' ? '' : sub, [['', 'Wallets'], ['menu', 'Menu'], ['sales', 'Sales']]));
+    if (sub === 's' && id) {
+      const [d, m] = await Promise.all([api('GET', '/cafeteria/students/' + id), api('GET', '/cafeteria/menu')]), wl = d.wallet, cart = {};
+      const total = h('b', {}, money(0));
+      const upd = () => { total.textContent = money(m.items.reduce((t, x) => t + (cart[x.id] || 0) * x.price_cents, 0)); };
+      const pos = async (override) => { try { await sale(override); } catch (e) { if (/^Allergy/.test(e.message) && confirm(e.message + '?')) return sale(true).catch((x) => toast(x.message)); toast(e.message); } };
+      const sale = async (override) => { const r = await api('POST', '/cafeteria/sale', { student_id: Number(id), items: Object.entries(cart).filter(([, q]) => q > 0).map(([k, q]) => ({ menu_id: Number(k), qty: q })), override_allergy: override }); toast('Sold. Balance ' + money(r.balance_cents)); render(); };
+      out.append(h('p', {}, h('a', { href: '#/cafeteria' }, 'Back')), h('div', { class: 'card' }, h('h2', {}, d.student.full_name), h('div', { class: 'stats' }, stat(money(wl.balance_cents), 'Balance'), stat(money(wl.spent_today_cents), 'Spent today'), stat(wl.daily_limit_cents ? money(wl.daily_limit_cents) : 'none', 'Daily limit')),
+        w ? h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => dialogForm('Top up (cash or card at the desk)', [field('Amount', 'amount', { type: 'number', step: '0.01', min: '0.01', required: true })], (v) => api('POST', '/cafeteria/topup', { student_id: Number(id), amount: v.amount }), 'Add money') }, 'Top up'), h('button', { class: 'btn alt', onclick: () => dialogForm('Daily limit (0 = none)', [field('Limit', 'daily_limit', { type: 'number', step: '0.01', min: '0', value: wl.daily_limit_cents / 100 })], (v) => api('POST', '/cafeteria/students/' + id + '/limit', v), 'Save') }, 'Set limit')) : null),
+        w ? h('div', { class: 'card' }, h('h2', {}, 'Sale'), m.items.filter((x) => x.active).map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.name, h('div', { class: 'muted small' }, money(x.price_cents) + (x.allergens ? ' · contains ' + x.allergens : ''))), h('input', { type: 'number', min: 0, max: 20, value: 0, 'aria-label': 'Quantity ' + x.name, style: 'width:70px', oninput: (e) => { cart[x.id] = Number(e.target.value) || 0; upd(); } }))),
+          h('div', { class: 'row sp' }, h('span', {}, 'Total ', total), h('button', { class: 'btn', onclick: async () => { try { await pos(false); } catch (e) { toast(e.message); } } }, 'Charge'))) : null,
+        h('div', { class: 'card' }, h('h2', {}, 'History'), d.transactions.length ? d.transactions.map((t) => h('div', { class: 'item' }, h('div', { class: 'main' }, t.note, h('div', { class: 'muted small' }, t.ts.slice(0, 16).replace('T', ' ') + ' · ' + t.kind)), h('b', { class: t.amount_cents < 0 ? 'neg' : '' }, money(t.amount_cents)),
+          w && t.kind === 'purchase' ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/cafeteria/refund', { tx_id: t.id }), 'Refunded') }, 'Refund') : null)) : h('p', { class: 'muted' }, 'No activity.')));
+    } else if (sub === 'menu') {
+      const d = await api('GET', '/cafeteria/menu');
+      out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add menu item', [field('Name', 'name', { required: true, max: 80 }), field('Category', 'category', { max: 40 }), field('Price', 'price', { type: 'number', step: '0.01', min: '0.01', required: true }), field('Allergens (comma separated)', 'allergens', { max: 120 })], (v) => api('POST', '/cafeteria/menu', v), 'Save') }, 'Add item')) : '',
+        h('div', { class: 'card' }, d.items.length ? d.items.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, money(x.price_cents) + (x.category ? ' · ' + x.category : '') + (x.allergens ? ' · contains ' + x.allergens : ''))), x.active ? null : badge('off', 'warn'),
+          w ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/cafeteria/menu/' + x.id + '/active', { active: !x.active }), 'Saved') }, x.active ? 'Hide' : 'Show') : null)) : h('p', { class: 'muted' }, 'No items yet.')));
+    } else if (sub === 'sales') {
+      const d = await api('GET', '/cafeteria/analytics');
+      out.append(h('p', {}, h('button', { class: 'btn alt', onclick: () => download('cafeteria') }, 'CSV')), h('div', { class: 'card' }, h('div', { class: 'stats' }, stat(money(d.wallet_liability_cents), 'Held in wallets')), h('h2', {}, 'Last 30 days'), d.daily.length ? d.daily.slice(-14).reverse().map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.day, h('div', { class: 'muted small' }, x.tx + ' sales')), h('b', {}, money(x.sales_cents)))) : h('p', { class: 'muted' }, 'No sales yet.'),
+        h('h2', { style: 'margin-top:12px' }, 'Best sellers'), d.top_items.length ? d.top_items.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.name), h('span', { class: 'muted small' }, x.qty + ' sold'), h('b', {}, money(x.revenue_cents)))) : h('p', { class: 'muted' }, 'Nothing yet.')));
+    } else out.append(studentFinder('cafeteria'));
+    return ['cafeteria', out];
+  }
+
+  async function transport(sub, id) {
+    const w = has('super_admin', 'branch_admin');
+    const out = h('div', {}, h('h1', {}, 'Transport'), needBranch());
+    if (sub === 'r' && id) {
+      const d = await api('GET', '/transport/routes/' + id), r = d.route;
+      out.append(h('p', {}, h('a', { href: '#/transport' }, 'Back')), h('div', { class: 'card' }, h('h2', {}, r.name), h('p', { class: 'muted small' }, [r.plate, r.driver_name, r.driver_phone].filter(Boolean).join(' · ') + ' · ' + d.riders.length + ' of ' + r.capacity + ' seats'),
+        h('div', { class: 'actions' }, w ? h('button', { class: 'btn sm', onclick: () => dialogForm('Add stop', [field('Name', 'name', { required: true, max: 80 }), field('Stop number', 'seq', { type: 'number', min: 1, value: d.stops.length + 1 }), field('Pickup time', 'pickup_time', { type: 'time', value: '06:45' })], (v) => api('POST', '/transport/routes/' + id + '/stops', v), 'Save') }, 'Add stop') : null,
+          w && d.stops.length ? h('button', { class: 'btn sm alt', onclick: async () => { const sd = await api('GET', '/students'); dialogForm('Assign a student', [field('Student', 'student_id', { options: opt(sd.students, (x) => x.full_name + ' (' + x.student_no + ')') }), field('Stop', 'stop_id', { options: opt(d.stops, (x) => x.seq + '. ' + x.name + ' ' + x.pickup_time) })], (v) => api('POST', '/transport/riders', { student_id: Number(v.student_id), route_id: Number(id), stop_id: Number(v.stop_id) }), 'Assign'); } }, 'Assign student') : null,
+          h('button', { class: 'btn sm alt', onclick: () => download('transport') }, 'CSV'))),
+        h('div', { class: 'card' }, h('h2', {}, 'Stops'), d.stops.length ? d.stops.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.seq + '. ' + x.name), h('b', {}, x.pickup_time))) : h('p', { class: 'muted' }, 'No stops yet.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Riders today'), d.riders.length ? d.riders.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.full_name), h('div', { class: 'muted small' }, x.seq + '. ' + x.stop + (x.today ? ' · ' + x.today.replace(/,/g, ', ').replace(/_/g, ' ') : ''))),
+          w ? h('button', { class: 'btn sm', onclick: () => dialogForm('Bus log: ' + x.full_name, [field('What happened', 'kind', { options: [['boarded', 'Got on the bus'], ['dropped_off', 'Dropped off'], ['absent', 'Did not take the bus']] })], (v) => api('POST', '/transport/log', { student_id: x.id, kind: v.kind }), 'Save and tell parent') }, 'Log') : null)) : h('p', { class: 'muted' }, 'No riders yet.')));
+    } else {
+      const d = await api('GET', '/transport/routes');
+      out.append(h('p', { class: 'muted small' }, 'Live bus tracking needs a GPS tracker on each bus. Until then, staff log boarding and drop-off and parents get a notice.'),
+        w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add route', [field('Name', 'name', { required: true, max: 60 }), field('Plate', 'plate', { max: 20 }), field('Driver', 'driver_name', { max: 80 }), field('Driver phone', 'driver_phone', { max: 30 }), field('Seats', 'capacity', { type: 'number', min: 1, value: 30 })], (v) => api('POST', '/transport/routes', v), 'Save') }, 'Add route')) : '',
+        h('div', { class: 'card' }, d.routes.length ? d.routes.map((x) => h('a', { class: 'item', href: '#/transport/r/' + x.id }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, (x.driver_name || 'no driver') + ' · ' + x.stops + ' stops')), h('span', { class: 'muted small' }, x.riders + '/' + x.capacity))) : h('p', { class: 'muted' }, 'No routes yet.')));
+    }
+    return ['transport', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
