@@ -75,4 +75,4 @@ Added with their phase: a `provider` interface plus an outbox table, so the app 
 
 ## Two-factor (TOTP)
 - `user_mfa` (user_id PK FK, secret base32, enabled 0|1, last_step, created_at). RFC 6238: SHA1, 6 digits, 30 s, plus or minus one step. `last_step` blocks reuse of a code. Failed codes count toward the same lockout as wrong passwords.
-- Turning it off needs the password and a current code. The secret is stored as text in the database (not encrypted at rest); anyone with DB access could read it.
+- Turning it off needs the password and a current code. The secret is encrypted at rest with AES-256-GCM. The key comes from the `MFA_KEY` env var (32+ characters, run through HKDF-SHA256). Stored form is `v1:iv:tag:ciphertext`, and the user id is bound as authenticated data so a row cannot be copied to another user. Rows written before this change (plain text) are re-encrypted on the first request after deploy. If `MFA_KEY` is missing, two-factor setup and sign-in for users who have it on both fail closed (503). Losing or changing the key locks those users out, so keep it. Not covered: key rotation (a new key needs users to set up again).
