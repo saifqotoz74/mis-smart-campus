@@ -1,0 +1,8 @@
+{
+  "name": "mis-smart-campus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MIS Smart Campus: multi-branch school platform. Node + Turso.",
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=22" }
+}
