@@ -33,6 +33,11 @@ super_admin (everything), executive (read all branches, export), branch_admin (r
 | fee_plans | Fee per grade and year | UNIQUE (year, grade, name), amount > 0 |
 | invoices | One per student and plan | UNIQUE (student, plan), CHECK discount <= amount, paid <= amount - discount |
 | payments | Money received | amount > 0, method CHECK |
+| assessments | Exam, quiz, project per class, subject, term | kind CHECK, max_score > 0, weight 0..100, index (class, subject, term) |
+| scores | Score per student per assessment | PK (assessment, student), score >= 0 (upper bound checked in API against max_score) |
+| homework | Homework per class and subject | index (class, due date) |
+| homework_status | Done, late or missing per student | PK (homework, student) |
+| timetable_slots | Weekly periods | UNIQUE (class, weekday, period), partial UNIQUE (teacher, weekday, period) so a teacher cannot be in two classes at once |
 | notifications | In app alerts | index (user, read_at) |
 | audit | Who did what | index (branch, id) |
 
@@ -44,6 +49,9 @@ Money is stored as integer cents.
 - Invoice generation: `INSERT OR IGNORE` on UNIQUE(student, plan), safe to run twice.
 - Application status changes use compare and set on the old status. Enrolment from an application creates the student once and rolls back on a full class.
 - Attendance uses upsert on (student, day).
+
+## Grading rule
+Subject percent = sum(score / max * weight) / sum(weight) over the assessments the student has a score for. Letter: A 90+, B 80+, C 70+, D 60+, F below. Overall = average of subject percents. Class rank = 1 + number of classmates with a higher overall.
 
 ## API
 `/api/v1/...` (the old `/api/...` path also works). JSON, `Authorization: Bearer`. Errors are `{ "error": "message" }`. Rate limits: 300 requests per minute per user, 60 per minute per IP on public routes (per server instance). CSV exports for students, applications, attendance, invoices, with formula injection protection.
