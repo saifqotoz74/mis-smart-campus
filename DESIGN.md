@@ -83,3 +83,10 @@ Added with their phase: a `provider` interface plus an outbox table, so the app 
 - `exam_attempts` (assessment_id, student_id) PK, answers JSON, points, total_points, source online|teacher. One attempt per student: the online submit inserts a placeholder only if none exists (a second submit gets 409), then marks. A teacher can enter or replace a paper.
 - Marking (rule based): full points when the chosen option equals correct_index, otherwise 0. Score = points / total points x max score of the assessment, written to `scores` (so report cards and rank pick it up). Students never receive `correct_index`.
 - Item analysis: percent of attempts correct per question, flag when below 40 percent. Labelled `method: rules`.
+
+## Library (Phase 3a)
+- `books` (branch_id, title, author, isbn, category, digital_url https only, active) and `book_copies` (book_id, branch_id, barcode UNIQUE, status available|loaned|lost). Barcode is `BRANCHCODE-B<bookid>-<nn>`.
+- `loans` (copy_id, student_id, loaned_on, due_on, returned_on, fine_cents, fine_paid). Partial UNIQUE index `loan_one_open_per_copy` (copy_id WHERE returned_on IS NULL) makes double check out impossible even with two desks. Checkout also claims the copy with a conditional update.
+- Rules (constants in code): 14 day loan, fine 100 cents per day late, max 3 open loans, an overdue book or an unpaid fine blocks new loans.
+- `reservations` (book_id, student_id, status waiting|ready|done|cancelled). Partial UNIQUE index allows one active reservation per student and book. Only when no copy is available. A return makes the oldest waiting reservation `ready`.
+- Permissions: `library:read` (executive, branch admin, principal, teacher), `library:write` (branch admin, super admin). Students use `/my/library` and `/my/reserve` for their own record only.
