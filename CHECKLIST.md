@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 2b part 1 (HR, leave, payroll). MFA done. Next: exam question bank, Arabic RTL.
+Last updated: Phase 2b part 2 (question bank, online exams, auto marking). Next: Arabic RTL, then Phase 3.
 
 ## Core modules (PDF "Core Modules")
 
@@ -22,7 +22,7 @@ Last updated: Phase 2b part 1 (HR, leave, payroll). MFA done. Next: exam questio
 | 6 | Attendance | Done | Daily class attendance, parent alert, rule based risk list. Biometric/RFID capture: Needs hardware (manual entry works). |
 | 7 | Timetable & Scheduling | Partial | Weekly grid per class, teacher double booking blocked, teacher week view. Auto-generation, substitutions, rooms and resources: Planned. |
 | 8 | Homework Management | Partial | Set homework per class and subject, parent alerts, mark done/late/missing with feedback. File submission by students needs object storage: Planned. |
-| 9 | Examinations | Partial | Exams and quizzes as weighted assessments with score entry and range checks. Question bank and online exams: Planned (Phase 2b). |
+| 9 | Examinations | Done (Phase 2b) except proctoring | Exams and quizzes as weighted assessments, question bank (multiple choice, 2 to 6 options, points, difficulty), exam paper built from the bank, open and close, students sit once online, teachers can enter paper answers, auto marking, scores flow into report cards, item analysis. Not done: essay and short answer marking, timers, proctoring, randomised order. |
 | 10 | Grades & Report Cards | Done | Weighted subject grades, letter scale, overall, class rank, per term report card for staff, parents and students. PDF print layout: Planned. |
 | 11 | Parent Portal | Partial | Phase 1: children, attendance, invoices, alerts. Messages, grades, homework come with their modules. Online payment: Needs key. |
 | 12 | Teacher Portal | Partial | Phase 1: my classes, attendance, students of my classes. Rest comes with Phase 2. |
@@ -48,7 +48,7 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 | AI Analytics | Planned: rule based summaries (Phase 3) |
 | AI Recommendation, Behavioral Prediction, Career Advisor | Needs key (model). Rule based versions Planned only where honest. |
 | AI Teacher, Student Tutor, Parent Assistant, Homework Assistant, Chatbot | Needs key (language model). Not faked. |
-| AI Exam Generator, Auto Grading | Auto grading of multiple choice is rule based and Planned (Phase 2). Essay grading Needs key. |
+| AI Exam Generator, Auto Grading | Auto grading of multiple choice is Done and rule based (exact match on the right option). Item analysis is rule based (flags questions most students missed). Generating questions with a language model: Needs OpenAI key. Essay grading: Needs key. |
 | Responsible AI | Done as policy: every AI label says rule based, no hidden automated decisions, humans decide admissions and grades. |
 
 ## Business Intelligence
