@@ -99,3 +99,21 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 - Periods per week per subject, automatic timetable generation (fills empty cells only, spreads days, no teacher double booking). Not an optimiser: a hard case can leave periods unplaced and it says which.
 - Teacher absence by date, automatic substitute (prefers same subject, then fewest recent covers, never a busy teacher), manual change, notification to the substitute. Parents are NOT notified yet.
 - Not done: room capacity vs class size check, teacher preferences, exam timetable.
+
+## Batch 3: online exams (done, tested, not pushed)
+- Quiz settings: time limit, tries allowed, shuffle questions and options per student, hide or show right answers.
+- Server-side timer: the deadline is set when the student starts; a late submit scores zero; an expired unsent session still uses up a try. The page auto-sends at zero.
+- Written answers: teacher grading queue per quiz, score and feedback, student notified, certificate rules re-checked after grading.
+- Not done: random question banks, per-question timers, proctoring or lock-down browser (cannot be done in a web page), file-upload answers.
+
+## Batch 4: report card and GPA (done, tested, not pushed)
+- Grade scale per branch (letter, minimum percent, grade points), validated, editable by branch admin. Default A/B/C/D/F 4-0.
+- Term GPA, cumulative GPA (plain average of subject grade points, stated on the card), class average per subject, class rank, attendance summary for the term.
+- Class teacher and principal comments, written by the right roles only, shown to parent and student.
+- Print layout (A4, signature lines) through the browser's Print / Save as PDF. Not a generated PDF file, no school logo or stamp.
+- Not done: credit-hour weighted GPA, annual or multi-term report, comment banks, report publish/lock workflow.
+
+## Batch 5: fees (done, tested, not pushed)
+- Installment plans per invoice (2 to 12 parts, any first due date and gap), payments fill the parts oldest first, parents see the schedule, overdue is counted per part, daily reminders (3 days before, and when overdue) sent once each by cron.
+- Scholarships and discounts: percent or fixed types per branch, granted only by an administrator (finance staff can view, not grant), applied automatically when invoices are generated and on grant.
+- Not done: late fees, refunds and refund approval (planned in the users batch), online card payments (needs a paid gateway, adapter only), receipts as PDF, sibling discount rules.
