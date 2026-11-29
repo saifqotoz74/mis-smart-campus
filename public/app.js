@@ -80,6 +80,10 @@
     ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['library', 'Library', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['mylib', 'Library', ['student']],
+    ['events', 'Events', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
+    ['smartid', 'Smart ID', ['super_admin', 'branch_admin']],
+    ['comms', 'Announcements', ['super_admin', 'executive', 'branch_admin', 'principal']],
+    ['chat', 'Messages', ['super_admin', 'branch_admin', 'teacher', 'parent']],
     ['clinic', 'Clinic', ['super_admin', 'branch_admin']],
     ['cafeteria', 'Cafeteria', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
     ['transport', 'Transport', ['super_admin', 'executive', 'branch_admin', 'principal']],
@@ -264,8 +268,13 @@
     return ['admin', h('div', {}, h('h1', {}, 'Audit log'), h('div', { class: 'card scroll' }, h('table', { class: 'tbl' }, h('tr', {}, ['When', 'Who', 'Action', 'Detail'].map((x) => h('th', {}, x))), d.audit.map((a) => h('tr', {}, h('td', {}, a.ts.slice(0, 16).replace('T', ' ')), h('td', {}, a.user_name || '-'), h('td', {}, a.action + ' ' + a.entity), h('td', {}, a.detail))))))];
   }
 
-  function portalExtras(k, w, hl, tr) {
+  function portalExtras(k, w, hl, tr, ev, card) {
     const out = [];
+    if (card && card.card) out.push(h('h2', { style: 'margin-top:12px' }, 'Smart ID'), qrBox(card.card.code, k.full_name + ' · show this at the gate'));
+    if (ev && ev.events.length) out.push(h('h2', { style: 'margin-top:12px' }, 'School events'), ev.events.map((e) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, e.title), h('div', { class: 'muted small' }, e.held_on + (e.location ? ' · ' + e.location : '')), e.registered && !e.attended ? qrBox(e.token, 'Ticket for ' + k.full_name) : null),
+      e.attended ? h('button', { class: 'btn sm alt', onclick: async () => { try { certificateWindow((await api('GET', '/my/events/' + e.id + '/certificate/' + k.id)).certificate); } catch (x) { toast(x.message); } } }, 'Certificate')
+        : e.registered ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('DELETE', '/my/events/' + e.id + '/register/' + k.id), 'Cancelled') }, 'Cancel')
+        : e.status === 'open' && has('parent') ? h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/my/events/' + e.id + '/register', { student_id: k.id }), 'Registered') }, 'Register') : null)));
     if (w) out.push(h('h2', { style: 'margin-top:12px' }, 'Cafeteria wallet'), h('div', { class: 'stats' }, stat(money(w.wallet.balance_cents), 'Balance'), stat(money(w.wallet.spent_today_cents), 'Spent today'), stat(w.wallet.daily_limit_cents ? money(w.wallet.daily_limit_cents) : 'none', 'Daily limit')),
       has('parent') ? h('p', {}, h('button', { class: 'btn sm alt', onclick: () => dialogForm('Daily spending limit (0 = none)', [field('Limit', 'daily_limit', { type: 'number', step: '0.01', min: '0', value: w.wallet.daily_limit_cents / 100 })], (v) => api('POST', '/my/wallet/limit', { student_id: k.id, daily_limit: v.daily_limit }), 'Save') }, 'Set daily limit')) : null,
       w.transactions.slice(0, 5).map((t) => h('div', { class: 'item' }, h('div', { class: 'main' }, t.note, h('div', { class: 'muted small' }, t.day + ' · ' + t.kind)), h('b', { class: t.amount_cents < 0 ? 'neg' : '' }, money(t.amount_cents)))), h('p', { class: 'muted small' }, 'Online top-up is not connected. Top up at the school desk.'));
@@ -276,13 +285,13 @@
 
   async function portal() {
     const d = await api('GET', '/portal');
-    const [wal, hl, tr] = await Promise.all([api('GET', '/my/wallet'), api('GET', '/my/health'), api('GET', '/my/transport')].map((p) => p.catch(() => ({ children: [] }))));
+    const [wal, hl, tr, evs, cards] = await Promise.all([api('GET', '/my/wallet'), api('GET', '/my/health'), api('GET', '/my/transport'), api('GET', '/my/events'), api('GET', '/my/card')].map((p) => p.catch(() => ({ children: [] }))));
     const by = (x, id) => (x.children.find((c) => c.student.id === id) || null);
     return ['portal', h('div', {}, h('h1', {}, 'My family'), d.children.length ? d.children.map((k) => h('div', { class: 'card' }, h('h2', {}, k.full_name), h('p', { class: 'muted small' }, (k.grade_name ? k.grade_name + ' ' + k.class_name + ' · ' : '') + k.student_no),
       h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((s) => stat(k.attendance_30d[s] || 0, s + ' (30 days)')), stat(money(k.balance_cents), 'Fees due', k.balance_cents ? 'neg' : '')),
       h('h2', {}, 'Recent attendance'), k.recent_attendance.length ? k.recent_attendance.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, a.day), badge(a.status, a.status === 'absent' ? 'bad' : a.status === 'present' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'Nothing yet.'),
       h('h2', { style: 'margin-top:12px' }, 'Invoices'), k.invoices.length ? k.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, i.description, h('div', { class: 'muted small' }, 'Due ' + i.due_on + ' · balance ' + money(i.balance_cents))), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.'),
-      portalExtras(k, by(wal, k.id), by(hl, k.id), by(tr, k.id)),
+      portalExtras(k, by(wal, k.id), by(hl, k.id), by(tr, k.id), by(evs, k.id), by(cards, k.id)),
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + k.id }, 'Report card')), h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
   }
   async function account() {
@@ -605,17 +614,87 @@
     return ['transport', out];
   }
 
+  const dayOf = (iso) => (iso || '').slice(0, 16).replace('T', ' ');
+  function certificateWindow(c) {
+    const w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print the certificate'); return; }
+    const esc = (t) => String(t).replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Certificate</title><style>body{font-family:Georgia,serif;text-align:center;padding:60px 30px;border:8px double #14532d;margin:20px}h1{font-size:34px;color:#14532d}h2{font-size:30px;margin:30px 0}p{font-size:18px}</style><body><p>' + esc(c.school) + '</p><h1>Certificate of participation</h1><p>This certifies that</p><h2>' + esc(c.student) + '</h2><p>took part in</p><h2>' + esc(c.event) + '</h2><p>' + esc(c.held_on) + '</p><script>window.onload=function(){window.print()}<\/script></body>');
+    w.document.close();
+  }
+  const qrBox = (code, label) => { const d = h('div', { class: 'qrbox' }); d.innerHTML = window.MIS_QR.svg(code, 200); d.append(h('div', { class: 'muted small' }, label || code)); return d; };
+
+  async function events(sub, id) {
+    const w = has('super_admin', 'branch_admin');
+    const out = h('div', {}, h('h1', {}, 'Events'), needBranch());
+    if (sub === 'e' && id) {
+      const d = await api('GET', '/events/' + id), e = d.event, open = e.status === 'open';
+      out.append(h('p', {}, h('a', { href: '#/events' }, 'Back')), h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, e.title), badge(e.status, open ? 'ok' : 'warn')), h('p', { class: 'muted small' }, e.held_on + (e.location ? ' · ' + e.location : '') + ' · ' + d.registrations.length + (e.capacity ? ' of ' + e.capacity : '') + ' registered'), e.description ? h('p', {}, e.description) : null,
+        w ? h('div', { class: 'actions' }, h('button', { class: 'btn sm', onclick: async () => { const sd = await api('GET', '/students'); dialogForm('Register a student', [field('Student', 'student_id', { options: opt(sd.students, (x) => x.full_name + ' (' + x.student_no + ')') })], (v) => api('POST', '/events/' + id + '/register', { student_id: Number(v.student_id) }), 'Register'); } }, 'Register student'),
+          h('button', { class: 'btn sm alt', onclick: () => dialogForm('Check in', [field('Ticket code or Smart ID code', 'code', { required: true, max: 60 })], async (v) => { const c = v.code.trim(); const r = await api('POST', '/events/' + id + '/checkin', c.startsWith('EV-') ? { token: c } : { code: c }); toast(r.student + ' checked in'); }, 'Check in') }, 'Scan / check in'),
+          h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/events/' + id + '/status', { status: open ? 'closed' : 'open' }), 'Saved') }, open ? 'Close registration' : 'Reopen'),
+          h('button', { class: 'btn sm alt', onclick: () => download('event_attendance') }, 'CSV')) : null),
+        h('div', { class: 'card' }, h('h2', {}, 'Registered'), d.registrations.length ? d.registrations.map((r) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, r.full_name), h('div', { class: 'muted small' }, r.student_no)), r.checked_in_at ? badge('attended', 'ok') : badge('not yet', 'warn'),
+          r.checked_in_at ? h('button', { class: 'btn sm alt', onclick: async () => { try { certificateWindow((await api('GET', '/events/' + id + '/certificate/' + r.student_id)).certificate); } catch (x) { toast(x.message); } } }, 'Certificate') : null)) : h('p', { class: 'muted' }, 'Nobody yet.')),
+        h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Photos and videos'), w ? h('button', { class: 'btn sm', onclick: () => dialogForm('Add a link', [field('Link (https://)', 'url', { required: true, max: 500 }), field('Caption', 'caption', { max: 150 })], (v) => api('POST', '/events/' + id + '/media', v), 'Add') }, 'Add link') : null),
+          h('p', { class: 'muted small' }, 'Links to files kept in the school drive or on YouTube. Uploading files here needs file storage, which is not connected.'), d.media.length ? d.media.map((m) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener noreferrer' }, m.caption || m.url)), w ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('DELETE', '/events/' + id + '/media/' + m.id), 'Removed') }, 'Remove') : null)) : h('p', { class: 'muted' }, 'Nothing yet.')));
+    } else {
+      const d = await api('GET', '/events');
+      out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('New event', [field('Title', 'title', { required: true, max: 120 }), field('Date', 'held_on', { type: 'date', value: todayStr(), required: true }), field('Place', 'location', { max: 100 }), field('Seats (0 = no limit)', 'capacity', { type: 'number', min: 0, value: 0 }), field('About', 'description', { area: true, max: 1000 })], (v) => api('POST', '/events', v), 'Create') }, 'New event')) : '',
+        h('div', { class: 'card' }, d.events.length ? d.events.map((e) => h('a', { class: 'item', href: '#/events/e/' + e.id }, h('div', { class: 'main' }, h('b', {}, e.title), h('div', { class: 'muted small' }, e.held_on + ' · ' + e.registered + ' registered · ' + e.checked_in + ' attended')), badge(e.status, e.status === 'open' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'No events yet.')));
+    }
+    return ['events', out];
+  }
+
+  async function smartid() {
+    const d = await api('GET', '/smartid'), out = h('div', {}, h('h1', {}, 'Smart ID'), needBranch());
+    out.append(h('p', { class: 'muted small' }, 'Each card is a QR code. NFC cards use the same code but need a reader and writer. Deactivating a card works at once.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: async () => { const sd = await api('GET', '/students'); dialogForm('Issue a card', [field('Student', 'student_id', { options: opt(sd.students, (x) => x.full_name + ' (' + x.student_no + ')') })], async (v) => { const r = await api('POST', '/smartid/issue', { student_id: Number(v.student_id) }); toast('Card issued: ' + r.code); }, 'Issue (replaces the old card)'); } }, 'Issue student card'),
+        h('button', { class: 'btn alt', onclick: () => dialogForm('Scan at the gate', [field('Card code', 'code', { required: true, max: 60 })], async (v) => { const r = await api('POST', '/smartid/gate', { code: v.code.trim() }); toast((r.name || 'Staff') + ': ' + r.note); }, 'Scan') }, 'Gate scan'),
+        h('button', { class: 'btn alt', onclick: () => download('smart_ids') }, 'CSV')),
+      h('div', { class: 'card' }, d.cards.length ? d.cards.map((c) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, c.holder), h('div', { class: 'muted small' }, c.kind + ' · ' + c.code + (c.status === 'deactivated' ? ' · ' + c.reason : ''))), badge(c.status, c.status === 'active' ? 'ok' : 'bad'),
+        c.status === 'active' ? h('button', { class: 'btn sm alt', onclick: () => { const dlg = modal('Card: ' + c.holder, h('div', {}, qrBox(c.code, c.code), h('div', { class: 'actions' }, h('button', { class: 'btn danger', onclick: () => dialogForm('Deactivate card', [field('Reason', 'reason', { value: 'lost', max: 100 })], (v) => api('POST', '/smartid/' + c.id + '/deactivate', v), 'Deactivate now') }, 'Deactivate'), h('button', { class: 'btn alt', onclick: () => dlg.close() }, 'Close')))); } }, 'Show') : null)) : h('p', { class: 'muted' }, 'No cards yet.')));
+    return ['smartid', out];
+  }
+
+  async function comms() {
+    const w = has('super_admin', 'branch_admin');
+    const [d, ob] = await Promise.all([api('GET', '/comms/messages'), api('GET', '/comms/outbox')]);
+    const out = h('div', {}, h('h1', {}, 'Announcements'), needBranch());
+    out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: async () => { const cl = (await api('GET', '/classes')).classes; dialogForm('New announcement', [field('Type', 'kind', { options: [['announcement', 'Announcement'], ['emergency', 'Emergency alert (needs acknowledgement)']] }), field('To', 'audience', { options: [['all', 'Everyone in the branch'], ['parents', 'Parents'], ['staff', 'Staff'], ['students', 'Students'], ['class', 'One class']] }), field('Class (only for One class)', 'class_id', { options: opt(cl, (c) => c.grade_name + ' ' + c.name, 'None') }), field('Title', 'title', { required: true, max: 120 }), field('Message', 'body', { area: true, max: 2000, required: true }), field('Also queue SMS (sent by hand until a provider is connected)', 'sms', { options: [['', 'No'], ['1', 'Yes']] }), field('Also queue WhatsApp', 'wa', { options: [['', 'No'], ['1', 'Yes']] }), field('Also queue email', 'em', { options: [['', 'No'], ['1', 'Yes']] })],
+        async (v) => { const ch = ['in_app']; if (v.sms) ch.push('sms'); if (v.wa) ch.push('whatsapp'); if (v.em) ch.push('email'); const r = await api('POST', '/comms/send', { kind: v.kind, audience: v.audience, class_id: v.class_id ? Number(v.class_id) : undefined, title: v.title, body: v.body, channels: ch }); toast('Sent to ' + r.recipients + ' people'); }, 'Send'); } }, 'New announcement')) : '',
+      ob.outbox.length ? h('div', { class: 'card' }, h('h2', {}, 'Waiting to send by hand (' + ob.outbox.length + ')'), h('p', { class: 'muted small' }, ob.note), h('p', {}, h('button', { class: 'btn sm alt', onclick: () => download('outbox') }, 'CSV')), ob.outbox.slice(0, 30).map((o) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, o.channel + ' to ' + o.address), h('div', { class: 'muted small' }, o.title)), w ? h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/comms/outbox/' + o.id + '/sent', {}), 'Marked sent') }, 'Sent') : null))) : null,
+      h('div', { class: 'card' }, h('h2', {}, 'History'), d.messages.length ? d.messages.map((m) => { const inapp = (m.stats.channels.find((c) => c.channel === 'in_app') || {}).n || 0; return h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, m.title), h('div', { class: 'muted small' }, dayOf(m.created_at) + ' · ' + m.audience + ' · ' + inapp + ' in app' + (m.kind === 'emergency' ? ' · ' + m.stats.acknowledged + ' acknowledged' : '') + ' · by ' + m.by)), m.kind === 'emergency' ? badge('emergency', 'bad') : null); }) : h('p', { class: 'muted' }, 'Nothing sent yet.')));
+    return ['comms', out];
+  }
+
+  async function chat(sub, id) {
+    const out = h('div', {}, h('h1', {}, 'Messages'));
+    const mod = has('super_admin', 'branch_admin'), talk = has('parent', 'teacher');
+    if (sub === 't' && id) {
+      const d = await api('GET', '/chat/threads/' + id), box = h('input', { placeholder: 'Write a message', 'aria-label': 'Message', maxlength: 1000 });
+      out.append(h('p', {}, h('a', { href: '#/chat' }, 'Back')), h('div', { class: 'card' }, d.messages.length ? d.messages.map((m) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, m.sender_id === d.me ? 'You' : m.sender), h('div', {}, m.body), h('div', { class: 'muted small' }, dayOf(m.ts))), m.status === 'held' ? badge('waiting for a moderator', 'warn') : null)) : h('p', { class: 'muted' }, 'No messages yet.')),
+        d.thread.parent_id === d.me || d.thread.teacher_id === d.me ? h('form', { class: 'card', onsubmit: async (e) => { e.preventDefault(); if (!box.value.trim()) return; try { const r = await api('POST', '/chat/threads/' + id + '/messages', { body: box.value }); if (r.status === 'held') toast('Held for a moderator: ' + r.reason); render(); } catch (x) { toast(x.message); } } }, h('div', { class: 'field' }, box), h('button', { class: 'btn', type: 'submit' }, 'Send')) : null);
+    } else {
+      const [d, held, who] = await Promise.all([api('GET', '/chat/threads'), mod ? api('GET', '/chat/held') : { held: [] }, talk ? api('GET', '/chat/teachers') : { people: [] }]);
+      out.append(talk ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Start a conversation', [field('With', 'k', { options: who.people.map((p) => [p.student_id + ':' + p.user_id, p.name + (has('parent') ? ' (about ' + p.student_id + ')' : '')]) })], async (v) => { const [s, u] = v.k.split(':'); const r = await api('POST', '/chat/threads', { student_id: Number(s), with_user_id: Number(u) }); location.hash = '#/chat/t/' + r.id; }, 'Open') }, 'New message')) : '',
+        mod ? h('div', { class: 'card' }, h('h2', {}, 'Waiting for a moderator (' + held.held.length + ')'), h('p', { class: 'muted small' }, 'Messages with a link, a phone number or a blocked word are held here.'), held.held.length ? held.held.map((m) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, m.sender + ' about ' + m.student), h('div', {}, m.body), h('div', { class: 'muted small' }, m.reason)), h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/chat/messages/' + m.id + '/moderate', { decision: 'approved' }), 'Approved') }, 'Approve'), h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/chat/messages/' + m.id + '/moderate', { decision: 'rejected' }), 'Rejected') }, 'Reject'))) : h('p', { class: 'muted' }, 'Nothing waiting.')) : '',
+        talk ? h('div', { class: 'card' }, d.threads.length ? d.threads.map((t) => h('a', { class: 'item', href: '#/chat/t/' + t.id }, h('div', { class: 'main' }, h('b', {}, t.other), h('div', { class: 'muted small' }, t.student + (t.last ? ' · ' + t.last.slice(0, 50) : ''))))) : h('p', { class: 'muted' }, 'No conversations yet.')) : '');
+    }
+    return ['chat', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
       if (p === 'admin' && !hash[1] && has('super_admin', 'branch_admin', 'executive', 'principal')) content.append(h('p', {}, h('a', { href: '#/admin/audit' }, 'View audit log')));
+      try { const al = (await api('GET', '/my/alerts')).alerts.filter((a) => !a.acked); if (al.length) content.prepend(...al.map((a) => h('div', { class: 'err', role: 'alert' }, h('b', {}, 'Emergency: ' + a.title), h('div', {}, a.body), h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/my/alerts/' + a.id + '/ack', {}), 'Thank you, noted') }, 'I have read this')))); } catch { /* alerts are best effort */ }
       shell(active, content);
     } catch (e) { if (session) $app.replaceChildren(h('main', {}, h('div', { class: 'err' }, e.message), h('button', { class: 'btn alt', onclick: render }, 'Try again'), ' ', h('button', { class: 'btn alt', onclick: () => { save(null); render(); } }, 'Sign out'))); }
   }
