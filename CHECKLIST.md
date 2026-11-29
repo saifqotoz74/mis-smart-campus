@@ -1,0 +1,83 @@
+# PDF checklist: MIS Smart Campus Ecosystem
+
+Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
+
+- **Done**: built, tested, live.
+- **Partial**: the core works, named parts are missing.
+- **Planned**: will be built in the phase shown, same repo, same database.
+- **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
+- **Not possible free**: cannot be done on free tiers, and why.
+
+Last updated: Phase 1.
+
+## Core modules (PDF "Core Modules")
+
+| # | PDF module | Status | Notes |
+|---|---|---|---|
+| 1 | Authentication & Identity | Partial | Done: username and password (PBKDF2), signed revocable sessions, login lockout, device list, sign out other devices, password change. Not done: SSO (Google/Microsoft/Nafath) needs provider keys, MFA is planned (Phase 2, TOTP). |
+| 2 | User Management | Done | Create, disable and enable users per branch, role limits per creator. |
+| 3 | Roles & Permissions | Done | 8 roles, permission matrix plus record rules (own branch, own classes, own children). Tested. |
+| 4 | Admissions | Done | Application, review, interview, accept, waitlist, reject, enrol into class (creates the student and guardian once). Funnel and conversion. Online public application form: Planned (Phase 2). Document upload: Planned (needs object storage, see Architecture). |
+| 5 | Academic Structure | Done | Branches, years, terms, grade levels with curriculum, subjects, classes, class subjects and teachers. |
+| 6 | Attendance | Done | Daily class attendance, parent alert, rule based risk list. Biometric/RFID capture: Needs hardware (manual entry works). |
+| 7 | Timetable & Scheduling | Planned | Phase 2 |
+| 8 | Homework Management | Planned | Phase 2 |
+| 9 | Examinations | Planned | Phase 2 |
+| 10 | Grades & Report Cards | Planned | Phase 2 |
+| 11 | Parent Portal | Partial | Phase 1: children, attendance, invoices, alerts. Messages, grades, homework come with their modules. Online payment: Needs key. |
+| 12 | Teacher Portal | Partial | Phase 1: my classes, attendance, students of my classes. Rest comes with Phase 2. |
+| 13 | Human Resources | Planned | Phase 2 |
+| 14 | Finance & Accounting | Partial | Phase 1: fee plans, invoices, discounts, atomic payments, summary, CSV. General ledger, VAT/ZATCA e-invoice: Planned (ZATCA submission Needs key/certificate). |
+| 15 | Procurement | Planned | Phase 3 |
+| 16 | Inventory Management | Planned | Phase 3 |
+| 17 | Library Management | Planned | Phase 3 (reuse the School Library design) |
+| 18 | Smart Cafeteria | Planned | Phase 3, wallet and menu. Card/RFID reader Needs hardware. |
+| 19 | School Clinic | Planned | Phase 3 |
+| 20 | Transport Management | Planned | Phase 3. Live GPS tracking Needs hardware. |
+| 21 | Events Management | Planned | Phase 3 |
+| 22 | Smart ID | Planned | Phase 3 (QR cards). NFC/RFID/face Needs hardware. |
+| 23 | Communication Center | Planned | Phase 3: in app notices now, outbox with manual mode. SMS/WhatsApp/email sending Needs key. |
+
+## AI Platform (PDF "Artificial Intelligence Platform")
+
+All AI items that need a language model (OpenAI) Need a key. Free rule based versions are labelled "rule based" in the app and are not machine learning.
+
+| PDF item | Status |
+|---|---|
+| AI Early Warning System | Partial: rule based attendance risk list is live. Grades and fees signals Planned (Phase 2). |
+| AI Analytics | Planned: rule based summaries (Phase 3) |
+| AI Recommendation, Behavioral Prediction, Career Advisor | Needs key (model). Rule based versions Planned only where honest. |
+| AI Teacher, Student Tutor, Parent Assistant, Homework Assistant, Chatbot | Needs key (language model). Not faked. |
+| AI Exam Generator, Auto Grading | Auto grading of multiple choice is rule based and Planned (Phase 2). Essay grading Needs key. |
+| Responsible AI | Done as policy: every AI label says rule based, no hidden automated decisions, humans decide admissions and grades. |
+
+## Business Intelligence
+
+| PDF item | Status |
+|---|---|
+| Executive, Principal, Teacher, Finance dashboards | Partial: Phase 1 dashboards per role. HR dashboard Phase 2. |
+| Operational KPIs | Partial: attendance, fees, admissions funnel. More with each module. |
+| Predictive analytics | Not possible free as ML. Rule based only. |
+
+## Architecture sections
+
+| PDF section | Status | Notes |
+|---|---|---|
+| Microservices | Partial | One modular API (one deployable). Modules are separate files per domain as the code grows. Real microservices cost money and ops. |
+| API gateway | Partial | Versioned `/api/v1`, auth and rate limit in one entry. No separate gateway product. |
+| Load balancing, high availability, multi-region | Partial | Vercel and Turso provide this at platform level. Nothing custom. |
+| Object storage | Needs key | Turso is not for files. Free options exist but need an account. Documents upload is not built. |
+| Monitoring & observability | Partial | Audit log in app. External monitoring Needs account. |
+| Disaster recovery | Partial | Turso point in time restore is a platform feature. CSV export of main tables. |
+| Database architecture | Done | One database, multi branch rows with `branch_id`, constraints and indexes. See DESIGN.md. |
+| REST API | Done | JSON, versioned, role checked. |
+| GraphQL | Not done | Not needed for this size. |
+| Auth, rate limiting, versioning, API security | Done | Signed tokens, revocable sessions, per user and per IP limits (per instance), input validation, branch scoping. |
+| Security framework | Partial | Done: access control, hashing, lockout, audit, CSV formula safety. Not done: MFA, SSO, encryption of fields at rest, WAF, pen test. |
+| Regulatory compliance (PDPL, etc.) | Partial | Audit trail and role limits support it. Legal compliance is not something code alone proves. |
+| Technology stack (Redis, Elasticsearch, Kubernetes, etc.) | Not used | Replaced with Node, Turso (SQLite), Vercel. Redis, Elasticsearch, Kubernetes cost money. |
+| UI/UX concept | Done for Phase 1 | Mobile first, role based menus, checked at 390x844. Arabic and RTL: Planned (Phase 2). |
+| User journeys and process flows | Partial | Student, teacher, finance, principal flows covered for Phase 1 modules. |
+| Scalability, performance | Partial | Indexed queries, limits on lists. No load test yet. |
+| DevOps, testing | Partial | GitHub plus Vercel deploy. Automated API tests run with `npm test`. No CI pipeline file yet. |
+| Timeline, team, cost, ROI, risks | n/a | Business content, nothing to build. |
