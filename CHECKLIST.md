@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 2b part 2 (question bank, online exams, auto marking). Next: Arabic RTL, then Phase 3.
+Last updated: Phase 2b complete (HR, MFA, exams, Arabic RTL). Next: Phase 3.
 
 ## Core modules (PDF "Core Modules")
 
@@ -76,7 +76,7 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 | Security framework | Partial | Done: access control, hashing, lockout, audit, CSV formula safety. Done: optional TOTP two-factor. Done: two-factor secrets encrypted at rest (AES-GCM). Not done: encryption of other fields at rest, SSO, encryption of fields at rest, WAF, pen test. |
 | Regulatory compliance (PDPL, etc.) | Partial | Audit trail and role limits support it. Legal compliance is not something code alone proves. |
 | Technology stack (Redis, Elasticsearch, Kubernetes, etc.) | Not used | Replaced with Node, Turso (SQLite), Vercel. Redis, Elasticsearch, Kubernetes cost money. |
-| UI/UX concept | Done for Phase 1 | Mobile first, role based menus, checked at 390x844. Arabic and RTL: Planned (Phase 2). |
+| UI/UX concept | Done | Mobile first, role based menus, checked at 390x844. Arabic and RTL: Partial. A language switch (login page and Account) flips the page to right to left and translates menus, buttons, headings and form labels (about 280 phrases). Not translated: data you type, API messages, some status words and longer help text, which stay in English. |
 | User journeys and process flows | Partial | Student, teacher, finance, principal flows covered for Phase 1 modules. |
 | Scalability, performance | Partial | Indexed queries, limits on lists. No load test yet. |
 | DevOps, testing | Partial | GitHub plus Vercel deploy. Automated API tests run with `npm test`. No CI pipeline file yet. |
