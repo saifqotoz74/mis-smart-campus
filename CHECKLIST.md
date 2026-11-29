@@ -14,7 +14,7 @@ Last updated: Phase 2b part 1 (HR, leave, payroll). MFA done. Next: exam questio
 
 | # | PDF module | Status | Notes |
 |---|---|---|---|
-| 1 | Authentication & Identity | Partial | Done: username and password (PBKDF2), signed revocable sessions, login lockout, device list, sign out other devices, password change, optional TOTP two-factor (authenticator app, replay protected). Not done: SSO (Google/Microsoft/Nafath) needs provider keys, MFA is planned (Phase 2, TOTP). |
+| 1 | Authentication & Identity | Partial | Done: username and password (PBKDF2), signed revocable sessions, login lockout, device list, sign out other devices, password change, optional TOTP two-factor (authenticator app, replay protected, secrets encrypted with AES-GCM). Not done: SSO (Google/Microsoft/Nafath) needs provider keys, MFA is planned (Phase 2, TOTP). |
 | 2 | User Management | Done | Create, disable and enable users per branch, role limits per creator. |
 | 3 | Roles & Permissions | Done | 8 roles, permission matrix plus record rules (own branch, own classes, own children). Tested. |
 | 4 | Admissions | Done | Application, review, interview, accept, waitlist, reject, enrol into class (creates the student and guardian once). Funnel and conversion. Online public application form: Planned (Phase 2). Document upload: Planned (needs object storage, see Architecture). |
@@ -73,7 +73,7 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 | REST API | Done | JSON, versioned, role checked. |
 | GraphQL | Not done | Not needed for this size. |
 | Auth, rate limiting, versioning, API security | Done | Signed tokens, revocable sessions, per user and per IP limits (per instance), input validation, branch scoping. |
-| Security framework | Partial | Done: access control, hashing, lockout, audit, CSV formula safety. Done: optional TOTP two-factor. Not done: SSO, encryption of fields at rest, WAF, pen test. |
+| Security framework | Partial | Done: access control, hashing, lockout, audit, CSV formula safety. Done: optional TOTP two-factor. Done: two-factor secrets encrypted at rest (AES-GCM). Not done: encryption of other fields at rest, SSO, encryption of fields at rest, WAF, pen test. |
 | Regulatory compliance (PDPL, etc.) | Partial | Audit trail and role limits support it. Legal compliance is not something code alone proves. |
 | Technology stack (Redis, Elasticsearch, Kubernetes, etc.) | Not used | Replaced with Node, Turso (SQLite), Vercel. Redis, Elasticsearch, Kubernetes cost money. |
 | UI/UX concept | Done for Phase 1 | Mobile first, role based menus, checked at 390x844. Arabic and RTL: Planned (Phase 2). |
