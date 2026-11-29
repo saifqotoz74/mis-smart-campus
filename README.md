@@ -7,7 +7,7 @@ Multi-branch school management system (Node + Turso + plain JS web app), built f
     SETUP_KEY=choose-one node server.js    # http://localhost:3000, SQLite file dev.db
 
 ## Deploy (Vercel + Turso)
-Environment variables: `TURSO_URL`, `TURSO_TOKEN`, `SESSION_SECRET` (16+ chars), `SETUP_KEY`.
+Environment variables: `TURSO_URL`, `TURSO_TOKEN`, `SESSION_SECRET` (16+ chars), `SETUP_KEY`, `MFA_KEY` (32+ chars, encrypts two-factor secrets).
 The first visit shows a setup form (needs `SETUP_KEY`). It creates the owner (super admin) and the first branch.
 
 ## Roles
