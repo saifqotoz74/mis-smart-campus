@@ -223,6 +223,7 @@
   async function student(id) {
     const d = await api('GET', '/students/' + id), s = d.student, w = has('super_admin', 'branch_admin');
     const cls = w ? (await api('GET', '/classes?branch_id=' + s.branch_id)).classes : [];
+    const myS = has('super_admin', 'branch_admin', 'finance') ? (await api('GET', '/students/' + id + '/scholarships')).scholarships : null, allS = w ? (await api('GET', '/scholarships?branch_id=' + s.branch_id)).scholarships.filter((x) => x.active) : [];
     return ['students', h('div', {}, h('a', { href: '#/students' }, 'All students'), h('div', { class: 'row sp' }, h('h1', {}, s.full_name), badge(s.status, ST[s.status])),
       h('div', { class: 'card' }, h('h2', {}, 'Profile'), kv([['Student no', s.student_no], ['Class', s.grade_name ? s.grade_name + ' ' + s.class_name : null], ['Date of birth', s.dob], ['Gender', s.gender], ['National ID', s.national_id], ['Medical notes', s.medical_notes]]),
         w ? h('div', { class: 'actions', style: 'margin-top:10px' },
@@ -232,6 +233,7 @@
           !s.user_id ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Student login', [field('Username', 'username', { required: true }), field('Password (8+)', 'password', { type: 'password' })], (v) => api('POST', '/students/' + id + '/login', v), 'Create login') }, 'Give login') : null) : null),
       h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Guardians'), w ? h('button', { class: 'btn sm', onclick: () => dialogForm('Add guardian', [field('Full name', 'full_name', { required: true }), field('Phone', 'phone', { required: true }), field('Email', 'email'), field('Relation', 'relation', { value: 'parent' }), field('Portal username (optional)', 'username'), field('Portal password (8+)', 'password', { type: 'password' }), field('Primary contact', 'is_primary', { options: [['', 'No'], ['1', 'Yes']] })], (v) => api('POST', '/students/' + id + '/guardians', v), 'Save') }, 'Add') : null),
         d.guardians.length ? d.guardians.map((g) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, g.full_name), h('div', { class: 'muted small' }, g.relation + ' · ' + g.phone)), g.is_primary ? badge('Primary', 'ok') : null, g.user_id ? badge('Portal') : null)) : h('p', { class: 'muted' }, 'None yet.')),
+      myS ? h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Scholarships'), w && allS.length ? h('button', { class: 'btn sm', onclick: () => dialogForm('Grant scholarship', [field('Scholarship', 'scholarship_id', { options: allS.map((x) => [x.id, x.name + ' (' + (x.kind === 'percent' ? x.value + '%' : money(x.value)) + ')']) }), field('Note', 'note', { max: 200 })], (v) => api('POST', '/students/' + id + '/scholarships', { scholarship_id: Number(v.scholarship_id), note: v.note }), 'Grant') }, 'Grant') : null), myS.length ? myS.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, x.note || '')), w ? h('button', { class: 'btn sm alt', onclick: async () => { await api('DELETE', '/students/' + id + '/scholarships/' + x.id); render(); } }, 'Remove') : null)) : h('p', { class: 'muted' }, 'None.')) : null,
       h('div', { class: 'card' }, h('h2', {}, 'Last 30 days attendance'), h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((k) => stat(d.attendance_30d[k] || 0, k)))),
       d.fees.billed !== null ? h('div', { class: 'card' }, h('h2', {}, 'Fees'), kv([['Billed', money(d.fees.billed)], ['Paid', money(d.fees.paid)], ['Balance', money(d.fees.billed - d.fees.paid)]])) : null,
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + id }, 'Report card')), h('div', { class: 'card' }, h('h2', {}, 'Class history'), d.enrollments.map((e) => h('div', { class: 'item' }, h('div', { class: 'main' }, e.year_name + ' · ' + e.class_name), badge(e.status, ST[e.status])))))];
@@ -295,9 +297,24 @@
     return ['fees', h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Fees'), w ? h('button', { class: 'btn', onclick: addPlan }, 'New fee plan') : null), needBranch(),
       h('div', { class: 'stats' }, stat(money(sum.billed_cents), 'Billed'), stat(money(sum.collected_cents), 'Collected'), stat(money(sum.outstanding_cents), 'Outstanding'), stat(money(sum.overdue_cents), 'Overdue', sum.overdue_cents ? 'neg' : '')),
       h('div', { class: 'card' }, h('h2', {}, 'Fee plans'), plans.plans.length ? plans.plans.map((p) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, p.name + ' · ' + p.grade_name), h('div', { class: 'muted small' }, p.year_name + ' · ' + money(p.amount_cents) + ' · due ' + p.due_on + ' · ' + p.invoices + ' invoices')), w ? h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/fee-plans/' + p.id + '/generate', {}), (r) => r.created + ' invoice(s) created') }, 'Generate invoices') : null)) : h('p', { class: 'muted' }, 'No plans yet.')),
+      has('super_admin', 'branch_admin', 'finance') ? await scholarshipsCard(has('super_admin', 'branch_admin')) : null,
       h('div', { class: 'tabs' }, [['', 'All'], ['open', 'Open'], ['partial', 'Partial'], ['overdue', 'Overdue'], ['paid', 'Paid']].map(([k, t]) => h('a', { href: '#/fees' + (k ? '?state=' + k : ''), class: state === k ? 'on' : '' }, t))),
       h('div', { class: 'card' }, inv.invoices.length ? inv.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, i.student_name), h('div', { class: 'muted small' }, i.description + ' · due ' + i.due_on + ' · balance ' + money(i.balance_cents) + ' of ' + money(i.amount_cents - i.discount_cents)),
-        w && i.balance_cents > 0 ? h('div', { class: 'actions', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: () => payDlg(i) }, 'Take payment'), has('super_admin', 'branch_admin', 'finance') ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Discount', [field('Total discount', 'amount', { type: 'number', step: '0.01', value: i.discount_cents / 100 }), field('Reason', 'reason')], (v) => api('POST', '/invoices/' + i.id + '/discount', v), 'Save') }, 'Discount') : null) : null), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.')))];
+        w && i.balance_cents > 0 ? h('div', { class: 'actions', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: () => payDlg(i) }, 'Take payment'), h('button', { class: 'btn sm alt', onclick: () => installDlg(i) }, 'Installments'), has('super_admin', 'branch_admin', 'finance') ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Discount', [field('Total discount', 'amount', { type: 'number', step: '0.01', value: i.discount_cents / 100 }), field('Reason', 'reason')], (v) => api('POST', '/invoices/' + i.id + '/discount', v), 'Save') }, 'Discount') : null) : null), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.')))];
+  }
+  async function installDlg(i) {
+    const d = await api('GET', '/invoices/' + i.id + '/installments');
+    if (d.installments.length) {
+      let dlg; const body = h('div', {}, d.installments.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, 'Part ' + x.seq + ' · ' + money(x.amount_cents), h('div', { class: 'muted small' }, 'Due ' + x.due_on + ' · balance ' + money(x.balance_cents))), badge(x.state, ST[x.state] || ''))),
+        h('div', { class: 'row' }, h('button', { class: 'btn alt', onclick: async () => { try { await api('DELETE', '/invoices/' + i.id + '/installments'); dlg.close(); render(); } catch (e) { toast(e.message); } } }, 'Remove plan'), closeBtn(() => dlg)));
+      dlg = modal('Installments: ' + i.student_name, body); return;
+    }
+    dialogForm('Split into installments: ' + i.student_name, [field('Number of parts (2 to 12)', 'count', { type: 'number', min: 2, max: 12, value: 4 }), field('First due date', 'first_due', { type: 'date', value: todayStr() }), field('Days between parts', 'interval_days', { type: 'number', min: 7, max: 120, value: 30 })], (v) => api('POST', '/invoices/' + i.id + '/installments', { count: Number(v.count), first_due: v.first_due, interval_days: Number(v.interval_days) }), 'Create plan');
+  }
+  async function scholarshipsCard(canAdmin) {
+    const d = await api('GET', '/scholarships');
+    return h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, 'Scholarships and discounts'), canAdmin ? h('button', { class: 'btn sm', onclick: () => dialogForm('New scholarship', [field('Name', 'name', { required: true, max: 60 }), field('Type', 'kind', { options: [['percent', 'Percent of the fee'], ['fixed', 'Fixed amount per invoice']] }), field('Value (percent, or amount)', 'value', { type: 'number', step: '0.01', min: '0.01', required: true })], (v) => api('POST', '/scholarships', { name: v.name, kind: v.kind, value: Number(v.value) }), 'Save') }, 'New') : null),
+      d.scholarships.length ? d.scholarships.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, (x.kind === 'percent' ? x.value + '% off' : money(x.value) + ' off') + ' · ' + x.holders + ' student(s)' + (x.active ? '' : ' · stopped'))), canAdmin && x.active ? h('button', { class: 'btn sm alt', onclick: async () => { await api('PUT', '/scholarships/' + x.id, { active: false }); render(); } }, 'Stop') : null)) : h('p', { class: 'muted' }, 'None yet. Percent discounts apply first, fixed amounts after, never above the fee. Only an administrator can grant one, on the student page.'));
   }
   function payDlg(i) { dialogForm('Take payment: ' + i.student_name, [field('Amount', 'amount', { type: 'number', step: '0.01', min: '0.01', value: i.balance_cents / 100 }), field('Method', 'method', { options: [['cash', 'Cash'], ['card', 'Card'], ['transfer', 'Bank transfer']] })], (v) => api('POST', '/invoices/' + i.id + '/payments', v), 'Save payment'); }
   async function addPlan() {
@@ -366,7 +383,7 @@
     return ['portal', h('div', {}, h('h1', {}, 'My family'), d.children.length ? d.children.map((k) => h('div', { class: 'card' }, h('h2', {}, k.full_name), h('p', { class: 'muted small' }, (k.grade_name ? k.grade_name + ' ' + k.class_name + ' · ' : '') + k.student_no),
       h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((s) => stat(k.attendance_30d[s] || 0, s + ' (30 days)')), stat(money(k.balance_cents), 'Fees due', k.balance_cents ? 'neg' : '')),
       h('h2', {}, 'Recent attendance'), k.recent_attendance.length ? k.recent_attendance.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, a.day), badge(a.status, a.status === 'absent' ? 'bad' : a.status === 'present' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'Nothing yet.'),
-      h('h2', { style: 'margin-top:12px' }, 'Invoices'), k.invoices.length ? k.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, i.description, h('div', { class: 'muted small' }, 'Due ' + i.due_on + ' · balance ' + money(i.balance_cents))), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.'),
+      h('h2', { style: 'margin-top:12px' }, 'Invoices'), k.invoices.length ? k.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, i.description, h('div', { class: 'muted small' }, 'Due ' + i.due_on + ' · balance ' + money(i.balance_cents)), (i.installments || []).map((x) => h('div', { class: 'small' }, 'Part ' + x.seq + ': ' + money(x.amount_cents) + ' due ' + x.due_on + ' · ' + x.state))), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.'),
       portalExtras(k, by(wal, k.id), by(hl, k.id), by(tr, k.id), by(evs, k.id), by(cards, k.id)),
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + k.id }, 'Report card')), h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
   }
@@ -466,12 +483,20 @@
     const q = new URLSearchParams((location.hash.split('?')[1] || '')).get('term');
     const d = await api('GET', '/students/' + id + '/report' + (q ? '?term_id=' + q : ''));
     if (!d.report) return ['students', h('div', {}, h('a', { href: '#/student/' + id }, 'Back'), h('p', { class: 'note' }, 'No terms set up for this student yet.'))];
-    const r = d.report;
-    return [has('parent', 'student') ? 'portal' : 'students', h('div', {}, h('a', { href: has('parent', 'student') ? '#/portal' : '#/student/' + id }, 'Back'), h('h1', {}, 'Report card: ' + d.student.full_name),
-      h('div', { class: 'tabs' }, d.terms.map((t) => h('a', { href: '#/report/' + id + '?term=' + t.id, class: t.id === d.term.id ? 'on' : '' }, t.name))),
-      h('div', { class: 'stats' }, stat(r.overall === null ? '-' : r.overall + '% ' + r.letter, 'Overall'), stat(r.class_rank ? r.class_rank + ' of ' + r.ranked_of : '-', 'Class rank')),
-      h('div', { class: 'card' }, r.subjects.length ? r.subjects.map((s) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, s.subject_name), h('div', { class: 'muted small' }, s.items.map((i) => i.title + ' ' + i.score + '/' + i.max).join(' · '))), badge(s.percent + '% ' + s.letter, s.percent >= 60 ? 'ok' : 'bad'))) : h('p', { class: 'muted' }, 'No scores yet.')),
-      h('p', { class: 'muted small' }, 'Grades: ' + r.scale + '. Subject grade is the weighted average of scored assessments. Rank is computed automatically from overall percent.'))];
+    const r = d.report, st = d.student, a = r.attendance;
+    const commentBlock = (kind, label) => { const c = r.comments[kind]; return h('div', { class: 'rc-comment' }, h('b', {}, label), c ? h('p', {}, c.body, h('span', { class: 'muted small' }, ' ' + (c.author || ''))) : h('p', { class: 'muted' }, 'No comment yet.'),
+      r.can_comment[kind] ? h('button', { class: 'btn sm alt noprint', onclick: () => dialogForm(label, [field('Comment (empty removes it)', 'body', { area: true, max: 600, value: c ? c.body : '' })], (v) => api('PUT', '/students/' + id + '/report/comment', { term_id: d.term.id, kind, body: v.body }), 'Save') }, c ? 'Edit' : 'Write') : null); };
+    const scaleBtn = has('super_admin', 'branch_admin') ? h('button', { class: 'btn sm alt noprint', onclick: async () => { const sc = (await api('GET', '/grade-scale' + (isGlobal() && branchSel ? '?branch_id=' + branchSel : ''))).scale; dialogForm('Grade scale', [field('One row per line: letter, minimum percent, grade points', 'scale', { area: true, max: 400, value: sc.map((x) => x.letter + ', ' + x.min_pct + ', ' + x.points).join('\n') })], (v) => api('PUT', '/grade-scale', { branch_id: isGlobal() && branchSel ? Number(branchSel) : undefined, scale: v.scale.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const p = l.split(',').map((x) => x.trim()); return { letter: p[0], min_pct: Number(p[1]), points: Number(p[2]) }; }) }), 'Save scale'); } }, 'Grade scale') : null;
+    return [has('parent', 'student') ? 'portal' : 'students', h('div', { class: 'rc' }, h('a', { class: 'noprint', href: has('parent', 'student') ? '#/portal' : '#/student/' + id }, 'Back'),
+      h('div', { class: 'rc-head' }, h('div', { class: 'muted small' }, st.branch || ''), h('h1', {}, 'Report card'), h('div', {}, h('b', {}, st.full_name), ' · ' + (st.student_no || '') + (st.class_name ? ' · ' + st.class_name : '')), h('div', { class: 'muted small' }, d.term.name + ' (' + d.term.starts_on + ' to ' + d.term.ends_on + ')')),
+      h('div', { class: 'tabs noprint' }, d.terms.map((t) => h('a', { href: '#/report/' + id + '?term=' + t.id, class: t.id === d.term.id ? 'on' : '' }, t.name))),
+      h('div', { class: 'stats' }, stat(r.overall === null ? '-' : r.overall + '% ' + r.letter, 'Overall'), stat(r.gpa === null ? '-' : r.gpa.toFixed(2), 'Term GPA'), stat(r.cumulative_gpa === null ? '-' : r.cumulative_gpa.toFixed(2), 'Cumulative GPA'), stat(r.class_rank ? r.class_rank + ' of ' + r.ranked_of : '-', 'Class rank'), stat(a.rate === null ? '-' : a.rate + '%', 'Attendance')),
+      h('div', { class: 'card' }, r.subjects.length ? r.subjects.map((s) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, s.subject_name), h('div', { class: 'muted small' }, s.items.map((i) => i.title + ' ' + i.score + '/' + i.max).join(' · ')), s.class_average !== null ? h('div', { class: 'muted small' }, 'Class average ' + s.class_average + '%') : null), badge(s.percent + '% ' + s.letter + ' · ' + s.points.toFixed(1), s.percent >= 60 ? 'ok' : 'bad'))) : h('p', { class: 'muted' }, 'No scores yet.')),
+      h('div', { class: 'card' }, h('h2', {}, 'Attendance'), h('p', {}, a.days ? a.present + ' present, ' + a.late + ' late, ' + a.excused + ' excused, ' + a.absent + ' absent, out of ' + a.days + ' marked days.' : 'No attendance marked in this term.')),
+      h('div', { class: 'card' }, h('h2', {}, 'Comments'), commentBlock('teacher', 'Class teacher'), commentBlock('principal', 'Principal')),
+      h('div', { class: 'rc-sign' }, h('div', {}, 'Class teacher signature'), h('div', {}, 'Principal signature'), h('div', {}, 'Parent signature')),
+      h('p', { class: 'muted small' }, 'Grades: ' + r.scale + '. Subject grade is the weighted average of scored assessments. GPA is the plain average of subject grade points. Rank is computed from overall percent.'),
+      h('div', { class: 'row noprint' }, h('button', { class: 'btn', onclick: () => window.print() }, 'Print or save as PDF'), scaleBtn))];
   }
 
   async function hr(sub, id) {
@@ -820,20 +845,29 @@
       const t = h('textarea', { 'aria-label': 'Question', maxlength: 400, required: true }), ops = [0, 1, 2, 3].map((i) => h('input', { 'aria-label': 'Option ' + (i + 1), maxlength: 200, placeholder: 'Option ' + (i + 1) }));
       const sel = h('select', { 'aria-label': 'Correct option' }, ops.map((_, i) => h('option', { value: i }, 'Correct: option ' + (i + 1))));
       const pts = h('input', { type: 'number', min: 1, max: 10, value: 1, 'aria-label': 'Points' });
-      qs.push({ t, ops, sel, pts });
-      box.append(h('fieldset', { class: 'qbox' }, h('legend', {}, 'Question ' + qs.length), h('div', { class: 'field' }, t), ops.map((o) => h('div', { class: 'field' }, o)), h('div', { class: 'grid2' }, sel, h('label', { class: 'small muted' }, 'Points ', pts))));
+      const kind = h('select', { 'aria-label': 'Question type' }, h('option', { value: 'mc' }, 'Multiple choice'), h('option', { value: 'written' }, 'Written answer (you grade it)'));
+      const model = h('input', { 'aria-label': 'Model answer', maxlength: 500, placeholder: 'Model answer for grading (students see it after grading)' });
+      const mcBox = h('div', {}, ops.map((o) => h('div', { class: 'field' }, o)), h('div', { class: 'field' }, sel)), wBox = h('div', { class: 'field', hidden: true }, model);
+      kind.onchange = () => { mcBox.hidden = kind.value === 'written'; wBox.hidden = kind.value !== 'written'; };
+      qs.push({ t, ops, sel, pts, kind, model });
+      box.append(h('fieldset', { class: 'qbox' }, h('legend', {}, 'Question ' + qs.length), h('div', { class: 'field' }, kind), h('div', { class: 'field' }, t), mcBox, wBox, h('label', { class: 'small muted' }, 'Points ', pts)));
     };
     addQ(); addQ();
-    const f = h('div', {}, h('div', { class: 'field' }, h('label', { for: 'qz-t' }, 'Quiz title'), h('input', { id: 'qz-t', maxlength: 120 })), h('div', { class: 'field' }, h('label', { for: 'qz-p' }, 'Pass mark (%)'), h('input', { id: 'qz-p', type: 'number', min: 1, max: 100, value: 60 })), box,
-      h('p', { class: 'muted small' }, 'Leave an option empty to use fewer than 4. Each question needs 2 or more options.'));
+    const chk = (id, label, on) => h('label', { class: 'small', style: 'display:flex;gap:8px;align-items:center;min-height:44px' }, h('input', { id, type: 'checkbox', checked: on }), label);
+    const f = h('div', {}, h('div', { class: 'field' }, h('label', { for: 'qz-t' }, 'Quiz title'), h('input', { id: 'qz-t', maxlength: 120 })),
+      h('div', { class: 'grid2' }, h('div', { class: 'field' }, h('label', { for: 'qz-p' }, 'Pass mark (%)'), h('input', { id: 'qz-p', type: 'number', min: 1, max: 100, value: 60 })), h('div', { class: 'field' }, h('label', { for: 'qz-m' }, 'Time limit (minutes, 0 = none)'), h('input', { id: 'qz-m', type: 'number', min: 0, max: 240, value: 0 }))),
+      h('div', { class: 'field' }, h('label', { for: 'qz-a' }, 'Tries allowed (0 = as many as they like)'), h('input', { id: 'qz-a', type: 'number', min: 0, max: 20, value: 0 })),
+      chk('qz-s', 'Shuffle questions and options for each student', false), chk('qz-r', 'Show the right answers after a try', true), box,
+      h('p', { class: 'muted small' }, 'Leave an option empty to use fewer than 4. Each multiple choice question needs 2 or more options.'));
     const err = errBox();
     let dlg;
     const save = h('button', { class: 'btn', type: 'button', onclick: async () => {
       err.hidden = true;
       try {
-        const questions = qs.map((q) => { const options = q.ops.map((o) => o.value.trim()); const keep = options.map((o, i) => [o, i]).filter((x) => x[0]); return { text: q.t.value, options: keep.map((x) => x[0]), correct_index: keep.findIndex((x) => x[1] === Number(q.sel.value)), points: Number(q.pts.value) }; });
-        if (questions.some((q) => q.correct_index < 0)) throw new Error('The correct option cannot be empty.');
-        await api('POST', '/lms/courses/' + courseId + '/quizzes', { title: document.getElementById('qz-t').value, pass_pct: Number(document.getElementById('qz-p').value), questions });
+        const questions = qs.map((q) => { if (q.kind.value === 'written') return { kind: 'written', text: q.t.value, model_answer: q.model.value, points: Number(q.pts.value) }; const options = q.ops.map((o) => o.value.trim()); const keep = options.map((o, i) => [o, i]).filter((x) => x[0]); return { text: q.t.value, options: keep.map((x) => x[0]), correct_index: keep.findIndex((x) => x[1] === Number(q.sel.value)), points: Number(q.pts.value) }; });
+        if (questions.some((q) => q.kind !== 'written' && q.correct_index < 0)) throw new Error('The correct option cannot be empty.');
+        const g = (i) => document.getElementById(i);
+        await api('POST', '/lms/courses/' + courseId + '/quizzes', { title: g('qz-t').value, pass_pct: Number(g('qz-p').value), time_limit_min: Number(g('qz-m').value || 0), max_attempts: Number(g('qz-a').value || 0), shuffle: g('qz-s').checked, show_answers: g('qz-r').checked, questions });
         dlg.close(); render();
       } catch (e) { err.textContent = e.message; err.hidden = false; }
     } }, 'Save quiz');
@@ -842,6 +876,7 @@
   async function lms(sub, id) {
     if (sub === 'c' && id) return lmsCourse(id);
     if (sub === 'quiz' && id) return lmsQuiz(id);
+    if (sub === 'grade' && id) return lmsGrade(id);
     if (sub === 'forum' && id) return lmsForum(id);
     if (sub === 'learners' && id) return lmsLearners(id);
     if (sub === 'cert' && id) return lmsCert(id);
@@ -870,7 +905,7 @@
       edit ? h('div', { class: 'row', style: 'margin-top:8px;flex-wrap:wrap' }, h('button', { class: 'btn sm alt', 'aria-label': 'Move up', disabled: i === 0, onclick: () => act(() => api('POST', '/lms/lessons/' + l.id + '/move', { dir: 'up' })) }, 'Up'), h('button', { class: 'btn sm alt', 'aria-label': 'Move down', disabled: i === d.lessons.length - 1, onclick: () => act(() => api('POST', '/lms/lessons/' + l.id + '/move', { dir: 'down' })) }, 'Down'),
         h('button', { class: 'btn sm alt', onclick: () => lessonDialog(id, l) }, 'Edit'), h('button', { class: 'btn sm alt', onclick: () => { if (confirm('Delete this lesson?')) act(() => api('DELETE', '/lms/lessons/' + l.id), 'Lesson deleted'); } }, 'Delete')) : null),
       st ? (l.done ? badge('done', 'ok') : badge('to do', 'warn')) : null)) : h('p', { class: 'muted' }, 'No lessons yet.')));
-    out.append(h('div', { class: 'card' }, h('h2', {}, 'Quizzes'), d.quizzes.length ? d.quizzes.map((z) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/lms/quiz/' + z.id }, z.title), h('div', { class: 'muted small' }, z.questions + ' questions · pass mark ' + z.pass_pct + '%' + (st ? (z.attempts ? ' · best ' + z.best + '%' : ' · not tried') : ' · ' + z.attempts + ' attempts'))),
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'Quizzes'), d.quizzes.length ? d.quizzes.map((z) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/lms/quiz/' + z.id }, z.title), h('div', { class: 'muted small' }, z.questions + ' questions · pass mark ' + z.pass_pct + '%' + (st ? (z.attempts ? ' · best ' + z.best + '%' : ' · not tried') : ' · ' + z.attempts + ' attempts' + (z.pending ? ' · ' + z.pending + ' to grade' : '')))),
       st ? (z.passed ? badge('passed', 'ok') : z.attempts ? badge('try again', 'warn') : null) : edit ? h('button', { class: 'btn sm alt', onclick: () => { if (confirm('Delete this quiz?')) act(() => api('DELETE', '/lms/quizzes/' + z.id), 'Quiz deleted'); } }, 'Delete') : null)) : h('p', { class: 'muted' }, 'No quizzes yet.')),
       h('p', {}, h('a', { class: 'btn alt', href: '#/lms/forum/' + id }, 'Discussion (' + d.forum_posts + ')')));
     return ['lms', out];
@@ -887,25 +922,57 @@
       h('div', { class: 'row sp' }, prev ? h('a', { class: 'btn alt', href: '#/lms/c/' + courseId + '/' + prev.id }, 'Previous') : h('span', {}), next ? h('a', { class: 'btn', href: '#/lms/c/' + courseId + '/' + next.id }, 'Next lesson') : h('a', { class: 'btn', href: '#/lms/c/' + courseId }, 'Back to course')))];
   }
   async function lmsQuiz(id) {
-    const d = await api('GET', '/lms/quizzes/' + id), student = has('student');
-    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms/c/' + d.quiz.course_id }, 'Back to course')), h('h1', {}, d.quiz.title), h('p', { class: 'muted small' }, 'Pass mark ' + d.quiz.pass_pct + '%. ' + (student ? 'You can try again as often as you like. You will see the right answers after each try.' : '')));
-    if (!student) { out.append(h('div', { class: 'card' }, d.questions.map((q, n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, (n + 1) + '. ' + q.text + ' (' + q.points + ' pt)'), q.options.map((o, i) => h('div', { class: i === q.correct_index ? '' : 'muted' }, (i === q.correct_index ? 'Correct: ' : '') + o))))))); return ['lms', out]; }
-    const ans = {}, box = h('div', { class: 'card' });
-    d.questions.forEach((q, n) => box.append(h('fieldset', { class: 'qbox' }, h('legend', {}, (n + 1) + '. ' + q.text), q.options.map((o, i) => h('label', { class: 'item opt' }, h('input', { type: 'radio', name: 'q' + q.id, onchange: () => { ans[q.id] = i; } }), h('div', { class: 'main' }, o))))));
-    const result = h('div', { role: 'status', 'aria-live': 'polite' });
-    box.append(h('button', { class: 'btn', onclick: async (e) => {
-      const unanswered = d.questions.filter((q) => ans[q.id] === undefined).length;
-      if (unanswered && !confirm(unanswered + ' question(s) have no answer. They score zero. Submit anyway?')) return;
-      e.target.disabled = true;
-      try {
-        const r = await api('POST', '/lms/quizzes/' + id + '/attempt', { answers: ans });
-        result.replaceChildren(h('div', { class: 'card ' + (r.passed ? 'okc' : 'warnc') }, h('h2', {}, r.passed ? 'Passed' : 'Not passed yet'), h('p', {}, h('b', {}, r.pct + '%'), ' (' + r.points + ' of ' + r.total + ' points). Pass mark ' + r.pass_pct + '%.'),
-          r.review.map((q, n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, (n + 1) + '. ' + q.text), h('div', { class: 'small' }, (q.right ? 'Right: ' : q.chosen === null ? 'No answer. Correct: ' : 'Your answer: ' + q.options[q.chosen] + '. Correct: ') + q.options[q.correct_index])), badge(q.right ? 'right' : 'wrong', q.right ? 'ok' : 'bad'))),
-          h('p', {}, h('a', { class: 'btn', href: '#/lms/c/' + d.quiz.course_id }, 'Back to course'), ' ', h('button', { class: 'btn alt', onclick: render }, 'Try again'))));
-        box.hidden = true; result.scrollIntoView({ block: 'start' });
-      } catch (x) { toast(x.message); e.target.disabled = false; }
-    } }, 'Submit answers'));
-    out.append(box, result);
+    const d = await api('GET', '/lms/quizzes/' + id), student = has('student'), qz = d.quiz;
+    const rules = [qz.time_limit_min ? qz.time_limit_min + ' minute limit' : null, qz.shuffle ? 'questions are shuffled' : null, qz.max_attempts ? qz.max_attempts + ' tries' : 'unlimited tries', qz.show_answers ? 'right answers shown after a try' : 'right answers hidden', qz.has_written ? 'has written answers a teacher grades' : null].filter(Boolean).join(' · ');
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms/c/' + qz.course_id }, 'Back to course')), h('h1', {}, qz.title), h('p', { class: 'muted small' }, 'Pass mark ' + qz.pass_pct + '%. ' + rules + '.'));
+    if (!student) {
+      out.append(h('div', { class: 'card' }, d.questions.map((q, n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, (n + 1) + '. ' + q.text + ' (' + q.points + ' pt)'), q.kind === 'written' ? h('div', { class: 'muted' }, 'Written answer. Model answer: ' + (q.model_answer || 'none')) : q.options.map((o, i) => h('div', { class: i === q.correct_index ? '' : 'muted' }, (i === q.correct_index ? 'Correct: ' : '') + o)))))));
+      if (qz.has_written) out.append(h('p', {}, h('a', { class: 'btn', href: '#/lms/grade/' + id }, 'Grade written answers')));
+      return ['lms', out];
+    }
+    const past = d.attempts.length ? h('div', { class: 'card' }, h('h2', {}, 'Your tries'), d.attempts.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, a.pending ? 'Waiting for your teacher to grade' : a.pct + '% (' + a.points + ' of ' + a.total + ')', h('div', { class: 'muted small' }, a.submitted_at.slice(0, 16).replace('T', ' '))), badge(a.pending ? 'pending' : a.passed ? 'passed' : 'not passed', a.pending ? 'warn' : a.passed ? 'ok' : 'bad')))) : null;
+    const form = (questions, run) => {
+      const ans = {}, box = h('div', { class: 'card' });
+      let timer = null, submitted = false;
+      const result = h('div', { role: 'status', 'aria-live': 'polite' });
+      const clock = run && run.deadline ? h('div', { class: 'note', role: 'timer', 'aria-live': 'off', style: 'position:sticky;top:0;z-index:5' }) : null;
+      questions.forEach((q, n) => box.append(h('fieldset', { class: 'qbox' }, h('legend', {}, (n + 1) + '. ' + q.text + (q.points > 1 ? ' (' + q.points + ' pt)' : '')),
+        q.kind === 'written' ? h('textarea', { 'aria-label': 'Your answer to question ' + (n + 1), maxlength: 2000, rows: 4, oninput: (e) => { ans[q.id] = e.target.value; } }) : q.options.map((o, i) => h('label', { class: 'item opt' }, h('input', { type: 'radio', name: 'q' + q.id, onchange: () => { ans[q.id] = i; } }), h('div', { class: 'main' }, o))))));
+      const submit = async (auto) => {
+        if (submitted) return;
+        const unanswered = questions.filter((q) => ans[q.id] === undefined || ans[q.id] === '').length;
+        if (!auto && unanswered && !confirm(unanswered + ' question(s) have no answer. They score zero. Submit anyway?')) return;
+        submitted = true; clearInterval(timer); btn.disabled = true;
+        try {
+          const r = await api('POST', '/lms/quizzes/' + id + '/attempt', { answers: ans, run_id: run ? run.run_id : undefined });
+          result.replaceChildren(h('div', { class: 'card ' + (r.pending ? '' : r.passed ? 'okc' : 'warnc') }, h('h2', {}, r.late ? 'Time was up' : r.pending ? 'Sent. Waiting for your teacher' : r.passed ? 'Passed' : 'Not passed yet'), r.note ? h('p', {}, r.note) : null, h('p', {}, h('b', {}, r.pct + '%'), ' (' + r.points + ' of ' + r.total + ' points). Pass mark ' + r.pass_pct + '%.'),
+            r.review.map((q, n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, (n + 1) + '. ' + q.text), q.kind === 'written' ? h('div', { class: 'small' }, 'Your answer: ' + (q.answer || 'none')) : h('div', { class: 'small' }, (q.right ? 'Right: ' : q.chosen === null ? 'No answer.' : 'Your answer: ' + q.options[q.chosen] + '.') + (q.correct_index === null || q.right ? (q.correct_index === null ? '' : q.options[q.correct_index]) : ' Correct: ' + q.options[q.correct_index]))), q.kind === 'written' ? badge('to be graded', 'warn') : badge(q.right ? 'right' : 'wrong', q.right ? 'ok' : 'bad'))),
+            h('p', {}, h('a', { class: 'btn', href: '#/lms/c/' + qz.course_id }, 'Back to course'), ' ', h('button', { class: 'btn alt', onclick: render }, 'Back to quiz'))));
+          box.hidden = true; if (clock) clock.hidden = true; result.scrollIntoView({ block: 'start' });
+        } catch (x) { toast(x.message); submitted = false; btn.disabled = false; }
+      };
+      const btn = h('button', { class: 'btn', onclick: () => submit(false) }, 'Submit answers');
+      box.append(btn);
+      if (clock) {
+        const skew = Date.parse(run.server_time) - Date.now(), end = Date.parse(run.deadline);
+        const tick = () => { const left = Math.round((end - (Date.now() + skew)) / 1000); if (left <= 0) { clock.textContent = 'Time is up. Sending your answers.'; submit(true); return; } clock.textContent = 'Time left: ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); clock.setAttribute('aria-label', Math.ceil(left / 60) + ' minutes left'); };
+        tick(); timer = setInterval(tick, 1000);
+        window.addEventListener('hashchange', () => clearInterval(timer), { once: true });
+      }
+      return h('div', {}, clock, box, result);
+    };
+    if (d.questions.length) { out.append(...[past, form(d.questions, null)].filter(Boolean)); return ['lms', out]; }
+    const left = qz.max_attempts ? qz.max_attempts - d.runs_used : null;
+    const start = h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { const run = await api('POST', '/lms/quizzes/' + id + '/start', {}); const holder = h('div', {}, form(run.questions, run)); startCard.replaceWith(holder); } catch (x) { toast(x.message); e.target.disabled = false; } } }, 'Start quiz');
+    const startCard = h('div', { class: 'card' }, h('h2', {}, d.question_count + ' questions'), h('p', {}, qz.time_limit_min ? 'The timer starts when you press Start and does not stop if you leave the page. Your answers are sent when time runs out.' : 'There is no time limit.'), left !== null ? h('p', { class: 'small' }, left > 0 ? left + ' of ' + qz.max_attempts + ' tries left.' : 'You have used all your tries.') : null, left === 0 ? null : start);
+    out.append(...[past, startCard].filter(Boolean));
+    return ['lms', out];
+  }
+  async function lmsGrade(id) {
+    const d = await api('GET', '/lms/quizzes/' + id + '/grading');
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms/quiz/' + id }, 'Back to quiz')), h('h1', {}, 'Grade: ' + d.quiz.title), h('p', { class: 'muted small' }, d.pending + ' answer(s) waiting.'));
+    out.append(h('div', { class: 'card' }, d.answers.length ? d.answers.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, a.full_name), h('div', { class: 'small' }, a.text), h('div', {}, a.answer || h('span', { class: 'muted' }, 'No answer')), a.model_answer ? h('div', { class: 'muted small' }, 'Model answer: ' + a.model_answer) : null, a.feedback ? h('div', { class: 'small' }, 'Feedback: ' + a.feedback) : null),
+      a.score === null ? h('button', { class: 'btn sm', onclick: () => dialogForm('Grade ' + a.full_name, [field('Score (0 to ' + a.points + ')', 'score', { type: 'number', min: 0, value: 0, required: true }), field('Feedback', 'feedback', { max: 500 })], (v) => api('PUT', '/lms/attempts/' + a.attempt_id + '/written/' + a.question_id, { score: Number(v.score), feedback: v.feedback }), 'Save grade') }, 'Grade') : badge(a.score + ' / ' + a.points, 'ok'))) : h('p', { class: 'muted' }, 'No written answers yet.')));
     return ['lms', out];
   }
   async function lmsForum(id) {
