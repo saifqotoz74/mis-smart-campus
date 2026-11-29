@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 3d events, Smart ID, communication center. Next: BI and insights, then the UX audit pass (UX-GUIDELINES.md), then PWA last.
+Last updated: Phase 3e BI dashboards and rule based insights. Next: the UX audit pass (UX-GUIDELINES.md), then PWA last.
 
 ## Core modules (PDF "Core Modules")
 
@@ -44,8 +44,8 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 
 | PDF item | Status |
 |---|---|
-| AI Early Warning System | Partial: rule based attendance risk list is live. Grades and fees signals Planned (Phase 2). |
-| AI Analytics | Planned: rule based summaries (Phase 3) |
+| AI Early Warning System | Done, rule based: flags students with 4+ absences in 30 days, average grade under 50%, fees over 60 days overdue, or 3+ missing homework. Shows the reasons. A person reviews every flag, nothing is automatic. Not machine learning. Behaviour/discipline signals Not possible (no discipline data in the PDF modules). |
+| AI Analytics | Done as simple projections: next month collections (average of last 3 months), students in 12 months (straight line). Labelled in the app. |
 | AI Recommendation, Behavioral Prediction, Career Advisor | Needs key (model). Rule based versions Planned only where honest. |
 | AI Teacher, Student Tutor, Parent Assistant, Homework Assistant, Chatbot | Needs key (language model). Not faked. |
 | AI Exam Generator, Auto Grading | Auto grading of multiple choice is Done and rule based (exact match on the right option). Item analysis is rule based (flags questions most students missed). Generating questions with a language model: Needs OpenAI key. Essay grading: Needs key. |
@@ -55,8 +55,8 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 
 | PDF item | Status |
 |---|---|
-| Executive, Principal, Teacher, Finance dashboards | Partial: Phase 1 dashboards per role. HR dashboard Phase 2. |
-| Operational KPIs | Partial: attendance, fees, admissions funnel. More with each module. |
+| Executive, Principal, Teacher, Finance, HR dashboards | Done at #/bi: branch comparison, attendance by class, score by subject, teacher workload (periods per week), score distribution, billed vs collected, unpaid ageing, cash flow with payroll, headcount, leave, payroll trend. Not done: budget vs actual (no budget module), training completion, discipline (no data). |
+| Operational KPIs | Done for attendance, fees, payroll, bus boarding, enrollment. |
 | Predictive analytics | Not possible free as ML. Rule based only. |
 
 ## Architecture sections
