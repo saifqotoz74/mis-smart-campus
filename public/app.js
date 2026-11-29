@@ -78,6 +78,8 @@
     ['admissions', 'Admissions', ['super_admin', 'executive', 'branch_admin', 'principal']],
     ['attendance', 'Attendance', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['library', 'Library', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['mylib', 'Library', ['student']],
     ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
     ['myexams', 'My exams', ['student']],
     ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
@@ -413,13 +415,51 @@
     return ['myexams', out];
   }
 
+  async function library(sub, id) {
+    const w = has('super_admin', 'branch_admin');
+    const tabs = h('div', { class: 'tabs' }, [['', 'Catalogue'], ['desk', 'Desk'], ['loans', 'Loans']].filter((t) => w || t[0] !== 'desk').map(([k, t]) => h('a', { href: '#/library' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t)));
+    const out = h('div', {}, h('h1', {}, 'Library'), needBranch(), tabs);
+    if (sub === 'desk' && w) {
+      const msg = h('div', { class: 'note', role: 'status' }, 'Scan or type a barcode. A barcode scanner works as a keyboard.');
+      const bc = (label) => field(label, 'barcode', { required: true });
+      out.append(h('div', { class: 'card' }, h('h2', {}, 'Check out'), form([bc('Book barcode'), field('Student number or ID', 'student_no', { required: true })], async (v) => { const r = await api('POST', '/loans/checkout', { barcode: v.barcode.trim(), student_no: v.student_no.trim() }); msg.textContent = 'Checked out. Due ' + r.due_on + '.'; }, 'Check out')),
+        h('div', { class: 'card' }, h('h2', {}, 'Return'), form([bc('Book barcode')], async (v) => { const r = await api('POST', '/loans/return', { barcode: v.barcode.trim() }); msg.textContent = r.days_late ? 'Returned ' + r.days_late + ' days late. Fine ' + money(r.fine_cents) + '.' : 'Returned.' + (r.reservation_ready ? ' A reservation is now ready.' : ''); }, 'Return')), msg);
+    } else if (sub === 'loans') {
+      const st = ['open', 'overdue', 'fines'].includes(id) ? id : 'open', d = await api('GET', '/loans?status=' + st);
+      out.append(h('div', { class: 'tabs' }, ['open', 'overdue', 'fines'].map((k) => h('a', { href: '#/library/loans/' + k, class: st === k ? 'on' : '' }, { open: 'On loan', overdue: 'Overdue', fines: 'Unpaid fines' }[k]))), w ? h('p', {}, h('button', { class: 'btn alt', onclick: () => download('loans') }, 'CSV')) : null,
+        h('div', { class: 'card' }, d.loans.length ? d.loans.map((l) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, l.title), h('div', { class: 'muted small' }, l.full_name + ' · ' + l.barcode + ' · due ' + l.due_on + (l.overdue_days ? ' · ' + l.overdue_days + ' days late' : ''))),
+          l.fine_cents && !l.fine_paid ? h('b', {}, money(l.fine_cents)) : null, l.fine_cents && !l.fine_paid && w ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/loans/' + l.id + '/fine-paid', {}), 'Fine marked paid') }, 'Fine paid') : null)) : h('p', { class: 'muted' }, 'Nothing here.')), h('p', { class: 'muted small' }, d.rule));
+    } else if (sub === 'book' && id) {
+      const d = await api('GET', '/books/' + id);
+      out.append(h('p', {}, h('a', { href: '#/library' }, 'Back')), h('div', { class: 'card' }, h('h2', {}, d.book.title), h('p', { class: 'muted small' }, [d.book.author, d.book.category, d.book.isbn].filter(Boolean).join(' · ')), d.book.digital_url ? h('p', {}, h('a', { href: d.book.digital_url, target: '_blank', rel: 'noopener noreferrer' }, 'Open digital copy')) : null,
+        d.copies.map((c) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, c.barcode), c.borrower ? h('div', { class: 'muted small' }, c.borrower + ' · due ' + c.due_on) : null), badge(c.status, c.status === 'available' ? 'ok' : 'warn'))),
+        d.reservations.length ? h('p', { class: 'muted small' }, 'Reservations: ' + d.reservations.map((r) => r.full_name + ' (' + r.status + ')').join(', ')) : null,
+        w ? h('button', { class: 'btn alt', onclick: () => dialogForm('Add copies', [field('How many', 'count', { type: 'number', value: 1, min: 1 })], (v) => api('POST', '/books/' + id + '/copies', { count: Number(v.count) }), 'Add') }, 'Add copies') : null));
+    } else {
+      const q = new URLSearchParams(location.hash.split('?')[1] || '').get('q') || '', d = await api('GET', '/books' + (q ? '?q=' + encodeURIComponent(q) : ''));
+      out.append(h('div', { class: 'row' }, h('input', { type: 'search', placeholder: 'Search title, author or ISBN', value: q, 'aria-label': 'Search', onkeydown: (e) => { if (e.key === 'Enter') location.hash = '#/library?q=' + encodeURIComponent(e.target.value.trim()); } })),
+        w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add book', [field('Title', 'title', { required: true }), field('Author', 'author'), field('ISBN', 'isbn'), field('Category', 'category'), field('Copies', 'copies', { type: 'number', value: 1, min: 0 }), field('Digital link (https)', 'digital_url')], (v) => api('POST', '/books', Object.assign({}, v, { copies: Number(v.copies) })), 'Save') }, 'Add book')) : null,
+        h('div', { class: 'card' }, d.books.length ? d.books.map((b) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/library/book/' + b.id }, b.title), h('div', { class: 'muted small' }, [b.author, b.category].filter(Boolean).join(' · '))), badge(b.available + '/' + b.copies, b.available ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'No books yet.')));
+    }
+    return ['library', out];
+  }
+  async function myLibrary() {
+    const d = await api('GET', '/my/library'), out = h('div', {}, h('h1', {}, 'Library'));
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'My books'), d.loans.filter((l) => !l.returned_on).length ? d.loans.filter((l) => !l.returned_on).map((l) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, l.title), h('div', { class: 'muted small' }, 'Due ' + l.due_on)), l.due_on < todayStr() ? badge('overdue', 'bad') : null)) : h('p', { class: 'muted' }, 'No books on loan.'),
+      d.loans.some((l) => l.fine_cents && !l.fine_paid) ? h('p', { class: 'err' }, 'You have an unpaid library fine. Pay at the library desk.') : null,
+      d.reservations.length ? h('p', { class: 'muted small' }, 'Reserved: ' + d.reservations.map((r) => r.title + ' (' + r.status + ')').join(', ')) : null),
+      h('div', { class: 'card' }, h('h2', {}, 'Catalogue'), d.catalogue.map((b) => h('div', { class: 'item' }, h('div', { class: 'main' }, b.title, h('div', { class: 'muted small' }, b.author), b.digital_url ? h('a', { class: 'small', href: b.digital_url, target: '_blank', rel: 'noopener noreferrer' }, 'Digital copy') : null),
+        b.available ? badge('available', 'ok') : h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/my/reserve', { book_id: b.id }), 'Reserved') }, 'Reserve')))));
+    return ['mylib', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
