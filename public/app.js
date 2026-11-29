@@ -1,6 +1,7 @@
 'use strict';
 (function () {
   const $app = document.getElementById('app');
+  const T = (x) => (window.MIS_I18N ? window.MIS_I18N.tr(x) : x);
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
     for (const k in attrs || {}) {
@@ -9,9 +10,9 @@
       if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
       else if (k === 'class') el.className = v;
       else if (k === 'value') el.value = v;
-      else el.setAttribute(k, v === true ? '' : v);
+      else el.setAttribute(k, v === true ? '' : (k === 'aria-label' || k === 'placeholder' || k === 'title') ? T(v) : v);
     }
-    for (const kid of kids.flat(Infinity)) { if (kid === null || kid === undefined || kid === false) continue; el.append(kid.nodeType ? kid : document.createTextNode(String(kid))); }
+    for (const kid of kids.flat(Infinity)) { if (kid === null || kid === undefined || kid === false) continue; el.append(kid.nodeType ? kid : document.createTextNode(T(String(kid)))); }
     return el;
   }
   const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -66,7 +67,7 @@
         field('First branch code (e.g. RYD)', 'branch_code', { required: true, max: 10 }), field('First branch name', 'branch_name', { required: true }), field('City', 'city'),
         needsKey ? field('Setup key', 'setup_key', { type: 'password', required: true }) : null], async (v) => { save(await api('POST', '/setup', v)); render(); }, 'Create owner account')
       : form([field('Username', 'username', { required: true, auto: 'username' }), field('Password', 'password', { type: 'password', auto: 'current-password' }), field('Authentication code (only if two-factor is on)', 'code', { auto: 'one-time-code', max: 8 })], async (v) => { save(await api('POST', '/login', v)); location.hash = '#/'; render(); }, 'Sign in');
-    $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f)));
+    $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('p', {}, h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f)));
   }
 
   // ---------- shell ----------
@@ -271,6 +272,7 @@
     h('div', { class: 'card' }, h('h2', {}, 'Two-factor sign-in'), mfa.enabled
       ? h('div', {}, h('p', { class: 'muted small' }, 'On. You need a code from your authenticator app to sign in.'), form([field('Password', 'password', { type: 'password' }), field('Current code', 'code', { max: 8 })], async (v) => { await api('POST', '/mfa/disable', v); toast('Two-factor turned off'); render(); }, 'Turn off'))
       : h('div', {}, h('p', { class: 'muted small' }, 'Adds a 6 digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy).'), h('button', { class: 'btn alt', onclick: async () => { try { const r = await api('POST', '/mfa/setup', {}); dialogForm('Scan or type this key', [field('Key (type it in your app)', 'key', { value: r.secret }), field('Code from the app', 'code', { required: true, max: 8 })], (v) => api('POST', '/mfa/enable', { code: v.code }), 'Turn on'); } catch (e) { toast(e.message); } } }, 'Set up'))),
+    h('div', { class: 'card' }, h('h2', {}, 'Language'), h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')),
     h('div', { class: 'card' }, h('h2', {}, 'Change password'), form([field('Current password', 'current_password', { type: 'password', auto: 'current-password' }), field('New password (8+)', 'new_password', { type: 'password', auto: 'new-password' })], async (v) => { await api('POST', '/password', v); toast('Password changed. Other devices were signed out.'); }, 'Change password')),
     h('div', { class: 'card' }, h('h2', {}, 'Signed-in devices (' + ss.length + ')'), h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/sessions/revoke-others', {}), 'Other devices signed out') }, 'Sign out other devices')),
     h('button', { class: 'btn danger', onclick: async () => { try { await api('POST', '/logout', {}); } catch { /* ignore */ } save(null); render(); } }, 'Sign out'))];
