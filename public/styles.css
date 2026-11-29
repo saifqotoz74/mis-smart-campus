@@ -114,3 +114,7 @@ dialog h1 { margin-bottom: 12px; }
 @media (max-width: 760px) { .nav { overflow-x: auto; justify-content: flex-start; } .nav a { flex: 0 0 auto; min-width: 74px; } }
 input[type=checkbox], input[type=radio] { width: 22px; height: 22px; min-height: 0; padding: 0; flex: none; accent-color: var(--brand); }
 .item:has(> input[type=checkbox]), .item:has(> input[type=radio]) { flex-wrap: nowrap; }
+[dir=rtl] .right { text-align: left; }
+[dir=rtl] .tbl th { text-align: right; }
+[dir=rtl] body { font-family: system-ui, 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif; }
+[dir=rtl] input[type=number], [dir=rtl] input[type=date], [dir=rtl] input[type=month], [dir=rtl] input[name=username], [dir=rtl] input[name=password], [dir=rtl] input[name=code] { direction: ltr; text-align: right; }
