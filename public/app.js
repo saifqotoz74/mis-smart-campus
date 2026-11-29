@@ -76,6 +76,9 @@
     ['students', 'Students', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
     ['admissions', 'Admissions', ['super_admin', 'executive', 'branch_admin', 'principal']],
     ['attendance', 'Attendance', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
+    ['timetable', 'Timetable', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['fees', 'Fees', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
     ['academics', 'Academics', ['super_admin', 'branch_admin', 'principal', 'executive']],
     ['admin', 'Admin', ['super_admin', 'branch_admin', 'executive', 'principal']],
@@ -140,7 +143,7 @@
         d.guardians.length ? d.guardians.map((g) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, g.full_name), h('div', { class: 'muted small' }, g.relation + ' · ' + g.phone)), g.is_primary ? badge('Primary', 'ok') : null, g.user_id ? badge('Portal') : null)) : h('p', { class: 'muted' }, 'None yet.')),
       h('div', { class: 'card' }, h('h2', {}, 'Last 30 days attendance'), h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((k) => stat(d.attendance_30d[k] || 0, k)))),
       d.fees.billed !== null ? h('div', { class: 'card' }, h('h2', {}, 'Fees'), kv([['Billed', money(d.fees.billed)], ['Paid', money(d.fees.paid)], ['Balance', money(d.fees.billed - d.fees.paid)]])) : null,
-      h('div', { class: 'card' }, h('h2', {}, 'Class history'), d.enrollments.map((e) => h('div', { class: 'item' }, h('div', { class: 'main' }, e.year_name + ' · ' + e.class_name), badge(e.status, ST[e.status])))))];
+      h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + id }, 'Report card')), h('div', { class: 'card' }, h('h2', {}, 'Class history'), d.enrollments.map((e) => h('div', { class: 'item' }, h('div', { class: 'main' }, e.year_name + ' · ' + e.class_name), badge(e.status, ST[e.status])))))];
   }
 
   const FLOW = { submitted: ['review', 'rejected'], review: ['interview', 'accepted', 'waitlisted', 'rejected'], interview: ['accepted', 'waitlisted', 'rejected'], waitlisted: ['accepted', 'rejected'], rejected: ['review'], accepted: [], enrolled: [] };
@@ -256,7 +259,7 @@
       h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((s) => stat(k.attendance_30d[s] || 0, s + ' (30 days)')), stat(money(k.balance_cents), 'Fees due', k.balance_cents ? 'neg' : '')),
       h('h2', {}, 'Recent attendance'), k.recent_attendance.length ? k.recent_attendance.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, a.day), badge(a.status, a.status === 'absent' ? 'bad' : a.status === 'present' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'Nothing yet.'),
       h('h2', { style: 'margin-top:12px' }, 'Invoices'), k.invoices.length ? k.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, i.description, h('div', { class: 'muted small' }, 'Due ' + i.due_on + ' · balance ' + money(i.balance_cents))), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.'),
-      h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
+      h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + k.id }, 'Report card')), h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
   }
   async function account() {
     const n = await api('GET', '/notifications'), ss = (await api('GET', '/sessions')).sessions;
@@ -267,13 +270,75 @@
     h('button', { class: 'btn danger', onclick: async () => { try { await api('POST', '/logout', {}); } catch { /* ignore */ } save(null); render(); } }, 'Sign out'))];
   }
 
+
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const classPicker = (cls, id, base) => h('select', { 'aria-label': 'Class', onchange: (e) => { location.hash = '#/' + base + (e.target.value ? '/' + e.target.value : ''); } }, h('option', { value: '' }, 'Choose a class'), cls.map((c) => h('option', { value: c.id, selected: String(c.id) === String(id) }, c.grade_name + ' ' + c.name)));
+  const canTeach = () => has('super_admin', 'branch_admin', 'teacher');
+
+  async function grades(classId, assessId) {
+    const cls = (await api('GET', '/classes')).classes;
+    const out = h('div', {}, h('h1', {}, 'Grades and exams'), needBranch(), classPicker(cls, classId, 'grades'));
+    if (assessId) {
+      const d = await api('GET', '/assessments/' + assessId), a = d.assessment, vals = {};
+      d.roster.forEach((r) => { vals[r.student_id] = r.score === null ? '' : r.score; });
+      out.append(h('p', {}, h('a', { href: '#/grades/' + classId }, 'Back to class')), h('div', { class: 'card' }, h('h2', {}, a.title), h('p', { class: 'muted small' }, a.subject_name + ' · ' + a.kind + ' · out of ' + a.max_score + ' · weight ' + a.weight + '% · ' + a.term_name),
+        d.roster.map((r) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/student/' + r.student_id }, r.full_name)), h('input', { type: 'number', step: '0.5', min: 0, max: a.max_score, value: r.score === null ? '' : r.score, style: 'width:90px', 'aria-label': 'Score for ' + r.full_name, disabled: !canTeach(), oninput: (e) => { vals[r.student_id] = e.target.value; } }))),
+        canTeach() ? h('button', { class: 'btn', onclick: () => act(() => api('PUT', '/assessments/' + assessId + '/scores', { scores: Object.entries(vals).filter(([, v]) => v !== '').map(([k, v]) => ({ student_id: Number(k), score: Number(v) })) }), (r) => 'Saved ' + r.saved + ' scores') }, 'Save scores') : null));
+    } else if (classId) {
+      const [d, c] = await Promise.all([api('GET', '/classes/' + classId + '/assessments'), api('GET', '/classes/' + classId)]);
+      const terms = (await api('GET', '/years')).years.flatMap((y) => y.terms.map((t) => ({ id: t.id, name: y.name + ' ' + t.name, year_id: y.id }))).filter((t) => t.year_id === c.class.year_id);
+      out.append(h('div', { class: 'row sp' }, h('h2', {}, c.class.grade_name + ' ' + c.class.name), canTeach() ? h('button', { class: 'btn sm', onclick: () => dialogForm('New assessment', [field('Title', 'title', { required: true }), field('Subject', 'subject_id', { options: opt(c.subjects.map((x) => ({ id: x.subject_id, name: x.name })), (x) => x.name) }), field('Term', 'term_id', { options: opt(terms, (x) => x.name) }), field('Type', 'kind', { options: ['quiz', 'assignment', 'midterm', 'final', 'project'].map((k) => [k, k]) }), field('Max score', 'max_score', { type: 'number', value: 100 }), field('Weight % of the subject grade', 'weight', { type: 'number', value: 20 }), field('Date', 'held_on', { type: 'date', value: todayStr() })], (v) => api('POST', '/classes/' + classId + '/assessments', v), 'Save') }, 'New assessment') : null),
+        h('div', { class: 'card' }, d.assessments.length ? d.assessments.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/grades/' + classId + '/' + a.id }, a.title), h('div', { class: 'muted small' }, a.subject_name + ' · ' + a.kind + ' · ' + a.held_on + ' · ' + a.scored + ' scored')), badge(a.weight + '%'))) : h('p', { class: 'muted' }, 'No assessments yet. Assign subjects and teachers to the class in Academics first.')));
+    }
+    return ['grades', out];
+  }
+  async function homework(classId) {
+    const cls = (await api('GET', '/classes')).classes;
+    const out = h('div', {}, h('h1', {}, 'Homework'), needBranch(), classPicker(cls, classId, 'homework'));
+    if (classId) {
+      const [d, c] = await Promise.all([api('GET', '/classes/' + classId + '/homework'), api('GET', '/classes/' + classId)]);
+      out.append(canTeach() ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Set homework', [field('Title', 'title', { required: true }), field('Subject', 'subject_id', { options: opt(c.subjects.map((x) => ({ id: x.subject_id, name: x.name })), (x) => x.name) }), field('Due', 'due_on', { type: 'date', value: todayStr() }), field('Details', 'details', { area: true, max: 1000 })], (v) => api('POST', '/classes/' + classId + '/homework', v), 'Save') }, 'Set homework')) : null,
+        h('div', { class: 'card' }, d.homework.length ? d.homework.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.title), h('div', { class: 'muted small' }, x.subject_name + ' · due ' + x.due_on), x.details ? h('div', { class: 'small' }, x.details) : null,
+          canTeach() ? h('button', { class: 'btn sm alt', style: 'margin-top:8px', onclick: () => dialogForm('Mark ' + x.title, [field('Student', 'student_id', { options: opt(c.students.map((s) => ({ id: s.id, name: s.full_name })), (s) => s.name) }), field('Status', 'status', { options: [['done', 'Done'], ['late', 'Late'], ['missing', 'Missing']] }), field('Feedback', 'feedback')], (v) => api('PUT', '/homework/' + x.id + '/status', v), 'Save') }, 'Mark a student') : null))) : h('p', { class: 'muted' }, 'No homework.')));
+    }
+    return ['homework', out];
+  }
+  async function timetable(classId) {
+    const out = h('div', {}, h('h1', {}, 'Timetable'), needBranch());
+    if (role() === 'teacher') {
+      const d = await api('GET', '/my/timetable');
+      out.append(h('div', { class: 'card' }, h('h2', {}, 'My week'), d.slots.length ? d.slots.map((x) => h('div', { class: 'item' }, h('div', { class: 'time' }, DAYS[x.weekday] + ' P' + x.period), h('div', { class: 'main' }, h('b', {}, x.subject_name), h('div', { class: 'muted small' }, x.grade_name + ' ' + x.class_name + (x.room ? ' · room ' + x.room : ''))))) : h('p', { class: 'muted' }, 'No periods yet.')));
+      return ['timetable', out];
+    }
+    const cls = (await api('GET', '/classes')).classes;
+    out.append(classPicker(cls, classId, 'timetable'));
+    if (classId) {
+      const [d, c] = await Promise.all([api('GET', '/classes/' + classId + '/timetable'), api('GET', '/classes/' + classId)]);
+      const w = has('super_admin', 'branch_admin');
+      const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((p) => h('tr', {}, h('th', {}, 'P' + p), [0, 1, 2, 3, 4].map((day) => { const x = d.slots.find((s) => s.weekday === day && s.period === p); return h('td', {}, w ? h('button', { class: 'btn sm ' + (x ? '' : 'alt'), style: 'min-width:60px', onclick: () => dialogForm(DAYS[day] + ' period ' + p, [field('Subject', 'subject_id', { options: opt(c.subjects.map((s) => ({ id: s.subject_id, name: s.name })), (s) => s.name), value: x && x.subject_id }), field('Room', 'room', { value: x ? x.room : '' }), field('Remove this period', 'clear', { options: [['', 'No'], ['1', 'Yes']] })], (v) => api('PUT', '/classes/' + classId + '/timetable', { weekday: day, period: p, subject_id: v.subject_id, room: v.room, clear: !!v.clear }), 'Save') }, x ? x.subject_name : '+') : (x ? x.subject_name : '')); })));
+      out.append(h('div', { class: 'card scroll' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, ''), [0, 1, 2, 3, 4].map((x) => h('th', {}, DAYS[x]))), rows), c.subjects.length ? null : h('p', { class: 'muted' }, 'Assign subjects and teachers to this class first (Academics).')));
+    }
+    return ['timetable', out];
+  }
+  async function reportCard(id) {
+    const q = new URLSearchParams((location.hash.split('?')[1] || '')).get('term');
+    const d = await api('GET', '/students/' + id + '/report' + (q ? '?term_id=' + q : ''));
+    if (!d.report) return ['students', h('div', {}, h('a', { href: '#/student/' + id }, 'Back'), h('p', { class: 'note' }, 'No terms set up for this student yet.'))];
+    const r = d.report;
+    return [has('parent', 'student') ? 'portal' : 'students', h('div', {}, h('a', { href: has('parent', 'student') ? '#/portal' : '#/student/' + id }, 'Back'), h('h1', {}, 'Report card: ' + d.student.full_name),
+      h('div', { class: 'tabs' }, d.terms.map((t) => h('a', { href: '#/report/' + id + '?term=' + t.id, class: t.id === d.term.id ? 'on' : '' }, t.name))),
+      h('div', { class: 'stats' }, stat(r.overall === null ? '-' : r.overall + '% ' + r.letter, 'Overall'), stat(r.class_rank ? r.class_rank + ' of ' + r.ranked_of : '-', 'Class rank')),
+      h('div', { class: 'card' }, r.subjects.length ? r.subjects.map((s) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, s.subject_name), h('div', { class: 'muted small' }, s.items.map((i) => i.title + ' ' + i.score + '/' + i.max).join(' · '))), badge(s.percent + '% ' + s.letter, s.percent >= 60 ? 'ok' : 'bad'))) : h('p', { class: 'muted' }, 'No scores yet.')),
+      h('p', { class: 'muted small' }, 'Grades: ' + r.scale + '. Subject grade is the weighted average of scored assessments. Rank is computed automatically from overall percent.'))];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
