@@ -110,3 +110,8 @@ Added with their phase: a `provider` interface plus an outbox table, so the app 
 - comm_messages(kind announcement/emergency, audience, class_id), outbox(message_id, user_id, channel in_app/sms/whatsapp/email, address, status delivered/queued/sent_manually/failed, unique per message, user, channel, address), msg_acks(message_id, user_id). In-app rows are delivered at once and also create a notification. Other channels are queued until a provider is connected in deliver().
 - chat_threads(student_id, parent_id, teacher_id unique triple; the teacher must teach the child and the parent must be a guardian), chat_msgs(status approved/held/rejected). Messages with a link, a phone number or a blocked word are held for a branch admin. Moderators read but do not post.
 - public/qr.js: QR encoder (byte mode, level M, versions 1 to 5).
+
+## BI and insights (Phase 3e)
+- No new tables. /bi/* routes are read only SQL aggregates over attendance, scores, invoices, payments, payslips, timetable_slots, employees and leave_requests, using the existing branch and class indexes.
+- Permissions: bi:executive (executive), bi:branch (branch_admin, principal, executive), bi:teacher (own classes only), finance:read, hr:read, insights (early warning). Parents and students are refused.
+- Forecasts are averages or a straight line and are labelled in the response. Nothing is machine learning.
