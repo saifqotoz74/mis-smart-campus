@@ -108,6 +108,9 @@
     ['procure', 'Purchasing', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance', 'teacher']],
     ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
     ['myexams', 'My exams', ['student']],
+    ['lms', 'Courses', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'student', 'parent']],
+    ['lmsstats', 'LMS statistics', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['myhw', 'My homework', ['student']],
     ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
     ['timetable', 'Timetable', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['hr', 'Staff & pay', ['super_admin', 'executive', 'branch_admin']],
@@ -411,14 +414,16 @@
       const [d, c] = await Promise.all([api('GET', '/classes/' + classId + '/homework'), api('GET', '/classes/' + classId)]);
       out.append(canTeach() ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Set homework', [field('Title', 'title', { required: true }), field('Subject', 'subject_id', { options: opt(c.subjects.map((x) => ({ id: x.subject_id, name: x.name })), (x) => x.name) }), field('Due', 'due_on', { type: 'date', value: todayStr() }), field('Details', 'details', { area: true, max: 1000 })], (v) => api('POST', '/classes/' + classId + '/homework', v), 'Save') }, 'Set homework')) : null,
         h('div', { class: 'card' }, d.homework.length ? d.homework.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.title), h('div', { class: 'muted small' }, x.subject_name + ' · due ' + x.due_on), x.details ? h('div', { class: 'small' }, x.details) : null,
-          canTeach() ? h('button', { class: 'btn sm alt', style: 'margin-top:8px', onclick: () => dialogForm('Mark ' + x.title, [field('Student', 'student_id', { options: opt(c.students.map((s) => ({ id: s.id, name: s.full_name })), (s) => s.name) }), field('Status', 'status', { options: [['done', 'Done'], ['late', 'Late'], ['missing', 'Missing']] }), field('Feedback', 'feedback')], (v) => api('PUT', '/homework/' + x.id + '/status', v), 'Save') }, 'Mark a student') : null))) : h('p', { class: 'muted' }, 'No homework.')));
+          h('a', { class: 'btn sm', style: 'margin:8px 6px 0 0', href: '#/homework/sub/' + x.id }, 'Hand-ins'), canTeach() ? h('button', { class: 'btn sm alt', style: 'margin-top:8px', onclick: () => dialogForm('Mark ' + x.title, [field('Student', 'student_id', { options: opt(c.students.map((s) => ({ id: s.id, name: s.full_name })), (s) => s.name) }), field('Status', 'status', { options: [['done', 'Done'], ['late', 'Late'], ['missing', 'Missing']] }), field('Feedback', 'feedback')], (v) => api('PUT', '/homework/' + x.id + '/status', v), 'Save') }, 'Mark a student') : null))) : h('p', { class: 'muted' }, 'No homework.')));
     }
     return ['homework', out];
   }
   async function timetable(classId) {
-    const out = h('div', {}, h('h1', {}, 'Timetable'), needBranch());
+    const out = h('div', {}, h('h1', {}, 'Timetable'), needBranch(), has('super_admin', 'branch_admin') ? h('p', {}, h('a', { class: 'btn alt sm', href: '#/ttplan' }, 'Rooms, cover and automatic timetable')) : null);
     if (role() === 'teacher') {
       const d = await api('GET', '/my/timetable');
+      const cv = (await api('GET', '/timetable/substitutions')).substitutions;
+      if (cv.length) out.append(h('div', { class: 'card' }, h('h2', {}, 'Cover today'), cv.map((s) => h('div', { class: 'item' }, h('div', { class: 'time' }, 'P' + s.period), h('div', { class: 'main' }, h('b', {}, s.subject_name + ' · ' + s.grade_name + ' ' + s.class_name), h('div', { class: 'muted small' }, s.substitute_id === session.user.id ? 'You are covering ' + s.absent_name : 'You are absent. Cover: ' + (s.substitute_name || 'not found yet')))))));
       out.append(h('div', { class: 'card' }, h('h2', {}, 'My week'), d.slots.length ? d.slots.map((x) => h('div', { class: 'item' }, h('div', { class: 'time' }, DAYS[x.weekday] + ' P' + x.period), h('div', { class: 'main' }, h('b', {}, x.subject_name), h('div', { class: 'muted small' }, x.grade_name + ' ' + x.class_name + (x.room ? ' · room ' + x.room : ''))))) : h('p', { class: 'muted' }, 'No periods yet.')));
       return ['timetable', out];
     }
@@ -429,6 +434,31 @@
       const w = has('super_admin', 'branch_admin');
       const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((p) => h('tr', {}, h('th', {}, 'P' + p), [0, 1, 2, 3, 4].map((day) => { const x = d.slots.find((s) => s.weekday === day && s.period === p); return h('td', {}, w ? h('button', { class: 'btn sm ' + (x ? '' : 'alt'), style: 'min-width:60px', onclick: () => dialogForm(DAYS[day] + ' period ' + p, [field('Subject', 'subject_id', { options: opt(c.subjects.map((s) => ({ id: s.subject_id, name: s.name })), (s) => s.name), value: x && x.subject_id }), field('Room', 'room', { value: x ? x.room : '' }), field('Remove this period', 'clear', { options: [['', 'No'], ['1', 'Yes']] })], (v) => api('PUT', '/classes/' + classId + '/timetable', { weekday: day, period: p, subject_id: v.subject_id, room: v.room, clear: !!v.clear }), 'Save') }, x ? x.subject_name : '+') : (x ? x.subject_name : '')); })));
       out.append(h('div', { class: 'card scroll' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, ''), [0, 1, 2, 3, 4].map((x) => h('th', {}, DAYS[x]))), rows), c.subjects.length ? null : h('p', { class: 'muted' }, 'Assign subjects and teachers to this class first (Academics).')));
+    }
+    return ['timetable', out];
+  }
+  async function ttPlan(classId, dateArg) {
+    const today = new Date().toISOString().slice(0, 10);
+    const on = /^\d{4}-\d{2}-\d{2}$/.test(dateArg || '') ? dateArg : today;
+    const [rooms, subs, abs, cls, teachers] = await Promise.all([api('GET', '/rooms'), api('GET', '/timetable/substitutions?date=' + on), api('GET', '/timetable/absences?from=' + on), api('GET', '/classes'), api('GET', '/users?role=teacher').catch(() => ({ users: [] }))]);
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/timetable' }, 'Timetable')), h('h1', {}, 'Timetable planning'), needBranch());
+    const tlist = (teachers.users || []).filter((u) => u.role === 'teacher' && u.active !== 0);
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'Absent teachers and cover'),
+      h('div', { class: 'field' }, h('label', { for: 'ttd' }, 'Date'), h('input', { id: 'ttd', type: 'date', value: on, onchange: (e) => { location.hash = '#/ttplan/date/' + e.target.value; } })),
+      h('button', { class: 'btn', onclick: () => dialogForm('Teacher absent on ' + on, [field('Teacher', 'teacher_id', { options: tlist.map((u) => [u.id, u.name]) }), field('Reason', 'reason', { max: 200 })], (v) => api('POST', '/timetable/absences', { teacher_id: Number(v.teacher_id), reason: v.reason, on_date: on }), 'Record absence and assign cover') }, 'Teacher is absent'),
+      subs.substitutions.length ? subs.substitutions.map((s) => h('div', { class: 'item' }, h('div', { class: 'time' }, 'P' + s.period), h('div', { class: 'main' }, h('b', {}, s.subject_name + ' · ' + s.grade_name + ' ' + s.class_name), h('div', { class: 'muted small' }, s.absent_name + ' is out. Cover: ' + (s.substitute_name || 'NOBODY FREE'))),
+        h('button', { class: 'btn sm alt', onclick: async () => { const o = (await api('GET', '/timetable/substitutions/' + s.id + '/options')).options; dialogForm('Cover for period ' + s.period, [field('Teacher', 'substitute_id', { options: [['', 'Nobody'], ...o.map((x) => [x.id, x.name + (x.same_subject ? ' (teaches this subject)' : '')])], value: s.substitute_id || '' })], (v) => api('PUT', '/timetable/substitutions/' + s.id, { substitute_id: v.substitute_id ? Number(v.substitute_id) : null })); } }, 'Change'))) : h('p', { class: 'muted' }, 'No cover needed on ' + on + '.'),
+      abs.absences.length ? h('p', { class: 'muted small' }, 'Absences from ' + on + ': ' + abs.absences.map((a) => a.teacher_name + ' ' + a.on_date + (a.unfilled ? ' (' + a.unfilled + ' unfilled)' : '')).join(', ')) : null));
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'Rooms'),
+      rooms.rooms.length ? rooms.rooms.map((r) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, r.name), h('div', { class: 'muted small' }, r.kind + ' · seats ' + r.capacity + ' · used ' + r.usage_pct + '% of the week')), h('button', { class: 'btn sm alt', onclick: async () => { try { await api('DELETE', '/rooms/' + r.id); render(); } catch (e) { toast(e.message); } } }, 'Remove'))) : h('p', { class: 'muted' }, 'No rooms yet. Two classes cannot share a named room in the same period.'),
+      h('button', { class: 'btn', onclick: () => dialogForm('New room', [field('Name', 'name', { required: true, max: 20 }), field('Type', 'kind', { options: [['classroom', 'Classroom'], ['lab', 'Lab'], ['hall', 'Hall'], ['gym', 'Gym'], ['other', 'Other']] }), field('Seats', 'capacity', { type: 'number', min: 1, value: 30 })], (v) => api('POST', '/rooms', { name: v.name, kind: v.kind, capacity: Number(v.capacity) })) }, 'Add room')));
+    const pick = classPicker(cls.classes, classId, 'ttplan');
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'Periods per week and automatic timetable'), pick));
+    if (classId) {
+      const ld = await api('GET', '/classes/' + classId + '/load');
+      const inputs = ld.subjects.map((s) => h('div', { class: 'field' }, h('label', {}, s.name + (s.teacher_name ? ' (' + s.teacher_name + ')' : ' (no teacher)')), h('input', { type: 'number', min: 0, max: 10, value: s.periods, 'data-sid': s.subject_id, inputmode: 'numeric' })));
+      out.lastChild.append(inputs, h('p', { class: 'muted small' }, 'A week has 40 periods. Generate fills empty cells only, spreads each subject over the week and never puts a teacher in two classes at once.'),
+        h('button', { class: 'btn', onclick: async () => { try { await api('PUT', '/classes/' + classId + '/load', { loads: [...out.querySelectorAll('input[data-sid]')].map((i) => ({ subject_id: Number(i.dataset.sid), periods: Number(i.value || 0) })) }); const r = await api('POST', '/classes/' + classId + '/timetable/generate', {}); toast('Placed ' + r.placed + ' periods.' + (r.unplaced.length ? ' Could not place: ' + r.unplaced.map((u) => u.subject + ' x' + u.missing).join(', ') : '')); render(); } catch (e) { toast(e.message); } } }, 'Save and generate'));
     }
     return ['timetable', out];
   }
@@ -757,13 +787,218 @@
     return ['chat', out];
   }
 
+  // ---------- LMS: courses, lessons, quizzes, discussion, certificates, homework hand-in, statistics ----------
+  const AUTHORS = ['super_admin', 'branch_admin', 'teacher'];
+  const progressBar = (p, label) => h('div', { class: 'pbar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': p, 'aria-label': label || 'Progress' }, h('div', { style: 'width:' + Math.max(0, Math.min(100, p)) + '%' }));
+  const fmtDay = (iso) => (iso ? String(iso).slice(0, 10) : 'never');
+  function videoEmbed(url) {
+    let m = /^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:.*&)?v=([\w-]{6,15})/.exec(url) || /^https:\/\/youtu\.be\/([\w-]{6,15})/.exec(url);
+    if (m) return h('iframe', { class: 'video', src: 'https://www.youtube-nocookie.com/embed/' + m[1], title: 'Video lesson', allowfullscreen: true, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin' });
+    if (/\.(mp4|webm)(\?|$)/i.test(url)) return h('video', { class: 'video', src: url, controls: true, preload: 'metadata' });
+    return null;
+  }
+  async function lmsNewCourse() {
+    const cls = (await api('GET', '/classes')).classes;
+    if (!cls.length) { toast('Add a class first (Academics).'); return; }
+    const subj = h('select', { id: 'nc-sub', name: 'subject_id' });
+    const load = async (cid) => { const d = await api('GET', '/classes/' + cid); subj.replaceChildren(...d.subjects.filter((s) => has('super_admin', 'branch_admin') || s.teacher_id === session.user.id).map((s) => h('option', { value: s.subject_id }, s.name))); if (!subj.children.length) subj.append(h('option', { value: '' }, 'No subject of yours in this class')); };
+    const cs = h('select', { id: 'nc-class', name: 'class_id', onchange: (e) => load(e.target.value) }, cls.map((c) => h('option', { value: c.id }, c.grade_name + ' ' + c.name)));
+    load(cls[0].id);
+    dialogForm('New course', [h('div', { class: 'field' }, h('label', { for: 'nc-class' }, 'Class'), cs), h('div', { class: 'field' }, h('label', { for: 'nc-sub' }, 'Subject'), subj), field('Course title', 'title', { required: true, max: 120 }), field('What students will learn', 'description', { area: true, max: 1000 })],
+      async (v) => { const r = await api('POST', '/lms/courses', v); location.hash = '#/lms/c/' + r.id; }, 'Create course');
+  }
+  function lessonDialog(courseId, l) {
+    const kinds = [['text', 'Reading (text)'], ['video', 'Video (https link)'], ['link', 'Web resource (https link)']];
+    dialogForm(l ? 'Edit lesson' : 'Add lesson', [field('Title', 'title', { required: true, max: 120, value: l && l.title }), field('Type', 'kind', { options: kinds, value: l ? l.kind : 'text' }),
+      field('Text (for reading lessons)', 'body', { area: true, max: 6000, value: l && l.body }), field('Link (for video or web resource)', 'url', { type: 'url', max: 500, value: l && l.url, mode: 'url' }), field('Minutes to finish', 'minutes', { type: 'number', min: 1, value: l ? l.minutes : 5 })],
+      (v) => (l ? api('PUT', '/lms/lessons/' + l.id, v) : api('POST', '/lms/courses/' + courseId + '/lessons', v)), l ? 'Save' : 'Add lesson');
+  }
+  function quizDialog(courseId) {
+    const qs = [];
+    const box = h('div', {});
+    const addQ = () => {
+      const t = h('textarea', { 'aria-label': 'Question', maxlength: 400, required: true }), ops = [0, 1, 2, 3].map((i) => h('input', { 'aria-label': 'Option ' + (i + 1), maxlength: 200, placeholder: 'Option ' + (i + 1) }));
+      const sel = h('select', { 'aria-label': 'Correct option' }, ops.map((_, i) => h('option', { value: i }, 'Correct: option ' + (i + 1))));
+      const pts = h('input', { type: 'number', min: 1, max: 10, value: 1, 'aria-label': 'Points' });
+      qs.push({ t, ops, sel, pts });
+      box.append(h('fieldset', { class: 'qbox' }, h('legend', {}, 'Question ' + qs.length), h('div', { class: 'field' }, t), ops.map((o) => h('div', { class: 'field' }, o)), h('div', { class: 'grid2' }, sel, h('label', { class: 'small muted' }, 'Points ', pts))));
+    };
+    addQ(); addQ();
+    const f = h('div', {}, h('div', { class: 'field' }, h('label', { for: 'qz-t' }, 'Quiz title'), h('input', { id: 'qz-t', maxlength: 120 })), h('div', { class: 'field' }, h('label', { for: 'qz-p' }, 'Pass mark (%)'), h('input', { id: 'qz-p', type: 'number', min: 1, max: 100, value: 60 })), box,
+      h('p', { class: 'muted small' }, 'Leave an option empty to use fewer than 4. Each question needs 2 or more options.'));
+    const err = errBox();
+    let dlg;
+    const save = h('button', { class: 'btn', type: 'button', onclick: async () => {
+      err.hidden = true;
+      try {
+        const questions = qs.map((q) => { const options = q.ops.map((o) => o.value.trim()); const keep = options.map((o, i) => [o, i]).filter((x) => x[0]); return { text: q.t.value, options: keep.map((x) => x[0]), correct_index: keep.findIndex((x) => x[1] === Number(q.sel.value)), points: Number(q.pts.value) }; });
+        if (questions.some((q) => q.correct_index < 0)) throw new Error('The correct option cannot be empty.');
+        await api('POST', '/lms/courses/' + courseId + '/quizzes', { title: document.getElementById('qz-t').value, pass_pct: Number(document.getElementById('qz-p').value), questions });
+        dlg.close(); render();
+      } catch (e) { err.textContent = e.message; err.hidden = false; }
+    } }, 'Save quiz');
+    dlg = modal('New quiz', h('div', {}, err, f, h('div', { class: 'row' }, save, h('button', { class: 'btn alt', type: 'button', onclick: () => addQ() }, 'Add question'), closeBtn(() => dlg))));
+  }
+  async function lms(sub, id) {
+    if (sub === 'c' && id) return lmsCourse(id);
+    if (sub === 'quiz' && id) return lmsQuiz(id);
+    if (sub === 'forum' && id) return lmsForum(id);
+    if (sub === 'learners' && id) return lmsLearners(id);
+    if (sub === 'cert' && id) return lmsCert(id);
+    const d = await api('GET', '/lms/courses');
+    const out = h('div', {}, h('h1', {}, 'Courses'), needBranch());
+    if (has(...AUTHORS)) out.append(h('p', {}, h('button', { class: 'btn', onclick: lmsNewCourse }, 'New course'), ' ', has('super_admin', 'executive', 'branch_admin', 'principal', 'teacher') ? h('a', { class: 'btn alt', href: '#/lmsstats' }, 'Statistics') : null));
+    const student = has('student', 'parent');
+    out.append(h('div', { class: 'card' }, d.courses.length ? d.courses.map((c) => h('a', { class: 'item', href: '#/lms/c/' + c.id + (c.student_id && has('parent') ? '?s=' + c.student_id : '') },
+      h('div', { class: 'main' }, h('b', {}, c.title), h('div', { class: 'muted small' }, [c.subject_name, c.grade_name ? c.grade_name + ' ' + c.class_name : c.class_name, c.student_name, c.lessons + ' lessons', c.quizzes + ' quizzes'].filter(Boolean).join(' · ')),
+        student ? [progressBar(c.progress.percent, c.title + ' progress'), h('div', { class: 'muted small' }, c.progress.percent + '% done')] : (c.status === 'published' ? h('div', { class: 'muted small' }, c.learners + ' learners · average progress ' + pctText(c.avg_progress) + ' · ' + c.completed + ' finished') : null)),
+      student ? (c.certificate ? badge('certificate', 'ok') : null) : badge(c.status, c.status === 'published' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, student ? 'No courses yet. Your teachers will add them here.' : 'No courses yet. Create the first one.')));
+    return ['lms', out];
+  }
+  async function lmsCourse(id) {
+    const d = await api('GET', '/lms/courses/' + id), c = d.course, st = !!d.progress, edit = c.can_edit;
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms' }, 'All courses')), h('h1', {}, c.title), h('p', { class: 'muted' }, [c.subject_name, c.grade_name + ' ' + c.class_name].join(' · ') + (edit ? '' : '')), c.description ? h('p', {}, c.description) : null);
+    if (st) out.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('b', {}, d.progress.percent + '% complete'), h('span', { class: 'muted small' }, d.progress.lessons_done + ' of ' + d.progress.lessons + ' lessons · ' + d.progress.quizzes_passed + ' of ' + d.progress.quizzes + ' quizzes passed')), progressBar(d.progress.percent, 'Course progress'),
+      d.certificate ? h('p', {}, h('a', { class: 'btn', href: '#/lms/cert/' + id + (has('parent') ? '?s=' + d.student_id : '') }, 'View certificate')) : h('p', { class: 'muted small' }, 'Finish every lesson and pass every quiz to earn your certificate.')));
+    if (edit) out.append(h('div', { class: 'row', style: 'margin-bottom:12px' }, h('button', { class: 'btn sm', onclick: () => lessonDialog(id) }, 'Add lesson'), h('button', { class: 'btn sm alt', onclick: () => quizDialog(id) }, 'Add quiz'),
+      h('button', { class: 'btn sm alt', onclick: () => dialogForm('Course details', [field('Title', 'title', { required: true, max: 120, value: c.title }), field('Description', 'description', { area: true, max: 1000, value: c.description })], (v) => api('PUT', '/lms/courses/' + id, v), 'Save') }, 'Edit details'),
+      c.status === 'published' ? h('button', { class: 'btn sm alt', onclick: () => { if (confirm('Archive this course? Students will no longer see it.')) act(() => api('PUT', '/lms/courses/' + id, { status: 'archived' }), 'Course archived'); } }, 'Archive')
+        : h('button', { class: 'btn sm', onclick: () => act(() => api('PUT', '/lms/courses/' + id, { status: 'published' }), 'Published. Students are notified.') }, 'Publish'),
+      h('a', { class: 'btn sm alt', href: '#/lms/learners/' + id }, 'Learners')));
+    if (edit && c.status !== 'published') out.append(h('p', { class: 'note' }, 'This course is a draft. Only staff can see it until you publish.'));
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'Lessons'), d.lessons.length ? d.lessons.map((l, i) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/lms/c/' + id + '/' + l.id }, (i + 1) + '. ' + l.title), h('div', { class: 'muted small' }, ({ text: 'Reading', video: 'Video', link: 'Web resource' })[l.kind] + ' · ' + l.minutes + ' min'),
+      edit ? h('div', { class: 'row', style: 'margin-top:8px;flex-wrap:wrap' }, h('button', { class: 'btn sm alt', 'aria-label': 'Move up', disabled: i === 0, onclick: () => act(() => api('POST', '/lms/lessons/' + l.id + '/move', { dir: 'up' })) }, 'Up'), h('button', { class: 'btn sm alt', 'aria-label': 'Move down', disabled: i === d.lessons.length - 1, onclick: () => act(() => api('POST', '/lms/lessons/' + l.id + '/move', { dir: 'down' })) }, 'Down'),
+        h('button', { class: 'btn sm alt', onclick: () => lessonDialog(id, l) }, 'Edit'), h('button', { class: 'btn sm alt', onclick: () => { if (confirm('Delete this lesson?')) act(() => api('DELETE', '/lms/lessons/' + l.id), 'Lesson deleted'); } }, 'Delete')) : null),
+      st ? (l.done ? badge('done', 'ok') : badge('to do', 'warn')) : null)) : h('p', { class: 'muted' }, 'No lessons yet.')));
+    out.append(h('div', { class: 'card' }, h('h2', {}, 'Quizzes'), d.quizzes.length ? d.quizzes.map((z) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/lms/quiz/' + z.id }, z.title), h('div', { class: 'muted small' }, z.questions + ' questions · pass mark ' + z.pass_pct + '%' + (st ? (z.attempts ? ' · best ' + z.best + '%' : ' · not tried') : ' · ' + z.attempts + ' attempts'))),
+      st ? (z.passed ? badge('passed', 'ok') : z.attempts ? badge('try again', 'warn') : null) : edit ? h('button', { class: 'btn sm alt', onclick: () => { if (confirm('Delete this quiz?')) act(() => api('DELETE', '/lms/quizzes/' + z.id), 'Quiz deleted'); } }, 'Delete') : null)) : h('p', { class: 'muted' }, 'No quizzes yet.')),
+      h('p', {}, h('a', { class: 'btn alt', href: '#/lms/forum/' + id }, 'Discussion (' + d.forum_posts + ')')));
+    return ['lms', out];
+  }
+  async function lmsLesson(courseId, lessonId) {
+    const d = await api('GET', '/lms/courses/' + courseId), i = d.lessons.findIndex((x) => String(x.id) === String(lessonId));
+    if (i < 0) return ['lms', h('p', {}, 'Lesson not found.')];
+    const l = d.lessons[i], st = !!d.progress && has('student'), emb = l.kind === 'video' ? videoEmbed(l.url) : null;
+    const prev = d.lessons[i - 1], next = d.lessons[i + 1];
+    return ['lms', h('div', {}, h('p', {}, h('a', { href: '#/lms/c/' + courseId }, d.course.title)), h('h1', {}, l.title), h('p', { class: 'muted small' }, 'Lesson ' + (i + 1) + ' of ' + d.lessons.length + ' · ' + l.minutes + ' min'),
+      h('div', { class: 'card' }, l.body ? h('div', { class: 'prose' }, l.body.split(/\n{2,}/).map((p) => h('p', {}, p))) : null, emb, l.url && !emb ? h('p', {}, h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.kind === 'video' ? 'Open the video' : 'Open the resource')) : null,
+        l.kind === 'video' && emb ? h('p', { class: 'muted small' }, 'Progress counts when you press "Mark as done". The app cannot see how much of the video you watched.') : null,
+        st ? (l.done ? h('p', {}, badge('Done', 'ok')) : h('button', { class: 'btn', onclick: () => act(() => api('POST', '/lms/lessons/' + l.id + '/complete', {}), 'Lesson done') }, 'Mark as done')) : null),
+      h('div', { class: 'row sp' }, prev ? h('a', { class: 'btn alt', href: '#/lms/c/' + courseId + '/' + prev.id }, 'Previous') : h('span', {}), next ? h('a', { class: 'btn', href: '#/lms/c/' + courseId + '/' + next.id }, 'Next lesson') : h('a', { class: 'btn', href: '#/lms/c/' + courseId }, 'Back to course')))];
+  }
+  async function lmsQuiz(id) {
+    const d = await api('GET', '/lms/quizzes/' + id), student = has('student');
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms/c/' + d.quiz.course_id }, 'Back to course')), h('h1', {}, d.quiz.title), h('p', { class: 'muted small' }, 'Pass mark ' + d.quiz.pass_pct + '%. ' + (student ? 'You can try again as often as you like. You will see the right answers after each try.' : '')));
+    if (!student) { out.append(h('div', { class: 'card' }, d.questions.map((q, n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, (n + 1) + '. ' + q.text + ' (' + q.points + ' pt)'), q.options.map((o, i) => h('div', { class: i === q.correct_index ? '' : 'muted' }, (i === q.correct_index ? 'Correct: ' : '') + o))))))); return ['lms', out]; }
+    const ans = {}, box = h('div', { class: 'card' });
+    d.questions.forEach((q, n) => box.append(h('fieldset', { class: 'qbox' }, h('legend', {}, (n + 1) + '. ' + q.text), q.options.map((o, i) => h('label', { class: 'item opt' }, h('input', { type: 'radio', name: 'q' + q.id, onchange: () => { ans[q.id] = i; } }), h('div', { class: 'main' }, o))))));
+    const result = h('div', { role: 'status', 'aria-live': 'polite' });
+    box.append(h('button', { class: 'btn', onclick: async (e) => {
+      const unanswered = d.questions.filter((q) => ans[q.id] === undefined).length;
+      if (unanswered && !confirm(unanswered + ' question(s) have no answer. They score zero. Submit anyway?')) return;
+      e.target.disabled = true;
+      try {
+        const r = await api('POST', '/lms/quizzes/' + id + '/attempt', { answers: ans });
+        result.replaceChildren(h('div', { class: 'card ' + (r.passed ? 'okc' : 'warnc') }, h('h2', {}, r.passed ? 'Passed' : 'Not passed yet'), h('p', {}, h('b', {}, r.pct + '%'), ' (' + r.points + ' of ' + r.total + ' points). Pass mark ' + r.pass_pct + '%.'),
+          r.review.map((q, n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, (n + 1) + '. ' + q.text), h('div', { class: 'small' }, (q.right ? 'Right: ' : q.chosen === null ? 'No answer. Correct: ' : 'Your answer: ' + q.options[q.chosen] + '. Correct: ') + q.options[q.correct_index])), badge(q.right ? 'right' : 'wrong', q.right ? 'ok' : 'bad'))),
+          h('p', {}, h('a', { class: 'btn', href: '#/lms/c/' + d.quiz.course_id }, 'Back to course'), ' ', h('button', { class: 'btn alt', onclick: render }, 'Try again'))));
+        box.hidden = true; result.scrollIntoView({ block: 'start' });
+      } catch (x) { toast(x.message); e.target.disabled = false; }
+    } }, 'Submit answers'));
+    out.append(box, result);
+    return ['lms', out];
+  }
+  async function lmsForum(id) {
+    const d = await api('GET', '/lms/courses/' + id + '/forum'), cd = await api('GET', '/lms/courses/' + id);
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms/c/' + id }, cd.course.title)), h('h1', {}, 'Discussion'));
+    const reply = (parent) => dialogForm(parent ? 'Reply' : 'New post', [field(parent ? 'Your reply' : 'Your question or idea', 'body', { area: true, max: 1000, required: true })], (v) => api('POST', '/lms/courses/' + id + '/forum', { body: v.body, parent_id: parent }), 'Post');
+    const post = (p) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('div', { class: 'small muted' }, p.author + (['teacher', 'branch_admin', 'super_admin'].includes(p.author_role) ? ' (staff)' : '') + ' · ' + p.created_at.slice(0, 16).replace('T', ' ')),
+      p.hidden ? h('div', { class: 'muted' }, 'Hidden by a teacher' + (p.hidden_reason ? ': ' + p.hidden_reason : '') + (p.body && d.can_moderate ? '. Text: ' + p.body : '')) : h('div', {}, p.body)),
+      d.can_moderate ? h('button', { class: 'btn sm alt', onclick: () => { if (p.hidden) act(() => api('POST', '/lms/forum/' + p.id + '/hide', { hidden: false }), 'Post shown'); else { const r = prompt('Why hide this post? (optional)'); if (r !== null) act(() => api('POST', '/lms/forum/' + p.id + '/hide', { reason: r }), 'Post hidden'); } } }, p.hidden ? 'Show' : 'Hide') : null);
+    if (d.can_post) out.append(h('p', {}, h('button', { class: 'btn', onclick: () => reply(null) }, 'New post')));
+    out.append(...(d.threads.length ? d.threads.map((t) => h('div', { class: 'card' }, post(t), t.replies.map((r) => h('div', { style: 'margin-left:18px;border-left:3px solid var(--line);padding-left:8px' }, post(r))), d.can_post && !t.hidden ? h('button', { class: 'btn sm alt', style: 'margin-top:8px', onclick: () => reply(t.id) }, 'Reply') : null)) : [h('div', { class: 'card' }, h('p', { class: 'muted' }, 'No posts yet.' + (d.can_post ? ' Ask the first question.' : '')))]), h('p', { class: 'muted small' }, 'Be kind. Teachers can hide posts. Do not share phone numbers or private details.'));
+    return ['lms', out];
+  }
+  async function lmsLearners(id) {
+    const d = await api('GET', '/lms/courses/' + id + '/learners'), cd = await api('GET', '/lms/courses/' + id);
+    return ['lms', h('div', {}, h('p', {}, h('a', { href: '#/lms/c/' + id }, cd.course.title)), h('h1', {}, 'Learners'), h('div', { class: 'card scroll' }, h('table', { class: 'tbl' }, h('tr', {}, ['Student', 'Progress', 'Lessons', 'Quizzes passed', 'Quiz average', 'Last activity', 'Certificate'].map((x) => h('th', { scope: 'col' }, x))),
+      d.learners.map((r) => h('tr', {}, h('td', {}, r.full_name), h('td', {}, r.percent + '%'), h('td', {}, r.lessons_done + '/' + r.lessons), h('td', {}, r.quizzes_passed + '/' + r.quizzes), h('td', {}, pctText(r.quiz_avg)), h('td', {}, fmtDay(r.last_activity)), h('td', {}, r.certificate ? 'Yes' : 'No'))))), h('p', { class: 'muted small' }, 'Sorted with the least progress first.'))];
+  }
+  async function lmsCert(id) {
+    const s = new URLSearchParams(location.hash.split('?')[1] || '').get('s');
+    const d = await api('GET', '/lms/courses/' + id + '/certificate' + (s ? '?student_id=' + s : ''));
+    return ['lms', h('div', {}, h('p', { class: 'noprint' }, h('a', { href: '#/lms/c/' + id }, 'Back to course')), h('div', { class: 'cert' }, h('div', { class: 'small' }, d.school), h('h1', {}, 'Certificate of completion'), h('p', {}, 'This certifies that'), h('div', { class: 'who2' }, d.student), h('p', {}, 'has completed all lessons and quizzes of'), h('div', { class: 'what' }, d.course), h('p', { class: 'muted' }, d.subject + ' · ' + d.branch), h('p', { class: 'small' }, 'Issued ' + d.issued_at.slice(0, 10) + ' · Code ' + d.code)),
+      h('p', { class: 'noprint' }, h('button', { class: 'btn', onclick: () => window.print() }, 'Print or save as PDF'), ' ', h('span', { class: 'muted small' }, 'Staff can check the code under Courses.')))];
+  }
+  // ----- homework hand-in and grading -----
+  const readB64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Could not read the file')); r.readAsDataURL(file); });
+  async function prepFile(file) {
+    if (/^image\/(jpeg|png)$/.test(file.type)) {
+      const url = URL.createObjectURL(file), img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not open the image')); i.src = url; });
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      let q = 0.75, data = cv.toDataURL('image/jpeg', q).split(',')[1];
+      while (data.length > 400000 && q > 0.3) { q -= 0.15; data = cv.toDataURL('image/jpeg', q).split(',')[1]; }
+      return { file_data: data, file_mime: 'image/jpeg', file_name: file.name.replace(/\.\w+$/, '') + '.jpg' };
+    }
+    if (file.size > 300000) throw new Error('This file is over 300 KB. Use a smaller file or send a photo.');
+    return { file_data: await readB64(file), file_mime: file.type || 'text/plain', file_name: file.name };
+  }
+  async function fetchFile(hwId, sid) {
+    try { const f = await api('GET', '/homework/' + hwId + '/submissions/' + sid + '/file'); const bin = atob(f.file_data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); const a = h('a', { href: URL.createObjectURL(new Blob([bytes], { type: f.file_mime })), download: f.file_name }); document.body.append(a); a.click(); a.remove(); } catch (e) { toast(e.message); }
+  }
+  async function myHomework() {
+    const d = await api('GET', '/my/homework');
+    const label = { todo: ['to do', 'warn'], overdue: ['overdue', 'bad'], submitted: ['handed in', ''], graded: ['graded', 'ok'] };
+    return ['myhw', h('div', {}, h('h1', {}, 'My homework'), h('div', { class: 'card' }, d.homework.length ? d.homework.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.title), h('div', { class: 'muted small' }, x.subject_name + ' · due ' + x.due_on + (x.late ? ' · handed in late' : '')), x.details ? h('div', { class: 'small' }, x.details) : null, x.rubric ? h('div', { class: 'small muted' }, 'How it is marked (out of ' + x.max_score + '): ' + x.rubric) : null,
+      x.graded_at ? h('div', { class: 'small' }, h('b', {}, 'Score ' + x.score + '/' + x.max_score), x.feedback ? ' · ' + x.feedback : '') : null),
+      badge(label[x.state][0], label[x.state][1]),
+      x.state !== 'graded' ? h('button', { class: 'btn sm' + (x.submitted_at ? ' alt' : ''), onclick: () => {
+        const err = errBox(), fi = h('input', { type: 'file', id: 'hw-file', accept: 'image/*,application/pdf,text/plain', 'aria-describedby': 'hw-hint' }); let dlg;
+        const f = h('form', { novalidate: true, onsubmit: async (e) => { e.preventDefault(); err.hidden = true; const btn = e.submitter; btn.disabled = true; try { const body = { body: f.elements.body.value }; if (fi.files[0]) Object.assign(body, await prepFile(fi.files[0])); const r = await api('POST', '/my/homework/' + x.id + '/submit', body); dlg.close(); toast(r.late ? 'Handed in. It is marked late.' : 'Handed in on time.'); render(); } catch (z) { err.textContent = z.message; err.hidden = false; } finally { btn.disabled = false; } } },
+          err, h('div', { class: 'field' }, h('label', { for: 'hw-body' }, 'Your answer'), h('textarea', { id: 'hw-body', name: 'body', maxlength: 3000 }, x.body || '')), h('div', { class: 'field' }, h('label', { for: 'hw-file' }, 'Photo or file (optional)'), fi, h('div', { id: 'hw-hint', class: 'muted small' }, 'Photos are shrunk for you. Other files: PDF or text, up to 300 KB.' + (x.file_name ? ' You already attached ' + x.file_name + '. Choose a new file to replace it, or leave empty to keep none.' : ''))),
+          h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, x.submitted_at ? 'Hand in again' : 'Hand in'), closeBtn(() => dlg)));
+        dlg = modal(x.title, f);
+      } }, x.submitted_at ? 'Change' : 'Hand in') : null)) : h('p', { class: 'muted' }, 'No homework yet.'))) ];
+  }
+  async function hwSubmissions(id) {
+    const d = await api('GET', '/homework/' + id + '/submissions'), hw = d.homework;
+    return ['homework', h('div', {}, h('p', {}, h('a', { href: '#/homework' }, 'Back to homework')), h('h1', {}, hw.title), h('p', { class: 'muted small' }, 'Due ' + hw.due_on + ' · marked out of ' + hw.max_score + (hw.rubric ? ' · ' + hw.rubric : '')),
+      hw.can_grade ? h('p', {}, h('button', { class: 'btn sm alt', onclick: () => dialogForm('How it is marked', [field('Rubric (shown to students)', 'rubric', { area: true, max: 1000, value: hw.rubric }), field('Maximum score', 'max_score', { type: 'number', min: 1, value: hw.max_score })], (v) => api('PUT', '/homework/' + id + '/rubric', { rubric: v.rubric, max_score: Number(v.max_score) }), 'Save') }, 'Rubric and maximum score')) : null,
+      h('div', { class: 'card' }, d.submissions.map((s) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, s.full_name), h('div', { class: 'muted small' }, s.submitted_at ? 'Handed in ' + s.submitted_at.slice(0, 16).replace('T', ' ') + (s.late ? ' (late)' : '') : 'Not handed in'), s.body ? h('div', { class: 'small' }, s.body) : null,
+        s.file_name ? h('button', { class: 'btn sm alt', onclick: () => fetchFile(id, s.student_id) }, 'Open ' + s.file_name) : null, s.graded_at ? h('div', { class: 'small' }, h('b', {}, s.score + '/' + hw.max_score), s.feedback ? ' · ' + s.feedback : '') : null),
+        s.submitted_at ? (s.graded_at ? badge('graded', 'ok') : badge('to grade', 'warn')) : (hw.due_on < todayStr() ? badge('missing', 'bad') : badge('waiting', 'warn')),
+        s.submitted_at && hw.can_grade ? h('button', { class: 'btn sm', onclick: () => dialogForm('Grade ' + s.full_name, [field('Score (0 to ' + hw.max_score + ')', 'score', { type: 'number', min: 0, step: 'any', required: true, value: s.score }), field('Feedback', 'feedback', { area: true, max: 500, value: s.feedback })], (v) => api('PUT', '/homework/' + id + '/submissions/' + s.student_id, { score: v.score, feedback: v.feedback }), 'Save grade') }, s.graded_at ? 'Change grade' : 'Grade') : null))), h('p', { class: 'muted small' }, 'A graded hand-in is locked for the student.'))];
+  }
+  // ----- LMS statistics dashboard -----
+  async function lmsStats() {
+    const d = await api('GET', '/lms/stats'), mx = Math.max(1, ...d.daily.map((x) => x.events));
+    const sec = (t, ...k) => h('div', { class: 'card' }, h('h2', {}, t), k);
+    const out = h('div', {}, h('p', {}, h('a', { href: '#/lms' }, 'Courses')), h('h1', {}, 'LMS statistics'), needBranch(), h('p', { class: 'muted small' }, d.window + ' Updated ' + d.as_of.slice(0, 16).replace('T', ' ') + ' UTC.'),
+      h('div', { class: 'stats' }, stat(pctText(d.learners.active_7d_rate), 'Learners active, 7 days'), stat(pctText(d.completion.avg_progress), 'Average course progress'), stat(pctText(d.completion.completion_rate), 'Courses finished'), stat(pctText(d.quizzes_stats.pass_rate), 'Quiz pass rate'), stat(pctText(d.homework.on_time_rate), 'Homework on time'), stat(d.certificates === undefined ? d.completion.certificates : d.completion.certificates, 'Certificates issued')),
+      sec('Reach', h('div', { class: 'stats' }, stat(d.learners.eligible, 'Learners with a course'), stat(d.learners.never_started, 'Never started', d.learners.never_started ? 'neg' : ''), stat(d.learners.active_30d, 'Active, 30 days'), stat(d.content.courses_published, 'Published courses'), stat(d.content.lessons, 'Lessons'), stat(d.content.quizzes, 'Quizzes')),
+        d.content.classes_total ? h('p', { class: 'small' }, d.content.classes_with_course + ' of ' + d.content.classes_total + ' classes have a published course.' + (d.classes_without_course.length ? ' Without one: ' + d.classes_without_course.join(', ') + '.' : '')) : null,
+        d.content.courses_without_quiz ? h('p', { class: 'small' }, d.content.courses_without_quiz + ' published course(s) have no quiz, so there is no check of learning.') : null),
+      sec('Activity, last 14 days', h('div', { class: 'spark', role: 'img', 'aria-label': 'Daily learning activity for 14 days: ' + d.daily.map((x) => x.day.slice(5) + ' ' + x.events).join(', ') }, d.daily.map((x) => h('div', { class: 'col', title: x.day + ': ' + x.events + ' actions, ' + x.learners + ' learners' }, h('div', { style: 'height:' + Math.round((x.events / mx) * 100) + '%' }), h('span', {}, x.day.slice(8))))), h('p', { class: 'muted small' }, 'Actions are lessons done, quiz tries, posts and hand-ins. Opening a course counts as activity too.')),
+      sec('Quizzes', h('p', { class: 'small' }, d.quizzes_stats.attempts + ' tries by ' + d.quizzes_stats.takers + ' students. Average best score ' + pctText(d.quizzes_stats.avg_best_score) + '. Tries per student and quiz: ' + (d.quizzes_stats.tries_per_pair === null ? 'no data' : d.quizzes_stats.tries_per_pair) + '.'),
+        d.quizzes_stats.hardest.length ? [h('p', { class: 'small muted' }, 'Hardest questions (at least 3 answers). Low numbers mean the question or the lesson needs a look.'), d.quizzes_stats.hardest.map((q) => bar(q.text.slice(0, 70), q.correct_rate || 0, 100, (q.correct_rate === null ? 0 : q.correct_rate) + '% right'))] : h('p', { class: 'muted small' }, 'Not enough quiz answers yet.')),
+      sec('Homework', h('div', { class: 'stats' }, stat(d.homework.expected, 'Expected hand-ins'), stat(d.homework.on_time, 'On time'), stat(d.homework.late, 'Late'), stat(d.homework.missing, 'Missing', d.homework.missing ? 'neg' : ''), stat(d.homework.ungraded, 'Waiting for grade'), stat(d.homework.avg_days_to_grade === null ? 'no data' : d.homework.avg_days_to_grade + ' d', 'Days to grade')), h('p', { class: 'muted small' }, 'Counts homework due in the last 60 days. Parents and students are reminded once when homework is due today or tomorrow.')),
+      sec('Discussion', h('p', { class: 'small' }, d.forum.threads + ' posts, ' + d.forum.replies + ' replies. ' + d.forum.unanswered_2d + ' posts with no reply for over 2 days.')),
+      d.by_class.length ? sec('Progress by class', d.by_class.map((c) => bar(c.class_name, c.avg_progress, 100, c.avg_progress + '% · ' + c.completed + ' finished'))) : null,
+      sec('Learners to follow up (' + d.at_risk_total + ')', h('p', { class: 'muted small' }, 'Rule based, not machine learning: no activity in 14 days, or quiz average under 50%. A person decides what to do.'),
+        d.at_risk.length ? d.at_risk.map((s) => h('a', { class: 'item', href: '#/student/' + s.student_id }, h('div', { class: 'main' }, h('b', {}, s.full_name), h('div', { class: 'muted small' }, s.class_name + ' · ' + s.progress + '% progress · ' + s.reasons.join(', '))))) : h('p', { class: 'muted' }, 'Nobody flagged.')),
+      d.teachers.length ? h('div', { class: 'card scroll' }, h('h2', {}, 'Teachers'), h('table', { class: 'tbl' }, h('tr', {}, ['Teacher', 'Courses', 'Published', 'Homework set', 'Graded', 'To grade'].map((x) => h('th', { scope: 'col' }, x))), d.teachers.map((t) => h('tr', {}, h('td', {}, t.teacher), h('td', {}, t.courses), h('td', {}, t.published), h('td', {}, t.hw_set), h('td', {}, t.graded), h('td', {}, t.backlog))))) : null,
+      has('super_admin', 'executive', 'branch_admin', 'principal') ? h('p', {}, h('button', { class: 'btn alt', onclick: async () => { try { const res = await api('GET', '/lms/stats.csv', undefined, true); const a = h('a', { href: URL.createObjectURL(await res.blob()), download: 'lms-progress.csv' }); document.body.append(a); a.click(); a.remove(); } catch (e) { toast(e.message); } } }, 'Download progress CSV')) : null);
+    return ['lmsstats', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { bi: () => bi(hash[1]), events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { bi: () => bi(hash[1]), events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => hash[1] === 'sub' && hash[2] ? hwSubmissions(hash[2]) : homework(hash[1]), lms: () => hash[1] === 'c' && hash[3] ? lmsLesson(hash[2], hash[3]) : lms(hash[1], hash[2]), lmsstats: () => lmsStats(), ttplan: () => hash[1] === 'date' ? ttPlan(null, hash[2]) : ttPlan(hash[1]), myhw: () => myHomework(), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
