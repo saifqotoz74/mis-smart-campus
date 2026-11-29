@@ -77,6 +77,8 @@
     ['admissions', 'Admissions', ['super_admin', 'executive', 'branch_admin', 'principal']],
     ['attendance', 'Attendance', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
+    ['myexams', 'My exams', ['student']],
     ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
     ['timetable', 'Timetable', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['hr', 'Staff & pay', ['super_admin', 'executive', 'branch_admin']],
@@ -288,6 +290,7 @@
       out.append(h('p', {}, h('a', { href: '#/grades/' + classId }, 'Back to class')), h('div', { class: 'card' }, h('h2', {}, a.title), h('p', { class: 'muted small' }, a.subject_name + ' · ' + a.kind + ' · out of ' + a.max_score + ' · weight ' + a.weight + '% · ' + a.term_name),
         d.roster.map((r) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/student/' + r.student_id }, r.full_name)), h('input', { type: 'number', step: '0.5', min: 0, max: a.max_score, value: r.score === null ? '' : r.score, style: 'width:90px', 'aria-label': 'Score for ' + r.full_name, disabled: !canTeach(), oninput: (e) => { vals[r.student_id] = e.target.value; } }))),
         canTeach() ? h('button', { class: 'btn', onclick: () => act(() => api('PUT', '/assessments/' + assessId + '/scores', { scores: Object.entries(vals).filter(([, v]) => v !== '').map(([k, v]) => ({ student_id: Number(k), score: Number(v) })) }), (r) => 'Saved ' + r.saved + ' scores') }, 'Save scores') : null));
+      out.append(await examCard(assessId, d));
     } else if (classId) {
       const [d, c] = await Promise.all([api('GET', '/classes/' + classId + '/assessments'), api('GET', '/classes/' + classId)]);
       const terms = (await api('GET', '/years')).years.flatMap((y) => y.terms.map((t) => ({ id: t.id, name: y.name + ' ' + t.name, year_id: y.id }))).filter((t) => t.year_id === c.class.year_id);
@@ -364,13 +367,57 @@
     return ['hr', out];
   }
 
+  async function examCard(assessId, d) {
+    const ex = await api('GET', '/assessments/' + assessId + '/exam'), w = canTeach();
+    const card = h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Exam paper'), ex.status === 'none' ? null : badge(ex.status, ex.status === 'open' ? 'ok' : 'warn')));
+    if (ex.status === 'none' || ex.status === 'draft') {
+      if (!w) return h('div', { class: 'card' }, h('h2', {}, 'Exam paper'), h('p', { class: 'muted' }, 'No paper yet.'));
+      const bank = (await api('GET', '/questions?subject_id=' + d.assessment.subject_id)).questions, picked = new Set(ex.questions.map((q) => q.id));
+      card.append(h('p', { class: 'muted small' }, 'Multiple choice questions are marked automatically (full points for the right option, nothing otherwise). Pick questions from the bank.'),
+        h('div', {}, bank.length ? bank.map((q) => h('label', { class: 'item', style: 'cursor:pointer' }, h('input', { type: 'checkbox', checked: picked.has(q.id), onchange: (e) => (e.target.checked ? picked.add(q.id) : picked.delete(q.id)) }), h('div', { class: 'main' }, q.text, h('div', { class: 'muted small' }, q.options.length + ' options · ' + q.points + ' pt · ' + q.difficulty)))) : h('p', { class: 'muted' }, 'The bank has no questions for this subject yet. Add some under Question bank.')),
+        h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => act(() => api('PUT', '/assessments/' + assessId + '/exam', { question_ids: [...picked] }), 'Paper saved') }, 'Save paper'),
+          ex.status === 'draft' ? h('button', { class: 'btn alt', onclick: () => { if (confirm('Open the exam to students? The paper is locked after this.')) act(() => api('POST', '/assessments/' + assessId + '/exam/status', { status: 'open' }), 'Exam is open'); } }, 'Open to students') : null));
+    } else {
+      const an = (await api('GET', '/assessments/' + assessId + '/exam/analysis'));
+      card.append(h('p', { class: 'muted small' }, ex.questions.length + ' questions · ' + ex.total_points + ' points · ' + an.attempts + ' papers marked (rule based)'),
+        h('div', {}, an.questions.map((q) => h('div', { class: 'item' }, h('div', { class: 'main' }, q.text, q.flag ? h('div', { class: 'small', style: 'color:var(--bad,#b3261e)' }, q.flag) : null), h('b', {}, q.correct_percent === null ? '-' : q.correct_percent + '%')))),
+        w ? h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: () => dialogForm('Enter a paper', [field('Student', 'student_id', { options: opt(d.roster.map((r) => ({ id: r.student_id, name: r.full_name })), (r) => r.name) })].concat(ex.questions.map((q) => field(q.text.slice(0, 60), 'q' + q.id, { options: [['', 'No answer']].concat(q.options.map((o, i) => [i, o])) }))), (v) => api('POST', '/assessments/' + assessId + '/exam/answers', { entries: [{ student_id: Number(v.student_id), answers: Object.fromEntries(ex.questions.filter((q) => v['q' + q.id] !== '' && v['q' + q.id] !== undefined).map((q) => [q.id, Number(v['q' + q.id])])) }] }), 'Mark') }, 'Enter a paper'),
+          ex.status === 'open' ? h('button', { class: 'btn alt', onclick: () => { if (confirm('Close the exam?')) act(() => api('POST', '/assessments/' + assessId + '/exam/status', { status: 'closed' }), 'Exam closed'); } }, 'Close exam') : null) : null);
+    }
+    return card;
+  }
+  async function questionBank() {
+    const w = canTeach(), subs = (await api('GET', '/subjects')).subjects, d = await api('GET', '/questions');
+    const out = h('div', {}, h('h1', {}, 'Question bank'), needBranch());
+    out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('New question', [field('Subject', 'subject_id', { options: opt(subs, (x) => x.name) }), field('Question', 'text', { required: true, max: 500 }), field('Option A', 'o0', { required: true }), field('Option B', 'o1', { required: true }), field('Option C (optional)', 'o2'), field('Option D (optional)', 'o3'), field('Correct option', 'correct_index', { options: [[0, 'A'], [1, 'B'], [2, 'C'], [3, 'D']] }), field('Points', 'points', { type: 'number', value: 1, step: '0.5', min: '0.5' }), field('Difficulty', 'difficulty', { options: [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], value: 'medium' })], (v) => api('POST', '/questions', { subject_id: Number(v.subject_id), text: v.text, options: [v.o0, v.o1, v.o2, v.o3].filter((x) => x), correct_index: Number(v.correct_index), points: Number(v.points), difficulty: v.difficulty }), 'Save') }, 'New question')) : null,
+      h('div', { class: 'card' }, d.questions.length ? d.questions.map((q) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, q.text), h('div', { class: 'muted small' }, q.options.map((o, i) => 'ABCDEF'[i] + ') ' + o + (i === q.correct_index ? ' (correct)' : '')).join(' · ')), h('div', { class: 'muted small' }, (subs.find((x) => x.id === q.subject_id) || {}).name + ' · ' + q.points + ' pt · ' + q.difficulty)),
+        w ? h('button', { class: 'btn sm alt', onclick: () => { if (confirm('Delete this question? If an exam uses it, it is archived instead.')) act(() => api('DELETE', '/questions/' + q.id), (r) => (r.archived ? 'Archived (used in an exam)' : 'Deleted')); } }, 'Delete') : null)) : h('p', { class: 'muted' }, 'No questions yet.')));
+    return ['questions', out];
+  }
+  async function myExams(id) {
+    const out = h('div', {}, h('h1', {}, 'My exams'));
+    if (id) {
+      const p = await api('GET', '/my/exams/' + id);
+      out.append(h('p', {}, h('a', { href: '#/myexams' }, 'Back')), p.submitted ? h('div', { class: 'card' }, h('h2', {}, p.title), h('p', {}, 'Submitted. You scored ' + p.result.points + ' out of ' + p.result.total + ' points.')) : (() => {
+        const ans = {};
+        return h('div', { class: 'card' }, h('h2', {}, p.title), h('p', { class: 'muted small' }, 'You can submit once. Unanswered questions score zero.'),
+          p.questions.map((q, n) => h('fieldset', { style: 'border:0;padding:0;margin:0 0 14px' }, h('legend', { style: 'font-weight:600;margin-bottom:6px' }, (n + 1) + '. ' + q.text), q.options.map((o, i) => h('label', { class: 'item', style: 'cursor:pointer' }, h('input', { type: 'radio', name: 'q' + q.id, onchange: () => { ans[q.id] = i; } }), h('div', { class: 'main' }, o))))),
+          h('button', { class: 'btn', onclick: () => { if (confirm('Submit now? You cannot change answers after.')) act(async () => { const r = await api('POST', '/my/exams/' + id + '/submit', { answers: ans }); location.hash = '#/myexams/' + id; return r; }, (r) => 'Marked: ' + r.points + '/' + r.total); } }, 'Submit'));
+      })());
+    } else {
+      const d = await api('GET', '/my/exams');
+      out.append(h('div', { class: 'card' }, d.exams.length ? d.exams.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/myexams/' + x.id }, x.title), h('div', { class: 'muted small' }, x.subject_name + ' · ' + x.questions + ' questions')), x.points === null ? badge('to do', 'warn') : badge('done', 'ok'))) : h('p', { class: 'muted' }, 'No open exams.')));
+    }
+    return ['myexams', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
