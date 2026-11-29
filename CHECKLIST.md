@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 3e BI dashboards and rule based insights. Next: the UX audit pass (UX-GUIDELINES.md), then PWA last.
+Last updated: PWA (installable app) and UX audit pass done. All items in the PDF that can be built free are built; the rest are labelled Needs key, Needs hardware or Needs paid account.
 
 ## Core modules (PDF "Core Modules")
 
@@ -83,3 +83,11 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 | Timeline, team, cost, ROI, risks | n/a | Business content, nothing to build. |
 
 | HR: employees, leave, payroll | Done (Phase 2b): employee records, leave requests with overlap check and approval, monthly payroll drafts with unpaid leave deduction (base/30 per day), editable until finalized then locked, CSV export. Not included: tax, social insurance (GOSI) and bank transfer files, which need local rules and bank formats. |
+
+## Mobile apps (PDF "Mobile Applications")
+
+| PDF item | Status |
+|---|---|
+| Installable mobile app | Done as a PWA: manifest, icons, offline app shell, install button on the Account page. Private data is never cached offline. Install check done in phone-size Chrome. iOS Safari (Add to Home Screen) not tested. |
+| Native iOS and Android store apps | Needs paid accounts: Apple Developer (99 USD per year) and Google Play (25 USD once). The PWA is the free installable version. |
+| Push notifications to the phone | Needs a push service key and a paid-account setup for native apps. Messages are in-app and queued for SMS and WhatsApp (Needs key). |
