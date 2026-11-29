@@ -72,3 +72,7 @@ Added with their phase: a `provider` interface plus an outbox table, so the app 
 - `payroll_runs` (branch_id, month YYYY-MM, status draft|final). UNIQUE(branch_id, month).
 - `payslips` (run_id FK, employee_id FK, base, allowances, deductions, unpaid_days, net, all in cents). UNIQUE(run_id, employee_id). Draft only edits; finalize locks the run.
 - Permissions: `hr:read` (branch admin, executive, super admin) and `hr:write` (branch admin, super admin). All queries are branch scoped.
+
+## Two-factor (TOTP)
+- `user_mfa` (user_id PK FK, secret base32, enabled 0|1, last_step, created_at). RFC 6238: SHA1, 6 digits, 30 s, plus or minus one step. `last_step` blocks reuse of a code. Failed codes count toward the same lockout as wrong passwords.
+- Turning it off needs the password and a current code. The secret is stored as text in the database (not encrypted at rest); anyone with DB access could read it.
