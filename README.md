@@ -13,5 +13,6 @@ The first visit shows a setup form (needs `SETUP_KEY`). It creates the owner (su
 ## Roles
 super_admin, executive, branch_admin, principal, teacher, finance, parent, student.
 
-## Phase 1 (this version)
-Branches, users and roles, academic structure, students and guardians, admissions pipeline, attendance with parent alerts, fees and payments, role dashboards, parent and student portal, audit log, CSV export.
+## Phases
+Phase 1: branches, users and roles, academic structure, students and guardians, admissions, attendance, fees, dashboards, portal, audit, CSV.
+Phase 2a: assessments and scores, report cards with rank, homework, timetable.
