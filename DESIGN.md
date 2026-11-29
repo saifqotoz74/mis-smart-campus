@@ -1,0 +1,59 @@
+# DESIGN: MIS Smart Campus
+
+Node 22 API, Turso (libSQL/SQLite) database, plain JS web app. One deployable on Vercel.
+
+## Multi-branch model
+One database. Every branch-owned table has `branch_id`. Users have a role and a branch.
+- `super_admin` and `executive` are global (`branch_id` NULL, enforced by a CHECK). They may pick a branch with `branch_id`.
+- All other roles are locked to their own branch in code. A request for another branch gives 403, a record from another branch gives 404 (it does not reveal that the record exists).
+- Record rules on top of roles: a teacher sees only students of classes where they are homeroom or subject teacher. A parent sees only linked children. A student sees only themselves.
+
+## Roles
+super_admin (everything), executive (read all branches, export), branch_admin (run one branch), principal (read, decide admissions), teacher (own classes, attendance), finance (fees), parent and student (portal only). The matrix is `PERMS` in `lib/app.js`.
+
+## Tables (lib/schema.js)
+| Table | Purpose | Key constraints and indexes |
+|---|---|---|
+| branches | Campuses | UNIQUE code |
+| users | Logins | UNIQUE username, role CHECK, global/branch CHECK, index (branch_id, role) |
+| sessions | Revocable sessions | index (user_id, revoked) |
+| login_attempts | Lockout counter | PK username |
+| academic_years | Year per branch | UNIQUE (branch, name), partial UNIQUE one current year per branch, end > start |
+| terms | Terms of a year | UNIQUE (year, name) |
+| grade_levels | Grades with curriculum | UNIQUE (branch, name), curriculum CHECK |
+| subjects | Subjects | UNIQUE (branch, code) |
+| classes | A class in a year | UNIQUE (year, grade, name), capacity 1..100 |
+| class_subjects | Subject, teacher per class | PK (class, subject) |
+| students | Student record | UNIQUE student_no, partial UNIQUE (branch, national_id) when set |
+| guardians | Parents | optional user_id for portal login |
+| student_guardians | Link, relation, primary | PK (student, guardian) |
+| enrollments | Student in class per year | partial UNIQUE one active enrolment per student and year |
+| applications | Admissions pipeline | CHECK status enrolled iff student_id set, UNIQUE (branch, year, phone, name) |
+| attendance | One mark per student and day | UNIQUE (student, day), indexes by class and day, branch and day |
+| fee_plans | Fee per grade and year | UNIQUE (year, grade, name), amount > 0 |
+| invoices | One per student and plan | UNIQUE (student, plan), CHECK discount <= amount, paid <= amount - discount |
+| payments | Money received | amount > 0, method CHECK |
+| notifications | In app alerts | index (user, read_at) |
+| audit | Who did what | index (branch, id) |
+
+Money is stored as integer cents.
+
+## Concurrency and integrity
+- Class seats: one conditional INSERT checks capacity, so two clerks cannot overfill a class.
+- Payments: one conditional UPDATE `paid + x <= amount - discount` so concurrent payments cannot overpay (tested with 4 parallel requests).
+- Invoice generation: `INSERT OR IGNORE` on UNIQUE(student, plan), safe to run twice.
+- Application status changes use compare and set on the old status. Enrolment from an application creates the student once and rolls back on a full class.
+- Attendance uses upsert on (student, day).
+
+## API
+`/api/v1/...` (the old `/api/...` path also works). JSON, `Authorization: Bearer`. Errors are `{ "error": "message" }`. Rate limits: 300 requests per minute per user, 60 per minute per IP on public routes (per server instance). CSV exports for students, applications, attendance, invoices, with formula injection protection.
+
+## Security
+PBKDF2-SHA256 (120k rounds) passwords, HMAC signed tokens that point at a server session row (revoke on logout, on password change, per device), lockout after repeated failures, first-run setup protected by `SETUP_KEY`, all queries parameterised, audit log for writes and exports, security headers on responses.
+Not built: MFA, SSO, encryption at rest per field.
+
+## AI
+Only rule based logic exists (attendance risk). It is labelled "rule based" in the app and the API response (`method: "rules"`). No language model is used.
+
+## Adapters for paid or hardware items
+Added with their phase: a `provider` interface plus an outbox table, so the app records the message or payment request and a manual mode lets staff mark it sent or paid. See CHECKLIST.md.
