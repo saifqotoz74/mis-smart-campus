@@ -74,6 +74,7 @@
   const NAV = [
     ['', 'Home', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
     ['portal', 'My family', ['parent', 'student']],
+    ['bi', 'Dashboards', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
     ['students', 'Students', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
     ['admissions', 'Admissions', ['super_admin', 'executive', 'branch_admin', 'principal']],
     ['attendance', 'Attendance', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
@@ -128,6 +129,61 @@
         r.students.length ? r.students.slice(0, 8).map((s) => h('div', { class: 'item' }, h('a', { class: 't main', href: '#/student/' + s.id }, s.full_name, h('div', { class: 'muted small' }, s.class_name + ' · ' + s.absent_14d + ' absent in 14 days · ' + s.rate + '% in 30 days')))) : h('p', { class: 'muted' }, 'No students flagged.')));
     }
     return ['', c];
+  }
+
+  // ----- dashboards and insights -----
+  const bar = (label, value, max, text) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('div', { class: 'row sp' }, h('span', {}, label), h('b', {}, text)),
+    h('div', { style: 'height:10px;background:#e6e9ef;border-radius:5px;margin-top:6px', role: 'img', 'aria-label': label + ': ' + text }, h('div', { style: 'height:10px;border-radius:5px;background:#1d4f91;width:' + Math.max(0, Math.min(100, max ? (value / max) * 100 : 0)) + '%' }))));
+  const pctText = (v) => (v === null || v === undefined ? 'no data' : v + '%');
+  async function bi(sub) {
+    const items = [];
+    if (has('super_admin', 'executive')) items.push(['', 'Executive']);
+    if (has('super_admin', 'executive', 'branch_admin', 'principal')) items.push(['principal', 'Academic']);
+    if (has('teacher')) items.push(['teacher', 'My classes']);
+    if (has('super_admin', 'executive', 'branch_admin', 'finance')) items.push(['finance', 'Finance']);
+    if (has('super_admin', 'executive', 'branch_admin')) items.push(['hr', 'HR']);
+    if (has('super_admin', 'executive', 'branch_admin', 'principal', 'teacher')) items.push(['warning', 'Early warning']);
+    const cur = sub || items[0][0];
+    const out = h('div', {}, h('h1', {}, 'Dashboards'), needBranch(), tabs('bi', cur === items[0][0] ? '' : cur, items));
+    const note = (t) => h('p', { class: 'muted small' }, t);
+    if (cur === '') {
+      const d = await api('GET', '/bi/executive');
+      out.append(h('div', { class: 'stats' }, stat(pctText(d.today.attendance_rate), 'Attendance today'), stat(money(d.today.collections_7d_cents), 'Collected, 7 days'), stat(d.today.bus_boarded_today + ' / ' + d.today.bus_riders, 'Bus boarded today')),
+        h('div', { class: 'card' }, h('h2', {}, 'By branch (last 30 days)'), h('div', { class: 'scroll' }, h('table', { class: 'tbl' }, h('tr', {}, ['Branch', 'Students', 'Staff', 'Attendance', 'Billed', 'Collected'].map((x) => h('th', { scope: 'col' }, x))),
+          d.by_branch.map((r) => h('tr', {}, h('td', {}, r.name), h('td', {}, r.students), h('td', {}, r.staff), h('td', {}, pctText(r.attendance_rate)), h('td', {}, money(r.billed)), h('td', {}, money(r.collected))))))),
+        h('div', { class: 'card' }, h('h2', {}, 'Collections by month'), d.collections_by_month.map((m) => bar(m.month, m.cents, Math.max(...d.collections_by_month.map((x) => x.cents)), money(m.cents)))),
+        h('div', { class: 'card' }, h('h2', {}, 'Forecast (simple projection)'), h('p', {}, 'Students in 12 months: ', h('b', {}, d.forecast.enrollment_next_year)), note(d.forecast.method), h('p', {}, 'Collections next month: ', h('b', {}, money(d.forecast.collections_next_month_cents))), note(d.forecast.collections_method)),
+        h('p', {}, h('a', { class: 'btn alt sm', href: '#/bi/warning' }, 'Open early warning')));
+    } else if (cur === 'principal') {
+      const d = await api('GET', '/bi/principal');
+      out.append(h('div', { class: 'card' }, h('h2', {}, 'Attendance by class (30 days)'), d.classes.length ? d.classes.map((c) => bar(c.grade_name + ' ' + c.name + ' (' + c.students + ' students)', c.attendance_rate || 0, 100, pctText(c.attendance_rate))) : h('p', { class: 'muted' }, 'No classes yet.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Average score by subject'), d.subjects.length ? d.subjects.map((x) => bar(x.subject + ' (' + x.scores + ' scores)', x.avg_percent, 100, x.avg_percent + '%')) : h('p', { class: 'muted' }, 'No scores yet.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Teacher workload (periods per week)'), d.teacher_workload.length ? d.teacher_workload.map((x) => bar(x.name + ' (' + x.classes + ' classes)', x.periods_per_week, Math.max(...d.teacher_workload.map((y) => y.periods_per_week)), String(x.periods_per_week))) : h('p', { class: 'muted' }, 'No timetable yet.')),
+        note(d.discipline));
+    } else if (cur === 'teacher') {
+      const d = await api('GET', '/bi/teacher');
+      out.append(h('div', { class: 'card' }, h('h2', {}, 'My classes'), d.classes.length ? d.classes.map((c) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, c.grade_name + ' ' + c.name), h('div', { class: 'muted small' }, 'Attendance ' + pctText(c.attendance_rate) + ' · Homework done ' + pctText(c.homework_completion))))) : h('p', { class: 'muted' }, 'No classes assigned.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Score distribution'), d.grade_distribution.map((x) => bar(x.band, x.students, Math.max(1, ...d.grade_distribution.map((y) => y.students)), String(x.students)))));
+    } else if (cur === 'finance') {
+      const d = await api('GET', '/bi/finance');
+      const mx = Math.max(1, ...d.months.map((m) => Math.max(m.billed_cents, m.collected_cents)));
+      out.append(h('div', { class: 'card' }, h('h2', {}, 'Billed and collected'), d.months.map((m) => h('div', {}, bar(m.month + ' billed', m.billed_cents, mx, money(m.billed_cents)), bar(m.month + ' collected', m.collected_cents, mx, money(m.collected_cents))))),
+        h('div', { class: 'card' }, h('h2', {}, 'Unpaid by age'), d.aging_cents.map((a) => bar(a.bucket, a.cents, Math.max(1, ...d.aging_cents.map((x) => x.cents)), money(a.cents)))),
+        h('div', { class: 'card' }, h('h2', {}, 'Cash flow'), h('div', { class: 'scroll' }, h('table', { class: 'tbl' }, h('tr', {}, ['Month', 'Collected', 'Payroll', 'Net'].map((x) => h('th', { scope: 'col' }, x))), d.months.map((m) => h('tr', {}, h('td', {}, m.month), h('td', {}, money(m.collected_cents)), h('td', {}, money(m.payroll_cents)), h('td', { class: m.net_cents < 0 ? 'neg' : '' }, money(m.net_cents))))))),
+        note('Next month collections (' + d.forecast.method + '): ' + money(d.forecast.next_month_collections_cents) + '. ' + d.budget));
+    } else if (cur === 'hr') {
+      const d = await api('GET', '/bi/hr');
+      out.append(h('div', { class: 'stats' }, stat(d.headcount, 'Active staff'), stat(d.left, 'Left'), stat(pctText(d.attrition_percent), 'Left share')),
+        h('div', { class: 'card' }, h('h2', {}, 'Staff by department'), d.by_department.length ? d.by_department.map((x) => bar(x.department, x.n, Math.max(...d.by_department.map((y) => y.n)), String(x.n))) : h('p', { class: 'muted' }, 'No staff yet.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Approved leave this year'), d.leave_days_this_year.length ? d.leave_days_this_year.map((x) => h('div', { class: 'item' }, h('b', {}, x.kind), h('span', { class: 'muted small' }, ' ' + x.days + ' days in ' + x.n + ' requests'))) : h('p', { class: 'muted' }, 'No approved leave.')),
+        h('div', { class: 'card' }, h('h2', {}, 'Net payroll by month'), d.payroll_by_month.map((m) => bar(m.month, m.net_cents, Math.max(1, ...d.payroll_by_month.map((x) => x.net_cents)), money(m.net_cents)))),
+        note(d.attrition_note + ' ' + d.training));
+    } else {
+      const d = await api('GET', '/insights/early-warning');
+      out.append(h('div', { class: 'card' }, h('h2', {}, 'Students to look at (rule based)'), note(d.rules),
+        d.students.length ? d.students.slice(0, 50).map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/student/' + x.id }, x.full_name), h('div', { class: 'muted small' }, (x.class_name || '') + ' · ' + x.reasons.join(', '))), h('span', { class: 'badge' }, x.level + ' (' + x.signals + ' signals)'))) : h('p', { class: 'muted' }, 'No students flagged.')));
+    }
+    return ['bi', out];
   }
 
   async function students() {
@@ -689,7 +745,7 @@
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { bi: () => bi(hash[1]), events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
