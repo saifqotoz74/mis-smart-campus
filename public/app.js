@@ -58,6 +58,22 @@
   const ST = { submitted: '', review: '', interview: 'warn', accepted: 'ok', waitlisted: 'warn', rejected: 'bad', enrolled: 'ok', active: 'ok', paid: 'ok', overdue: 'bad', partial: 'warn', open: '' };
   const opt = (rows, label, empty) => (empty ? [['', empty]] : []).concat(rows.map((r) => [r.id, label(r)]));
 
+  // ---------- PWA: install button, offline notice ----------
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (session !== undefined) render(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; render(); });
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function installCard() {
+    if (standalone()) return h('p', { class: 'muted small' }, 'Installed on this device.');
+    if (installEvt) return h('button', { class: 'btn', type: 'button', onclick: async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); } }, 'Install the app');
+    if (isIos()) return h('p', { class: 'muted small' }, 'To install: tap Share, then Add to Home Screen.');
+    return h('p', { class: 'muted small' }, 'To install: open the browser menu and choose Install app or Add to Home screen.');
+  }
+  function offlineBar() { let b = document.getElementById('offline'); if (navigator.onLine) { if (b) b.remove(); return; } if (!b) { b = h('div', { id: 'offline', class: 'offline', role: 'status' }, 'You are offline. Data needs a connection.'); document.body.prepend(b); } }
+  window.addEventListener('online', offlineBar); window.addEventListener('offline', offlineBar); offlineBar();
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
   // ---------- auth ----------
   async function authScreen() {
     let needs = false, needsKey = false;
@@ -358,6 +374,7 @@
     h('div', { class: 'card' }, h('h2', {}, 'Two-factor sign-in'), mfa.enabled
       ? h('div', {}, h('p', { class: 'muted small' }, 'On. You need a code from your authenticator app to sign in.'), form([field('Password', 'password', { type: 'password' }), field('Current code', 'code', { max: 8 })], async (v) => { await api('POST', '/mfa/disable', v); toast('Two-factor turned off'); render(); }, 'Turn off'))
       : h('div', {}, h('p', { class: 'muted small' }, 'Adds a 6 digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy).'), h('button', { class: 'btn alt', onclick: async () => { try { const r = await api('POST', '/mfa/setup', {}); dialogForm('Scan or type this key', [field('Key (type it in your app)', 'key', { value: r.secret }), field('Code from the app', 'code', { required: true, max: 8 })], (v) => api('POST', '/mfa/enable', { code: v.code }), 'Turn on'); } catch (e) { toast(e.message); } } }, 'Set up'))),
+    h('div', { class: 'card' }, h('h2', {}, 'Install the app'), installCard()),
     h('div', { class: 'card' }, h('h2', {}, 'Language'), h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')),
     h('div', { class: 'card' }, h('h2', {}, 'Change password'), form([field('Current password', 'current_password', { type: 'password', auto: 'current-password' }), field('New password (8+)', 'new_password', { type: 'password', auto: 'new-password' })], async (v) => { await api('POST', '/password', v); toast('Password changed. Other devices were signed out.'); }, 'Change password')),
     h('div', { class: 'card' }, h('h2', {}, 'Signed-in devices (' + ss.length + ')'), h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/sessions/revoke-others', {}), 'Other devices signed out') }, 'Sign out other devices')),
