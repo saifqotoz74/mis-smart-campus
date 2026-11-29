@@ -80,6 +80,8 @@
     ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['library', 'Library', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['mylib', 'Library', ['student']],
+    ['inventory', 'Inventory', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
+    ['procure', 'Purchasing', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance', 'teacher']],
     ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
     ['myexams', 'My exams', ['student']],
     ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
@@ -453,13 +455,58 @@
     return ['mylib', out];
   }
 
+  async function inventory(sub, id) {
+    const w = has('super_admin', 'branch_admin');
+    const out = h('div', {}, h('h1', {}, 'Inventory'), needBranch(), h('div', { class: 'tabs' }, [['', 'Stock'], ['low', 'Low stock'], ['assets', 'Assets']].map(([k, t]) => h('a', { href: '#/inventory' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t))));
+    if (sub === 'assets') {
+      const d = await api('GET', '/assets');
+      out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add asset', [field('Name', 'name', { required: true }), field('Category', 'category'), field('Location', 'location'), field('Cost', 'cost', { type: 'number', step: '0.01', min: '0' }), field('Purchased on', 'purchased_on', { type: 'date', value: todayStr() }), field('Useful life (years)', 'life_years', { type: 'number', value: 4, min: 1 })], (v) => api('POST', '/assets', v), 'Save') }, 'Add asset')) : '',
+        h('div', { class: 'card' }, d.assets.length ? d.assets.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, a.name), h('div', { class: 'muted small' }, a.tag + ' · ' + (a.location || 'no location') + ' · ' + a.status.replace('_', ' ')), h('div', { class: 'muted small' }, 'Cost ' + money(a.cost_cents) + ' · book value ' + money(a.book_value_cents) + ' (straight line, ' + a.life_years + ' yrs)')),
+          w && a.status !== 'disposed' ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Change status', [field('Status', 'status', { options: [['in_use', 'In use'], ['stored', 'Stored'], ['repair', 'Repair'], ['disposed', 'Disposed (final)']], value: a.status }), field('Location', 'location', { value: a.location })], (v) => api('POST', '/assets/' + a.id + '/status', v), 'Save') }, 'Status') : null)) : h('p', { class: 'muted' }, 'No assets yet.')));
+    } else {
+      const d = await api('GET', sub === 'low' ? '/inventory/low' : '/inventory/items');
+      out.append(h('p', {}, w ? h('button', { class: 'btn', onclick: () => dialogForm('Add item', [field('SKU', 'sku', { required: true }), field('Name', 'name', { required: true }), field('Category', 'category'), field('Unit', 'unit', { value: 'pcs' }), field('Opening quantity', 'qty', { type: 'number', value: 0, min: 0 }), field('Reorder at', 'reorder_level', { type: 'number', value: 0, min: 0 }), field('Location', 'location')], (v) => api('POST', '/inventory/items', v), 'Save') }, 'Add item') : null, ' ', h('button', { class: 'btn alt', onclick: () => download('inventory') }, 'CSV')),
+        h('div', { class: 'card' }, d.items.length ? d.items.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, i.name), h('div', { class: 'muted small' }, i.sku + (i.location ? ' · ' + i.location : '') + ' · reorder at ' + i.reorder_level)), h('b', {}, i.qty + ' ' + i.unit), i.qty <= i.reorder_level ? badge('low', 'warn') : null,
+          w ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Stock change: ' + i.name, [field('Change (+ in, - out)', 'delta', { type: 'number', step: '1' }), field('Reason', 'reason', { required: true })], (v) => api('POST', '/inventory/items/' + i.id + '/move', { delta: Number(v.delta), reason: v.reason }), 'Save') }, 'Adjust') : null)) : h('p', { class: 'muted' }, sub === 'low' ? 'Nothing is low.' : 'No items yet.')));
+    }
+    return ['inventory', out];
+  }
+  async function procure(sub, id) {
+    const adm = has('super_admin', 'branch_admin'), req = has('teacher', 'branch_admin', 'finance');
+    const out = h('div', {}, h('h1', {}, 'Purchasing'), needBranch(), h('div', { class: 'tabs' }, [['', 'Requests'], ['orders', 'Orders'], ['suppliers', 'Suppliers']].map(([k, t]) => h('a', { href: '#/procure' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t))));
+    const st = (x) => badge(x.replace('_', ' '), x === 'approved' || x === 'received' ? 'ok' : x === 'rejected' ? 'bad' : 'warn');
+    if (sub === 'view' && id) {
+      const d = await api('GET', '/requests/' + id), p = d.request;
+      const sup = adm && p.status === 'approved' ? (await api('GET', '/suppliers')).suppliers : [];
+      out.append(h('p', {}, h('a', { href: '#/procure' }, 'Back')), h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, p.title), st(p.status)), h('p', { class: 'muted small' }, 'By ' + p.requester + ' · total ' + money(p.total_cents) + (p.reason ? ' · ' + p.reason : '')),
+        d.lines.map((l) => h('div', { class: 'item' }, h('div', { class: 'main' }, l.description, h('div', { class: 'muted small' }, l.qty + ' x ' + money(l.unit_cost_cents))), h('b', {}, money(l.qty * l.unit_cost_cents)))),
+        d.approvals.map((a) => h('p', { class: 'muted small' }, 'Level ' + a.level + ': ' + a.decision + ' by ' + a.by + (a.note ? ' (' + a.note + ')' : ''))),
+        d.order ? h('p', { class: 'muted small' }, 'Order to ' + d.order.supplier + ', expected ' + d.order.expected_on + ', ' + d.order.status) : null,
+        adm && (p.status === 'pending' || p.status === 'pending_l2') ? h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => act(() => api('POST', '/requests/' + id + '/decide', { decision: 'approved' }), (r) => 'Now ' + r.status.replace('_', ' ')) }, 'Approve'), h('button', { class: 'btn alt', onclick: () => dialogForm('Reject', [field('Reason', 'note')], (v) => api('POST', '/requests/' + id + '/decide', { decision: 'rejected', note: v.note }), 'Reject') }, 'Reject')) : null,
+        adm && p.status === 'approved' ? h('button', { class: 'btn', onclick: () => dialogForm('Place order', [field('Supplier', 'supplier_id', { options: opt(sup, (x) => x.name) }), field('Expected on', 'expected_on', { type: 'date' })], (v) => api('POST', '/requests/' + id + '/order', { supplier_id: Number(v.supplier_id), expected_on: v.expected_on }), 'Order') }, 'Create order') : null));
+    } else if (sub === 'orders') {
+      const d = await api('GET', '/orders');
+      out.append(h('div', { class: 'card' }, d.orders.length ? d.orders.map((o) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, o.title), h('div', { class: 'muted small' }, o.supplier + ' · ' + money(o.total_cents) + ' · expected ' + o.expected_on)), st(o.status), adm && o.status === 'ordered' ? h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/orders/' + o.id + '/receive', {}), (r) => 'Received, ' + r.units_stocked + ' units stocked') }, 'Receive') : null)) : h('p', { class: 'muted' }, 'No orders yet.')));
+    } else if (sub === 'suppliers') {
+      const d = await api('GET', '/suppliers');
+      out.append(adm ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add supplier', [field('Name', 'name', { required: true }), field('Contact', 'contact'), field('Phone', 'phone'), field('Email', 'email', { type: 'email' })], (v) => api('POST', '/suppliers', v), 'Save') }, 'Add supplier')) : '',
+        h('div', { class: 'card' }, d.suppliers.length ? d.suppliers.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, [x.contact, x.phone, x.email].filter(Boolean).join(' · ') + ' · ' + x.orders + ' orders')), x.on_time_percent === null ? h('span', { class: 'muted small' }, 'no deliveries yet') : badge(x.on_time_percent + '% on time', x.on_time_percent >= 80 ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'No suppliers yet.')));
+    } else {
+      const d = await api('GET', '/requests');
+      out.append(req ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('New purchase request', [field('Title', 'title', { required: true }), field('What', 'description', { required: true }), field('Quantity', 'qty', { type: 'number', value: 1, min: 1 }), field('Unit cost', 'unit_cost', { type: 'number', step: '0.01', min: '0' }), field('Reason', 'reason')], (v) => api('POST', '/requests', { title: v.title, reason: v.reason, lines: [{ description: v.description, qty: Number(v.qty), unit_cost: Number(v.unit_cost) }] }), 'Submit') }, 'New request')) : '',
+        h('p', { class: 'muted small' }, 'Requests above ' + d.level2_over + ' need a second approval from a super admin. Nobody approves their own request.'),
+        h('div', { class: 'card' }, d.requests.length ? d.requests.map((p) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/procure/view/' + p.id }, p.title), h('div', { class: 'muted small' }, p.requester + ' · ' + money(p.total_cents))), st(p.status))) : h('p', { class: 'muted' }, 'No requests yet.')));
+    }
+    return ['procure', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
