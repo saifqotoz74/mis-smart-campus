@@ -8,13 +8,13 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 2b part 1 (HR, leave, payroll). Next: exam question bank, MFA, Arabic RTL.
+Last updated: Phase 2b part 1 (HR, leave, payroll). MFA done. Next: exam question bank, Arabic RTL.
 
 ## Core modules (PDF "Core Modules")
 
 | # | PDF module | Status | Notes |
 |---|---|---|---|
-| 1 | Authentication & Identity | Partial | Done: username and password (PBKDF2), signed revocable sessions, login lockout, device list, sign out other devices, password change. Not done: SSO (Google/Microsoft/Nafath) needs provider keys, MFA is planned (Phase 2, TOTP). |
+| 1 | Authentication & Identity | Partial | Done: username and password (PBKDF2), signed revocable sessions, login lockout, device list, sign out other devices, password change, optional TOTP two-factor (authenticator app, replay protected). Not done: SSO (Google/Microsoft/Nafath) needs provider keys, MFA is planned (Phase 2, TOTP). |
 | 2 | User Management | Done | Create, disable and enable users per branch, role limits per creator. |
 | 3 | Roles & Permissions | Done | 8 roles, permission matrix plus record rules (own branch, own classes, own children). Tested. |
 | 4 | Admissions | Done | Application, review, interview, accept, waitlist, reject, enrol into class (creates the student and guardian once). Funnel and conversion. Online public application form: Planned (Phase 2). Document upload: Planned (needs object storage, see Architecture). |
@@ -73,7 +73,7 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 | REST API | Done | JSON, versioned, role checked. |
 | GraphQL | Not done | Not needed for this size. |
 | Auth, rate limiting, versioning, API security | Done | Signed tokens, revocable sessions, per user and per IP limits (per instance), input validation, branch scoping. |
-| Security framework | Partial | Done: access control, hashing, lockout, audit, CSV formula safety. Not done: MFA, SSO, encryption of fields at rest, WAF, pen test. |
+| Security framework | Partial | Done: access control, hashing, lockout, audit, CSV formula safety. Done: optional TOTP two-factor. Not done: SSO, encryption of fields at rest, WAF, pen test. |
 | Regulatory compliance (PDPL, etc.) | Partial | Audit trail and role limits support it. Legal compliance is not something code alone proves. |
 | Technology stack (Redis, Elasticsearch, Kubernetes, etc.) | Not used | Replaced with Node, Turso (SQLite), Vercel. Redis, Elasticsearch, Kubernetes cost money. |
 | UI/UX concept | Done for Phase 1 | Mobile first, role based menus, checked at 390x844. Arabic and RTL: Planned (Phase 2). |
