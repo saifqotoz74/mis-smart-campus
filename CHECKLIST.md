@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 3b inventory and procurement. Next: clinic, transport, cafeteria wallet, events, communications outbox, Smart ID, BI. PWA last.
+Last updated: Phase 3c clinic, cafeteria wallet, transport. Next: events, communications outbox, Smart ID, BI. PWA last.
 
 ## Core modules (PDF "Core Modules")
 
@@ -31,9 +31,9 @@ Last updated: Phase 3b inventory and procurement. Next: clinic, transport, cafet
 | 15 | Procurement | Done (requests, 2-level approval above 5,000.00, orders, receiving into stock, supplier on-time %). Not included: supplier portal, e-invoicing | Phase 3 |
 | 16 | Inventory Management | Done (items, stock moves, low stock, assets with straight-line depreciation, CSV). Partial: tags are text only, so barcode/QR scanning hardware and printed QR labels are not included | Phase 3 |
 | 17 | Library Management | Done (Phase 3a), RFID needs hardware | Catalogue and search, copies with barcodes, check out and return by barcode (a USB or phone barcode scanner works as a keyboard), 14 day loans, max 3 books, overdue blocks new loans, fine 1.00 per day late that must be paid before the next loan, reservations queue (ready when a copy is returned), digital resource links (https), student self service page, CSV. Needs hardware: RFID gates and readers. Not done: e-book hosting (links only). Library staff work is done by the branch admin until a librarian role exists. |
-| 18 | Smart Cafeteria | Planned | Phase 3, wallet and menu. Card/RFID reader Needs hardware. |
-| 19 | School Clinic | Planned | Phase 3 |
-| 20 | Transport Management | Planned | Phase 3. Live GPS tracking Needs hardware. |
+| 18 | Smart Cafeteria | Done (menu with allergens, wallet, desk top-up, atomic sale, parent daily limit, allergy block with staff override, refund once, sales analytics, CSV). Needs hardware: Smart ID card/RFID reader at the till. Needs key: online card top-up (payment gateway). Staff sell from the Cafeteria page | Phase 3 |
+| 19 | School Clinic | Done (health profile, allergy/condition flags, vaccine schedule with overdue alerts by age, visit log with medication and dose, emergency contacts, parent notice when sent home or referred, parent view). Limit: there is no nurse role, so the clinic duty sits with branch admin and owner. Teachers cannot read medical data | Phase 3 |
+| 20 | Transport Management | Partial (routes, stops with times, seat capacity, rosters, staff-entered boarding/drop-off log with parent notices, parent view, CSV). Needs hardware: live GPS tracking and ETA (a tracker per bus and a vendor feed). Limit: there is no driver role, so staff enter the log | Phase 3 |
 | 21 | Events Management | Planned | Phase 3 |
 | 22 | Smart ID | Planned | Phase 3 (QR cards). NFC/RFID/face Needs hardware. |
 | 23 | Communication Center | Planned | Phase 3: in app notices now, outbox with manual mode. SMS/WhatsApp/email sending Needs key. |
