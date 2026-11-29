@@ -118,3 +118,5 @@ input[type=checkbox], input[type=radio] { width: 22px; height: 22px; min-height:
 [dir=rtl] .tbl th { text-align: right; }
 [dir=rtl] body { font-family: system-ui, 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif; }
 [dir=rtl] input[type=number], [dir=rtl] input[type=date], [dir=rtl] input[type=month], [dir=rtl] input[name=username], [dir=rtl] input[name=password], [dir=rtl] input[name=code] { direction: ltr; text-align: right; }
+
+.qrbox{display:inline-block;text-align:center;margin:8px 0;padding:8px;background:#fff;border:1px solid var(--line,#ddd);border-radius:10px}.qrbox svg{display:block;margin:0 auto 4px;max-width:100%;height:auto}
