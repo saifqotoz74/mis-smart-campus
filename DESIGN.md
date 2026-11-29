@@ -90,3 +90,11 @@ Added with their phase: a `provider` interface plus an outbox table, so the app 
 - Rules (constants in code): 14 day loan, fine 100 cents per day late, max 3 open loans, an overdue book or an unpaid fine blocks new loans.
 - `reservations` (book_id, student_id, status waiting|ready|done|cancelled). Partial UNIQUE index allows one active reservation per student and book. Only when no copy is available. A return makes the oldest waiting reservation `ready`.
 - Permissions: `library:read` (executive, branch admin, principal, teacher), `library:write` (branch admin, super admin). Students use `/my/library` and `/my/reserve` for their own record only.
+
+## Inventory, assets and procurement (Phase 3b)
+- suppliers(branch_id, name unique per branch, contact, phone, email).
+- inv_items(branch_id, sku unique per branch, name, unit, qty >= 0, reorder_level, location). stock_moves(item_id, delta, reason, ref, by, at) is the append-only history; qty only changes with a move row.
+- assets(branch_id, tag unique, name, category, cost_cents, purchased_on, life_years, status in_use/stored/repair/disposed; disposed is final). Book value is computed, straight line.
+- purchase_requests(branch_id, requester, title, status pending/pending_l2/approved/rejected/ordered/received, total_cents), pr_lines(request_id, item_id nullable, description, qty, unit_cost_cents), pr_approvals(request_id, level, decision, by, note).
+- purchase_orders(request_id unique, supplier_id, expected_on, status ordered/received, received_on). Receiving adds stock for lines linked to an item and sets on-time data for the supplier.
+- Rules: total above 5,000.00 needs level 2 from a super admin; nobody approves their own request. Indexes on branch_id, status, item_id, request_id.
