@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 1.
+Last updated: Phase 2a (grades, homework, timetable). Phase 2b next: HR/payroll, exam question bank, MFA, Arabic RTL.
 
 ## Core modules (PDF "Core Modules")
 
@@ -20,10 +20,10 @@ Last updated: Phase 1.
 | 4 | Admissions | Done | Application, review, interview, accept, waitlist, reject, enrol into class (creates the student and guardian once). Funnel and conversion. Online public application form: Planned (Phase 2). Document upload: Planned (needs object storage, see Architecture). |
 | 5 | Academic Structure | Done | Branches, years, terms, grade levels with curriculum, subjects, classes, class subjects and teachers. |
 | 6 | Attendance | Done | Daily class attendance, parent alert, rule based risk list. Biometric/RFID capture: Needs hardware (manual entry works). |
-| 7 | Timetable & Scheduling | Planned | Phase 2 |
-| 8 | Homework Management | Planned | Phase 2 |
-| 9 | Examinations | Planned | Phase 2 |
-| 10 | Grades & Report Cards | Planned | Phase 2 |
+| 7 | Timetable & Scheduling | Partial | Weekly grid per class, teacher double booking blocked, teacher week view. Auto-generation, substitutions, rooms and resources: Planned. |
+| 8 | Homework Management | Partial | Set homework per class and subject, parent alerts, mark done/late/missing with feedback. File submission by students needs object storage: Planned. |
+| 9 | Examinations | Partial | Exams and quizzes as weighted assessments with score entry and range checks. Question bank and online exams: Planned (Phase 2b). |
+| 10 | Grades & Report Cards | Done | Weighted subject grades, letter scale, overall, class rank, per term report card for staff, parents and students. PDF print layout: Planned. |
 | 11 | Parent Portal | Partial | Phase 1: children, attendance, invoices, alerts. Messages, grades, homework come with their modules. Online payment: Needs key. |
 | 12 | Teacher Portal | Partial | Phase 1: my classes, attendance, students of my classes. Rest comes with Phase 2. |
 | 13 | Human Resources | Planned | Phase 2 |
