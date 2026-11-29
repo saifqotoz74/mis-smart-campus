@@ -65,3 +65,10 @@ Only rule based logic exists (attendance risk). It is labelled "rule based" in t
 
 ## Adapters for paid or hardware items
 Added with their phase: a `provider` interface plus an outbox table, so the app records the message or payment request and a manual mode lets staff mark it sent or paid. See CHECKLIST.md.
+
+## HR and payroll (Phase 2b)
+- `employees` (branch_id FK, full_name, job_title, department, hired_on, base_salary_cents, status active|left, national_id). Index on branch_id.
+- `leave_requests` (employee_id FK, kind annual|sick|unpaid, from_on, to_on, status pending|approved|rejected, decided_by). Overlapping pending or approved ranges for one employee are refused (409). A decision is final.
+- `payroll_runs` (branch_id, month YYYY-MM, status draft|final). UNIQUE(branch_id, month).
+- `payslips` (run_id FK, employee_id FK, base, allowances, deductions, unpaid_days, net, all in cents). UNIQUE(run_id, employee_id). Draft only edits; finalize locks the run.
+- Permissions: `hr:read` (branch admin, executive, super admin) and `hr:write` (branch admin, super admin). All queries are branch scoped.
