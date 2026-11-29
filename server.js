@@ -10,10 +10,13 @@ const { createTurso } = require('./lib/db-turso');
 
 const db = process.env.TURSO_URL ? createTurso(process.env.TURSO_URL, process.env.TURSO_TOKEN) : createSqlite(process.env.DB_FILE || 'dev.db');
 const api = nodeHandler(createApp(db, { secret: process.env.SESSION_SECRET || 'local-dev-secret-change-me', setupKey: process.env.SETUP_KEY || '', mfaKey: process.env.MFA_KEY || '' }));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const { icon, SIZES } = require('./lib/icon');
+const TYPES = { '.webmanifest': 'application/manifest+json',  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/api')) return api(req, res);
   const p = req.url.split('?')[0];
+  const im = /^\/icons\/icon-(\d+)\.png$/.exec(p);
+  if (im && SIZES.includes(Number(im[1]))) { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(icon(Number(im[1]))); }
   const file = path.join(__dirname, 'public', p === '/' ? 'index.html' : p);
   if (!file.startsWith(path.join(__dirname, 'public'))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
