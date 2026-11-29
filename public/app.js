@@ -79,6 +79,7 @@
     ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
     ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
     ['timetable', 'Timetable', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
+    ['hr', 'Staff & pay', ['super_admin', 'executive', 'branch_admin']],
     ['fees', 'Fees', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
     ['academics', 'Academics', ['super_admin', 'branch_admin', 'principal', 'executive']],
     ['admin', 'Admin', ['super_admin', 'branch_admin', 'executive', 'principal']],
@@ -332,13 +333,41 @@
       h('p', { class: 'muted small' }, 'Grades: ' + r.scale + '. Subject grade is the weighted average of scored assessments. Rank is computed automatically from overall percent.'))];
   }
 
+  async function hr(sub, id) {
+    const w = has('super_admin', 'branch_admin');
+    const tabs = h('div', { class: 'tabs' }, [['', 'Staff'], ['leave', 'Leave'], ['payroll', 'Payroll']].map(([k, t]) => h('a', { href: '#/hr' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t)));
+    const out = h('div', {}, h('h1', {}, 'Staff and pay'), needBranch(), tabs);
+    if (sub === 'payroll' && id) {
+      const d = await api('GET', '/payroll/' + id), draft = d.run.status === 'draft';
+      out.append(h('p', {}, h('a', { href: '#/hr/payroll' }, 'All runs')), h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, d.run.month), badge(d.run.status, draft ? 'warn' : 'ok')),
+        d.payslips.map((p) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, p.full_name), h('div', { class: 'muted small' }, 'Base ' + money(p.base_cents) + ' + ' + money(p.allowances_cents) + ' - ' + money(p.deductions_cents) + (p.unpaid_days ? ' (' + p.unpaid_days + ' unpaid days)' : ''))), h('b', {}, money(p.net_cents)),
+          w && draft ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Edit ' + p.full_name, [field('Allowances', 'allowances', { type: 'number', step: '0.01', value: p.allowances_cents / 100 }), field('Deductions', 'deductions', { type: 'number', step: '0.01', value: p.deductions_cents / 100 })], (v) => api('PUT', '/payroll/' + id + '/payslips/' + p.id, v), 'Save') }, 'Edit') : null)),
+        w && draft ? h('button', { class: 'btn', onclick: () => { if (confirm('Finalize this payroll? It cannot be changed after.')) act(() => api('POST', '/payroll/' + id + '/finalize', {}), 'Payroll finalized'); } }, 'Finalize') : h('p', { class: 'muted small' }, 'Final payrolls are locked.')));
+    } else if (sub === 'payroll') {
+      const d = await api('GET', '/payroll');
+      out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('New payroll run', [field('Month', 'month', { type: 'month', value: todayStr().slice(0, 7) })], (v) => api('POST', '/payroll', v), 'Create draft') }, 'New payroll run'), ' ', h('button', { class: 'btn alt', onclick: () => download('payroll') }, 'CSV')) : null,
+        h('div', { class: 'card' }, d.runs.length ? d.runs.map((r) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/hr/payroll/' + r.id }, r.month), h('div', { class: 'muted small' }, r.slips + ' payslips · net ' + money(r.total_net_cents))), badge(r.status, r.status === 'final' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'No payroll runs yet.')));
+    } else if (sub === 'leave') {
+      const [d, e] = await Promise.all([api('GET', '/leave'), api('GET', '/employees')]);
+      out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Leave request', [field('Employee', 'employee_id', { options: opt(e.employees.map((x) => ({ id: x.id, name: x.full_name })), (x) => x.name) }), field('Type', 'kind', { options: [['annual', 'Annual'], ['sick', 'Sick'], ['unpaid', 'Unpaid']] }), field('From', 'from_on', { type: 'date' }), field('To', 'to_on', { type: 'date' }), field('Reason', 'reason')], (v) => api('POST', '/leave', v), 'Save') }, 'New request')) : null,
+        h('div', { class: 'card' }, d.leave.length ? d.leave.map((l) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, l.full_name), h('div', { class: 'muted small' }, l.kind + ' · ' + l.from_on + ' to ' + l.to_on),
+          w && l.status === 'pending' ? h('div', { class: 'actions', style: 'margin-top:8px' }, ['approved', 'rejected'].map((st) => h('button', { class: 'btn sm ' + (st === 'approved' ? '' : 'alt'), onclick: () => act(() => api('POST', '/leave/' + l.id + '/decide', { status: st }), st) }, st === 'approved' ? 'Approve' : 'Reject'))) : null), badge(l.status, l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn'))) : h('p', { class: 'muted' }, 'No leave requests.')));
+    } else {
+      const d = await api('GET', '/employees');
+      out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add employee', [field('Full name', 'full_name', { required: true }), field('Job title', 'job_title', { required: true }), field('Department', 'department'), field('Hired on', 'hired_on', { type: 'date', value: todayStr() }), field('Monthly salary', 'base_salary', { type: 'number', step: '0.01', min: '0.01' }), field('National ID (optional)', 'national_id')], (v) => api('POST', '/employees', v), 'Save') }, 'Add employee')) : null,
+        h('div', { class: 'card' }, d.employees.length ? d.employees.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.full_name), h('div', { class: 'muted small' }, x.job_title + (x.department ? ' · ' + x.department : '') + ' · hired ' + x.hired_on)), h('b', {}, money(x.base_salary_cents)),
+          w ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Edit ' + x.full_name, [field('Job title', 'job_title', { value: x.job_title }), field('Department', 'department', { value: x.department }), field('Monthly salary', 'base_salary', { type: 'number', step: '0.01', value: x.base_salary_cents / 100 }), field('Status', 'status', { options: [['active', 'Active'], ['left', 'Left'] ], value: x.status })], (v) => api('PATCH', '/employees/' + x.id, v), 'Save') }, 'Edit') : null)) : h('p', { class: 'muted' }, 'No employees yet.')));
+    }
+    return ['hr', out];
+  }
+
   async function render() {
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
-      const map = { grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
+      const map = { hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => homework(hash[1]), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home;
       const r = await (typeof fn === 'function' ? fn() : fn);
       const [active, content] = r || ['', h('p', {}, 'Not found')];
