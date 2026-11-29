@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 3c clinic, cafeteria wallet, transport. Next: events, communications outbox, Smart ID, BI. PWA last.
+Last updated: Phase 3d events, Smart ID, communication center. Next: BI and insights, then the UX audit pass (UX-GUIDELINES.md), then PWA last.
 
 ## Core modules (PDF "Core Modules")
 
@@ -34,9 +34,9 @@ Last updated: Phase 3c clinic, cafeteria wallet, transport. Next: events, commun
 | 18 | Smart Cafeteria | Done (menu with allergens, wallet, desk top-up, atomic sale, parent daily limit, allergy block with staff override, refund once, sales analytics, CSV). Needs hardware: Smart ID card/RFID reader at the till. Needs key: online card top-up (payment gateway). Staff sell from the Cafeteria page | Phase 3 |
 | 19 | School Clinic | Done (health profile, allergy/condition flags, vaccine schedule with overdue alerts by age, visit log with medication and dose, emergency contacts, parent notice when sent home or referred, parent view). Limit: there is no nurse role, so the clinic duty sits with branch admin and owner. Teachers cannot read medical data | Phase 3 |
 | 20 | Transport Management | Partial (routes, stops with times, seat capacity, rosters, staff-entered boarding/drop-off log with parent notices, parent view, CSV). Needs hardware: live GPS tracking and ETA (a tracker per bus and a vendor feed). Limit: there is no driver role, so staff enter the log | Phase 3 |
-| 21 | Events Management | Planned | Phase 3 |
-| 22 | Smart ID | Planned | Phase 3 (QR cards). NFC/RFID/face Needs hardware. |
-| 23 | Communication Center | Planned | Phase 3: in app notices now, outbox with manual mode. SMS/WhatsApp/email sending Needs key. |
+| 21 | Events Management | Done (events, capacity, parent registration for own children, QR ticket, check-in by ticket or Smart ID, printable certificate for attendees, attendance CSV). Partial: photo/video gallery holds https links only, file upload needs storage that is not connected. The ticket QR is shown for scanning by a staff phone or reader; the Scan box accepts the typed or scanned code | Phase 3 |
+| 22 | Smart ID | Partial (random card code shown as QR for students and staff, issue replaces the old card, instant deactivation, gate scan marks attendance, works as event ticket, parent sees the digital card, CSV). Needs hardware: NFC cards, readers and cameras for scanning at gates. Needs paid account: Apple/Google Wallet passes. The QR encoder is our own code (verified with an OpenCV decoder, not yet with a phone camera) | Phase 3 |
+| 23 | Communication Center | Partial (announcements to all/parents/staff/students/one class, emergency alert with acknowledgement count, in-app delivery, outbox for SMS/WhatsApp/email with manual mode and CSV, moderated parent-teacher chat with rule-based holding). Needs key: SMS, WhatsApp Business and email sending (the deliver() function is the adapter point). Needs service: push notifications to phones (done with the PWA step). Chat is not live: messages show on refresh | Phase 3 |
 
 ## AI Platform (PDF "Artificial Intelligence Platform")
 
