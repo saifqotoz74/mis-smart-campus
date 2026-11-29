@@ -151,3 +151,15 @@ main:focus { outline: none; }
 @media print { .nav, .noprint, .skip, .toast, .offline { display: none !important; } .shell { display: block; } main { padding: 0; max-width: none; } body { background: #fff; } }
 .spark .col { min-width: 0; }
 .item.opt input { width: 22px; height: 22px; flex: none; }
+
+.rc-head { border-bottom: 2px solid var(--brand, #0f5c4d); margin: 8px 0 12px; padding-bottom: 8px; }
+.rc-comment { margin: 8px 0; }
+.rc-sign { display: none; }
+@media print {
+  .rc-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+  .rc-sign div { border-top: 1px solid #000; padding-top: 6px; font-size: 12px; text-align: center; }
+  .rc .card { box-shadow: none; border: 1px solid #bbb; break-inside: avoid; }
+  .rc .stats { grid-template-columns: repeat(5, 1fr); }
+  .rc .btn, .tabs { display: none !important; }
+  @page { size: A4; margin: 14mm; }
+}
