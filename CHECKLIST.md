@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 2a (grades, homework, timetable). Phase 2b next: HR/payroll, exam question bank, MFA, Arabic RTL.
+Last updated: Phase 2b part 1 (HR, leave, payroll). Next: exam question bank, MFA, Arabic RTL.
 
 ## Core modules (PDF "Core Modules")
 
@@ -81,3 +81,5 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 | Scalability, performance | Partial | Indexed queries, limits on lists. No load test yet. |
 | DevOps, testing | Partial | GitHub plus Vercel deploy. Automated API tests run with `npm test`. No CI pipeline file yet. |
 | Timeline, team, cost, ROI, risks | n/a | Business content, nothing to build. |
+
+| HR: employees, leave, payroll | Done (Phase 2b): employee records, leave requests with overlap check and approval, monthly payroll drafts with unpaid leave deduction (base/30 per day), editable until finalized then locked, CSV export. Not included: tax, social insurance (GOSI) and bank transfer files, which need local rules and bank formats. |
