@@ -65,7 +65,7 @@
       ? form([field('Your name', 'name', { required: true, auto: 'name' }), field('Username', 'username', { required: true, auto: 'username' }), field('Password (8+ characters)', 'password', { type: 'password', auto: 'new-password' }),
         field('First branch code (e.g. RYD)', 'branch_code', { required: true, max: 10 }), field('First branch name', 'branch_name', { required: true }), field('City', 'city'),
         needsKey ? field('Setup key', 'setup_key', { type: 'password', required: true }) : null], async (v) => { save(await api('POST', '/setup', v)); render(); }, 'Create owner account')
-      : form([field('Username', 'username', { required: true, auto: 'username' }), field('Password', 'password', { type: 'password', auto: 'current-password' })], async (v) => { save(await api('POST', '/login', v)); location.hash = '#/'; render(); }, 'Sign in');
+      : form([field('Username', 'username', { required: true, auto: 'username' }), field('Password', 'password', { type: 'password', auto: 'current-password' }), field('Authentication code (only if two-factor is on)', 'code', { auto: 'one-time-code', max: 8 })], async (v) => { save(await api('POST', '/login', v)); location.hash = '#/'; render(); }, 'Sign in');
     $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f)));
   }
 
@@ -263,9 +263,12 @@
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + k.id }, 'Report card')), h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
   }
   async function account() {
-    const n = await api('GET', '/notifications'), ss = (await api('GET', '/sessions')).sessions;
+    const n = await api('GET', '/notifications'), ss = (await api('GET', '/sessions')).sessions, mfa = await api('GET', '/mfa');
     return ['account', h('div', {}, h('h1', {}, 'Account'), h('div', { class: 'card' }, h('h2', {}, 'Notifications (' + n.unread + ' unread)'), n.notifications.length ? n.notifications.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.title), h('div', { class: 'muted small' }, x.body + ' · ' + x.created_at.slice(0, 10))), x.read_at ? null : badge('New'))) : h('p', { class: 'muted' }, 'Nothing yet.'),
       n.unread ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/notifications/read', {}), 'Marked read') }, 'Mark all read') : null),
+    h('div', { class: 'card' }, h('h2', {}, 'Two-factor sign-in'), mfa.enabled
+      ? h('div', {}, h('p', { class: 'muted small' }, 'On. You need a code from your authenticator app to sign in.'), form([field('Password', 'password', { type: 'password' }), field('Current code', 'code', { max: 8 })], async (v) => { await api('POST', '/mfa/disable', v); toast('Two-factor turned off'); render(); }, 'Turn off'))
+      : h('div', {}, h('p', { class: 'muted small' }, 'Adds a 6 digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy).'), h('button', { class: 'btn alt', onclick: async () => { try { const r = await api('POST', '/mfa/setup', {}); dialogForm('Scan or type this key', [field('Key (type it in your app)', 'key', { value: r.secret }), field('Code from the app', 'code', { required: true, max: 8 })], (v) => api('POST', '/mfa/enable', { code: v.code }), 'Turn on'); } catch (e) { toast(e.message); } } }, 'Set up'))),
     h('div', { class: 'card' }, h('h2', {}, 'Change password'), form([field('Current password', 'current_password', { type: 'password', auto: 'current-password' }), field('New password (8+)', 'new_password', { type: 'password', auto: 'new-password' })], async (v) => { await api('POST', '/password', v); toast('Password changed. Other devices were signed out.'); }, 'Change password')),
     h('div', { class: 'card' }, h('h2', {}, 'Signed-in devices (' + ss.length + ')'), h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/sessions/revoke-others', {}), 'Other devices signed out') }, 'Sign out other devices')),
     h('button', { class: 'btn danger', onclick: async () => { try { await api('POST', '/logout', {}); } catch { /* ignore */ } save(null); render(); } }, 'Sign out'))];
