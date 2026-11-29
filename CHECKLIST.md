@@ -8,7 +8,7 @@ Reference: the 47 page proposal "MIS Smart Campus Ecosystem". Status words:
 - **Needs key/hardware**: the model, screens and a manual mode are built or planned. Only the paid service or device is missing.
 - **Not possible free**: cannot be done on free tiers, and why.
 
-Last updated: Phase 2b complete (HR, MFA, exams, Arabic RTL). Next: Phase 3.
+Last updated: Phase 3a library. Next: inventory, procurement, clinic, transport, cafeteria wallet, events, communications outbox, Smart ID, BI. PWA last.
 
 ## Core modules (PDF "Core Modules")
 
@@ -30,7 +30,7 @@ Last updated: Phase 2b complete (HR, MFA, exams, Arabic RTL). Next: Phase 3.
 | 14 | Finance & Accounting | Partial | Phase 1: fee plans, invoices, discounts, atomic payments, summary, CSV. General ledger, VAT/ZATCA e-invoice: Planned (ZATCA submission Needs key/certificate). |
 | 15 | Procurement | Planned | Phase 3 |
 | 16 | Inventory Management | Planned | Phase 3 |
-| 17 | Library Management | Planned | Phase 3 (reuse the School Library design) |
+| 17 | Library Management | Done (Phase 3a), RFID needs hardware | Catalogue and search, copies with barcodes, check out and return by barcode (a USB or phone barcode scanner works as a keyboard), 14 day loans, max 3 books, overdue blocks new loans, fine 1.00 per day late that must be paid before the next loan, reservations queue (ready when a copy is returned), digital resource links (https), student self service page, CSV. Needs hardware: RFID gates and readers. Not done: e-book hosting (links only). Library staff work is done by the branch admin until a librarian role exists. |
 | 18 | Smart Cafeteria | Planned | Phase 3, wallet and menu. Card/RFID reader Needs hardware. |
 | 19 | School Clinic | Planned | Phase 3 |
 | 20 | Transport Management | Planned | Phase 3. Live GPS tracking Needs hardware. |
