@@ -9,7 +9,7 @@ const { createSqlite } = require('./lib/db-sqlite');
 const { createTurso } = require('./lib/db-turso');
 
 const db = process.env.TURSO_URL ? createTurso(process.env.TURSO_URL, process.env.TURSO_TOKEN) : createSqlite(process.env.DB_FILE || 'dev.db');
-const api = nodeHandler(createApp(db, { secret: process.env.SESSION_SECRET || 'local-dev-secret-change-me', setupKey: process.env.SETUP_KEY || '' }));
+const api = nodeHandler(createApp(db, { secret: process.env.SESSION_SECRET || 'local-dev-secret-change-me', setupKey: process.env.SETUP_KEY || '', mfaKey: process.env.MFA_KEY || '' }));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/api')) return api(req, res);
