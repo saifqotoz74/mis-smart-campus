@@ -26,7 +26,7 @@ String? supplierProblem(String name, String email) {
   return null;
 }
 
-InputDecoration _deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+InputDecoration _deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
 
 class NewItemScreen extends StatefulWidget {
   const NewItemScreen({super.key, required this.api});
@@ -85,7 +85,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('New item'))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
           BranchField(api: widget.api, value: branch, onChanged: (v) => setState(() => branch = v)),
           gap(TextField(controller: sku, maxLength: 30, decoration: _deco('SKU'))),
           gap(TextField(controller: name, maxLength: 100, decoration: _deco('Name'))),
@@ -154,7 +154,7 @@ class _NewSupplierScreenState extends State<NewSupplierScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('New supplier'))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
           BranchField(api: widget.api, value: branch, onChanged: (v) => setState(() => branch = v)),
           gap(TextField(controller: name, maxLength: 100, decoration: _deco('Name'))),
           gap(TextField(controller: contact, maxLength: 100, decoration: _deco('Contact person'))),
