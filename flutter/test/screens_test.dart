@@ -14,6 +14,9 @@ import 'package:mis_campus/screens/comms.dart';
 import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/portal.dart';
+import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/inventory.dart';
+import 'package:mis_campus/screens/smartid.dart';
 import 'package:mis_campus/screens/chat.dart';
 import 'package:mis_campus/screens/clinic.dart';
 import 'package:mis_campus/screens/events.dart';
@@ -66,6 +69,7 @@ void main() {
   batch5();
   batch6();
   batch7();
+  batch8();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -581,5 +585,89 @@ void batch7() {
     expect(find.text('Not on a school bus.'), findsOneWidget);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsNothing);
     expect(find.text('Route A', skipOffstage: false), findsNothing);
+  });
+}
+
+Api fake8(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/bi/principal') return j({'classes': [{'id': 1, 'grade_name': 'G1', 'name': 'A', 'students': 20, 'attendance_rate': 96.5}], 'subjects': [{'subject': 'Math', 'avg_percent': 71.2}], 'teacher_workload': []});
+    if (p == '/bi/teacher') return j({'classes': [], 'grade_distribution': [], 'at_risk': [{'id': 3, 'full_name': 'Omar', 'class_name': '1A', 'level': 'high', 'reasons': ['5 absences in 30 days']}]});
+    if (p == '/inventory/items') return j({'items': [{'id': 4, 'sku': 'PEN', 'name': 'Pens', 'qty': 2, 'unit': 'box', 'reorder_level': 5, 'low': true}, {'id': 5, 'sku': 'PAP', 'name': 'Paper', 'qty': 90, 'unit': 'ream', 'reorder_level': 10, 'low': false}]});
+    if (p == '/inventory/items/4/moves') return j({'item': {'id': 4, 'sku': 'PEN', 'name': 'Pens', 'qty': 2, 'unit': 'box', 'reorder_level': 5}, 'moves': []});
+    if (p == '/inventory/items/4/move') return j({'qty': 0});
+    if (p == '/assets') return j({'assets': []});
+    if (p == '/smartid') return j({'cards': [{'id': 1, 'code': 'C1', 'status': 'active', 'holder': 'Sara', 'kind': 'student'}]});
+    if (p == '/smartid/lookup') return j({'kind': 'student', 'name': 'Sara', 'student_no': 'S5'});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch8() {
+  test('each role gets its own dashboard', () {
+    expect(biPath('teacher'), '/bi/teacher');
+    expect(biPath('finance'), '/bi/finance');
+    expect(biPath('principal'), '/bi/principal');
+    expect(biPath('branch_admin'), '/bi/principal');
+    expect(biPath('executive'), '/bi/executive');
+  });
+
+  test('stock change check', () {
+    expect(stockProblem('0', 'x', 5), isNotNull);
+    expect(stockProblem('abc', 'x', 5), isNotNull);
+    expect(stockProblem('3', ' ', 5), isNotNull);
+    expect(stockProblem('-6', 'used', 5), isNotNull);
+    expect(stockProblem('-5', 'used', 5), null);
+    expect(stockProblem('10', 'delivery', 5), null);
+  });
+
+  testWidgets('principal dashboard shows class attendance', (t) async {
+    await boot(t, BiScreen(api: fake8('principal', [])), ar: false);
+    expect(find.textContaining('G1 A'), findsOneWidget);
+    expect(find.text('96.5%'), findsOneWidget);
+  });
+
+  testWidgets('teacher dashboard lists flagged students with reasons', (t) async {
+    await boot(t, BiScreen(api: fake8('teacher', [])), ar: false);
+    expect(find.text('Omar'), findsOneWidget);
+    expect(find.textContaining('5 absences'), findsOneWidget);
+  });
+
+  testWidgets('inventory: low only filter, stock change asks first and sends delta', (t) async {
+    final log = <String>[];
+    await boot(t, InventoryScreen(api: fake8('branch_admin', log)), ar: false);
+    expect(find.text('Paper'), findsOneWidget);
+    await t.tap(find.text('Low stock only'));
+    await t.pumpAndSettle();
+    expect(find.text('Paper'), findsNothing);
+    await t.tap(find.text('Pens'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), '-3');
+    await t.enterText(find.byType(TextField).at(1), 'used');
+    await t.tap(find.widgetWithText(FilledButton, 'Change stock'));
+    await t.pumpAndSettle();
+    expect(find.text('Not enough stock (have 2)'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.byType(TextField).at(0), '-1');
+    await t.tap(find.widgetWithText(FilledButton, 'Change stock'));
+    await t.pumpAndSettle();
+    expect(find.text('Change the stock?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.text('Change'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /inventory/items/4/move')), allOf(contains('"delta":-1'), contains('used')));
+  });
+
+  testWidgets('smart id: card list and lookup', (t) async {
+    await boot(t, SmartIdScreen(api: fake8('branch_admin', [])), ar: false);
+    expect(find.text('Sara'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'C1');
+    await t.tap(find.text('Look up'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('S5'), findsOneWidget);
   });
 }
