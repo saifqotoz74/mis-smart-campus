@@ -347,3 +347,53 @@ class Pick<V> extends StatelessWidget {
         onChanged: onChanged,
       );
 }
+
+/// One list row in the v6 look: icon tile, title, a quieter second line, a status or figure at the end and a mirrored chevron when the row opens something.
+class RowCard extends StatelessWidget {
+  const RowCard({super.key, this.leading, this.title, this.subtitle, this.trailing, this.onTap, this.margin = const EdgeInsets.symmetric(vertical: 4), this.enabled = true, this.selected = false, this.isThreeLine, this.minVerticalPadding, this.dense, this.contentPadding, this.onLongPress});
+  final Widget? leading, title, subtitle, trailing;
+  final VoidCallback? onTap, onLongPress;
+  final EdgeInsetsGeometry margin;
+  final bool enabled, selected;
+  final bool? isThreeLine, dense;
+  final double? minVerticalPadding;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    Widget? lead = leading;
+    if (lead is Icon) {
+      lead = Container(width: 44, height: 44, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(rChip + 2)), child: IconTheme.merge(data: const IconThemeData(color: brandDark, size: 22), child: lead));
+    }
+    final body = Row(children: [
+      if (lead != null) ...[lead, const SizedBox(width: 12)],
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          if (title != null) DefaultTextStyle.merge(style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, color: enabled ? ink : ink3), child: title!),
+          if (subtitle != null) DefaultTextStyle.merge(style: const TextStyle(fontSize: 13.5, color: ink2, height: 1.45), child: subtitle!),
+        ]),
+      ),
+      if (trailing != null) ...[const SizedBox(width: 12), DefaultTextStyle.merge(style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: ink), child: trailing!)]
+      else if (onTap != null) ...[const SizedBox(width: 8), Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3)],
+    ]);
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: selected ? brandTint : cardColor,
+        borderRadius: BorderRadius.circular(rCard),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(rCard),
+          onTap: enabled ? onTap : null,
+          onLongPress: enabled ? onLongPress : null,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 68),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: selected ? brand : lineColor)),
+            child: body,
+          ),
+        ),
+      ),
+    );
+  }
+}
