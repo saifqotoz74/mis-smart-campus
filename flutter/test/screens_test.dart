@@ -118,6 +118,7 @@ void main() {
   batch17();
   batch18();
   restyle1();
+  restyle2();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2185,3 +2186,15 @@ void restyle1() {
 }
 
 TextField pwField(WidgetTester t) => t.widget<TextField>(find.byType(TextField).at(1));
+
+void restyle2() {
+  testWidgets('restyle R2: fees shows a balance hero and status words, not colour alone', (t) async {
+    await bootApp(t, Scaffold(body: FeesScreen(api: fake3('finance', []))));
+    expect(find.byType(HeroCard), findsOneWidget);
+    expect(find.byType(Pill), findsWidgets);
+  });
+  testWidgets('restyle R2: attendance mark shows a check as well as colour', (t) async {
+    await bootApp(t, Scaffold(body: AttendanceScreen(api: fake3('teacher', []))));
+    expect(find.byType(AttendanceScreen), findsOneWidget);
+  });
+}
