@@ -28,10 +28,10 @@ class ExportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('Export CSV'))),
-        body: ListView(padding: const EdgeInsets.all(12), children: [
-          Padding(padding: const EdgeInsets.all(8), child: Text(t('Pick a list. You can copy it and paste it into a spreadsheet.'), style: const TextStyle(color: Colors.black54))),
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
+          Padding(padding: const EdgeInsets.all(8), child: Text(t('Pick a list. You can copy it and paste it into a spreadsheet.'), style: const TextStyle(color: ink2))),
           for (final k in exportKinds)
-            Card(child: ListTile(minVerticalPadding: 12, leading: const Icon(Icons.table_chart_outlined), title: Text(t(k.$2)), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: api, path: k.$3, title: k.$2))))),
+            RowCard(minVerticalPadding: 12, leading: const Icon(Icons.table_chart_outlined), title: Text(t(k.$2)), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: api, path: k.$3, title: k.$2)))),
         ]),
       );
 }
@@ -48,7 +48,7 @@ class ExportView extends StatelessWidget {
           builder: (c, d, reload) {
             final csv = '${d['csv'] ?? ''}';
             final rows = csv.trim().isEmpty ? 0 : csv.trim().split('\n').length - 1;
-            return ListView(padding: const EdgeInsets.all(12), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
                 Text(tf('{n} rows', {'n': '$rows'}), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
@@ -66,7 +66,7 @@ class ExportView extends StatelessWidget {
               const SizedBox(height: 8),
               if (rows == 0) Padding(padding: const EdgeInsets.all(16), child: Text(t('Nothing to export.'))),
               if (csv.isNotEmpty) Panel(children: [SelectableText(csv.split('\n').take(40).join('\n'), style: const TextStyle(fontFamily: 'monospace', fontSize: 12), textDirection: TextDirection.ltr)]),
-              if (rows > 40) Padding(padding: const EdgeInsets.all(8), child: Text(tf('Showing the first 40 rows. Copy gives all {n}.', {'n': '$rows'}), style: const TextStyle(color: Colors.black54))),
+              if (rows > 40) Padding(padding: const EdgeInsets.all(8), child: Text(tf('Showing the first 40 rows. Copy gives all {n}.', {'n': '$rows'}), style: const TextStyle(color: ink2))),
             ]);
           },
         ),
