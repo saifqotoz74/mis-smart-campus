@@ -6,6 +6,9 @@ import '../ui.dart';
 import 'account.dart';
 import 'attendance.dart';
 import 'chat.dart';
+import 'clinic.dart';
+import 'events.dart';
+import 'library.dart';
 import 'fees.dart';
 import 'courses.dart';
 import 'homework.dart';
@@ -48,6 +51,14 @@ class _ShellState extends State<Shell> {
         return FeesScreen(api: widget.api);
       case 'chat':
         return ChatScreen(api: widget.api);
+      case 'library':
+        return LibraryScreen(api: widget.api);
+      case 'mylib':
+        return MyLibraryScreen(api: widget.api);
+      case 'events':
+        return EventsScreen(api: widget.api);
+      case 'clinic':
+        return ClinicScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
