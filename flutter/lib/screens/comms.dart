@@ -121,7 +121,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
           const SizedBox(height: 4),
           TextField(controller: body, maxLines: 6, maxLength: 2000, decoration: InputDecoration(labelText: t('Message'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),
           SwitchListTile(value: emergency, onChanged: (v) => setState(() => emergency = v), title: Text(t('Emergency alert')), contentPadding: EdgeInsets.zero),
-          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : send, child: Text(t('Send')))),
         ]),
       );
