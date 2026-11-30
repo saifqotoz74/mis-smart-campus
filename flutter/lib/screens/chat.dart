@@ -33,7 +33,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final canStart = ['parent', 'teacher'].contains(widget.api.user?['role']);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canStart ? FloatingActionButton.extended(onPressed: start, icon: const Icon(Icons.edit_outlined), label: Text(t('New message'))) : null,
+      floatingActionButton: canStart ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: start, icon: const Icon(Icons.edit_outlined), label: Text(t('New message'))) : null,
       body: Loader<List>(
         reloadKey: version,
         load: () async {
@@ -52,25 +52,42 @@ class _ChatScreenState extends State<ChatScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+              padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 90),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (c, i) {
                 final x = l[i];
                 final n = (unread[x['id']] ?? 0) as num;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    minVerticalPadding: 12,
-                    leading: CircleAvatar(backgroundColor: brand, child: Text('${x['other']}'.isEmpty ? '?' : String.fromCharCode('${x['other']}'.runes.first), style: const TextStyle(color: Colors.white))),
-                    title: Text('${x['other']}', style: TextStyle(fontWeight: n > 0 ? FontWeight.w800 : FontWeight.w600)),
-                    subtitle: Text('${x['student']}${x['last'] != null ? '\n${x['last']}' : ''}', maxLines: 2, overflow: TextOverflow.ellipsis),
-                    isThreeLine: x['last'] != null,
-                    trailing: n > 0 ? Badge(label: Text('$n')) : null,
-                    onTap: () async {
-                      await Navigator.push(c, MaterialPageRoute(builder: (_) => ThreadScreen(api: widget.api, id: x['id'] as int, title: '${x['other']}')));
-                      if (mounted) setState(() => version++);
-                    },
+                final name = '${x['other']}';
+                return Rise(
+                  index: i < 8 ? i : 0,
+                  child: Material(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(rCard),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(rCard),
+                      onTap: () async {
+                        await Navigator.push(c, MaterialPageRoute(builder: (_) => ThreadScreen(api: widget.api, id: x['id'] as int, title: name)));
+                        if (mounted) setState(() => version++);
+                      },
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 72),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: n > 0 ? brand : lineColor, width: n > 0 ? 1.5 : 1)),
+                        child: Row(children: [
+                          CircleAvatar(radius: 22, backgroundColor: brandTint, child: Text(name.isEmpty ? '?' : String.fromCharCode(name.runes.first), style: const TextStyle(color: brandDark, fontWeight: FontWeight.w700))),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(name, style: TextStyle(fontWeight: n > 0 ? FontWeight.w800 : FontWeight.w600, fontSize: 15.5)),
+                              Text('${x['student']}', style: const TextStyle(color: ink2, fontSize: 13)),
+                              if (x['last'] != null) Text('${x['last']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: n > 0 ? ink : ink2, fontSize: 14)),
+                            ]),
+                          ),
+                          if (n > 0) Badge(backgroundColor: brand, label: Text('$n')),
+                        ]),
+                      ),
+                    ),
                   ),
                 );
               },
@@ -94,7 +111,7 @@ class _NewChat extends StatelessWidget {
             final l = ((d['people'] as List?) ?? []).cast<Map>();
             if (l.isEmpty) return EmptyBox(icon: Icons.person_off_outlined, text: t('Nobody to message yet.'));
             return ListView(children: [
-              Padding(padding: const EdgeInsets.all(16), child: Text(t('Who do you want to message?'), style: Theme.of(c).textTheme.titleMedium)),
+              Padding(padding: const EdgeInsets.all(16), child: Text(t('Who do you want to message?'), style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600))),
               for (final p in l)
                 ListTile(
                   leading: const Icon(Icons.person_outline),
@@ -208,7 +225,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(title.isEmpty ? t('Messages') : title)),
         body: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Skeleton()
             : err != null
                 ? ErrorBox(message: niceError(err!), onRetry: () {
                     setState(() {
@@ -223,7 +240,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                           ? EmptyBox(icon: Icons.chat_bubble_outline, text: t('Say hello.'))
                           : ListView.builder(
                               controller: scroll,
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(gutter),
                               itemCount: msgs.length,
                               itemBuilder: (c, i) {
                                 final m = msgs[i];
@@ -234,10 +251,10 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                     constraints: BoxConstraints(maxWidth: MediaQuery.of(c).size.width * 0.78),
                                     margin: const EdgeInsets.symmetric(vertical: 4),
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                    decoration: BoxDecoration(color: mine ? brand : Colors.white, borderRadius: BorderRadius.circular(16), border: mine ? null : Border.all(color: const Color(0xFFE3DFD7))),
+                                    decoration: BoxDecoration(color: mine ? brand : cardColor, borderRadius: BorderRadiusDirectional.only(topStart: const Radius.circular(rButton), topEnd: const Radius.circular(rButton), bottomStart: Radius.circular(mine ? rButton : 4), bottomEnd: Radius.circular(mine ? 4 : rButton)), border: mine ? null : Border.all(color: lineColor)),
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Text('${m['body']}', style: TextStyle(color: mine ? Colors.white : Colors.black87, height: 1.4)),
-                                      if (m['status'] == 'held') Padding(padding: const EdgeInsets.only(top: 4), child: Text(t('Held for a moderator'), style: TextStyle(fontSize: 11, color: mine ? Colors.white70 : warnColor))),
+                                      Text('${m['body']}', style: TextStyle(color: mine ? Colors.white : ink, height: 1.6, fontSize: 15)),
+                                      if (m['status'] == 'held') Padding(padding: const EdgeInsets.only(top: 4), child: Text('⏳ ${t('Held for a moderator')}', style: TextStyle(fontSize: 12, color: mine ? Colors.white70 : warnColor))),
                                     ]),
                                   ),
                                 );
@@ -248,11 +265,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
                       SafeArea(
                         top: false,
                         child: Padding(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.fromLTRB(gutter - 6, 8, gutter - 6, 8),
                           child: Row(children: [
-                            Expanded(child: TextField(controller: box, minLines: 1, maxLines: 4, maxLength: 1000, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null, decoration: InputDecoration(hintText: t('Write a message'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white))),
+                            Expanded(child: TextField(controller: box, minLines: 1, maxLines: 4, maxLength: 1000, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null, decoration: InputDecoration(hintText: t('Write a message'), filled: true, fillColor: cardColor))),
                             const SizedBox(width: 8),
-                            IconButton.filled(onPressed: sending ? null : send, tooltip: t('Send'), icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Icon(Directionality.of(context) == TextDirection.rtl ? Icons.send : Icons.send)),
+                            IconButton.filled(onPressed: sending ? null : send, tooltip: t('Send'), icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Transform.flip(flipX: Directionality.of(context) == TextDirection.rtl, child: const Icon(Icons.send))),
                           ]),
                         ),
                       ),
