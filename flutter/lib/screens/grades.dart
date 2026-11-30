@@ -333,7 +333,7 @@ class _NewAssessmentState extends State<_NewAssessment> {
   Widget build(BuildContext context) => FutureBuilder(
         future: f,
         builder: (c, s) {
-          if (s.connectionState != ConnectionState.done) return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
+          if (s.connectionState != ConnectionState.done) return const SizedBox(height: 200, child: Skeleton());
           if (s.hasError) return SizedBox(height: 220, child: ErrorBox(message: niceError(s.error!)));
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -361,7 +361,7 @@ class _NewAssessmentState extends State<_NewAssessment> {
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
                 label: Text(ymd(on)),
               ),
-              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
               const SizedBox(height: 12),
               FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
             ]),
