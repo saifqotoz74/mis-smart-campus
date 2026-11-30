@@ -46,9 +46,9 @@ class _ProcureScreenState extends State<ProcureScreen> {
       length: showMore ? 3 : 1,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canRequest(role) ? FloatingActionButton.extended(onPressed: newRequest, icon: const Icon(Icons.add), label: Text(t('New request'))) : null,
+        floatingActionButton: canRequest(role) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: newRequest, icon: const Icon(Icons.add), label: Text(t('New request'))) : null,
         body: Column(children: [
-          if (showMore) Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))])),
+          if (showMore) Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))])),
           Expanded(
             child: showMore
                 ? TabBarView(children: [_Requests(api: widget.api, version: version), _Orders(api: widget.api), _Suppliers(api: widget.api)])
@@ -79,12 +79,11 @@ class _RequestsState extends State<_Requests> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
-              Text(tf('Requests above {n} need a second approval from a super admin. Nobody approves their own request.', {'n': '${d['level2_over'] ?? ''}'}), style: const TextStyle(color: Colors.black54, fontSize: 13)),
+              Text(tf('Requests above {n} need a second approval from a super admin. Nobody approves their own request.', {'n': '${d['level2_over'] ?? ''}'}), style: const TextStyle(color: ink2, fontSize: 13)),
               const SizedBox(height: 8),
               if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No requests yet.'))),
               for (final p in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.shopping_cart_outlined), 
                     minVerticalPadding: 12,
                     title: Text('${p['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${p['requester']} · ${money(p['total_cents'] as num?)}'),
@@ -94,7 +93,6 @@ class _RequestsState extends State<_Requests> {
                       if (mounted) setState(() => v++);
                     },
                   ),
-                ),
             ]),
           );
         },
@@ -148,12 +146,12 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('New request'))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
           TextField(controller: title, decoration: deco('Title')),
           const SizedBox(height: 12),
           TextField(controller: what, decoration: deco('What do you need?')),
@@ -267,15 +265,15 @@ class _RequestScreenState extends State<RequestScreen> {
             final o = d['order'] as Map?;
             final adm = canApprove(widget.api.user?['role'] as String?);
             final st = '${p['status']}';
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Row(children: [Expanded(child: Text('${p['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))), Pill(t(st.replaceAll('_', ' ')), color: statusColor(st))]),
+                Row(children: [Expanded(child: Text('${p['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))), Pill(t(st.replaceAll('_', ' ')), color: statusColor(st))]),
                 const SizedBox(height: 4),
-                Text('${p['requester']} · ${money(p['total_cents'] as num?)}', style: const TextStyle(color: Colors.black54)),
+                Text('${p['requester']} · ${money(p['total_cents'] as num?)}', style: const TextStyle(color: ink2)),
                 if ('${p['reason'] ?? ''}'.isNotEmpty) Text('${p['reason']}'),
               ]),
               SectionTitle(t('Items')),
-              for (final l in lines) Card(child: ListTile(title: Text('${l['description']}'), subtitle: Text('${l['qty']} x ${money(l['unit_cost_cents'] as num?)}'), trailing: Text(money(((l['qty'] as num?) ?? 0) * ((l['unit_cost_cents'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w800)))),
+              for (final l in lines) RowCard(leading: const Icon(Icons.shopping_cart_outlined), title: Text('${l['description']}'), subtitle: Text('${l['qty']} x ${money(l['unit_cost_cents'] as num?)}'), trailing: Text(money(((l['qty'] as num?) ?? 0) * ((l['unit_cost_cents'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w800))),
               if (apps.isNotEmpty) SectionTitle(t('Decisions')),
               for (final a in apps) Text('${t('Level')} ${a['level']}: ${t('${a['decision']}')} · ${a['by']}${'${a['note'] ?? ''}'.isEmpty ? '' : ' (${a['note']})'}'),
               if (o != null) ...[SectionTitle(t('Order')), Text('${o['supplier']} · ${t('Expected on')} ${o['expected_on']} · ${t('${o['status']}')}')],
@@ -327,11 +325,10 @@ class _OrdersState extends State<_Orders> {
           if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No orders yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
               for (final o in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.shopping_cart_outlined), 
                     minVerticalPadding: 12,
                     title: Text('${o['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${o['supplier']} · ${money(o['total_cents'] as num?)} · ${t('Expected on')} ${o['expected_on']}'),
@@ -339,7 +336,6 @@ class _OrdersState extends State<_Orders> {
                         ? FilledButton(onPressed: () => receive(o), child: Text(t('Receive')))
                         : Pill(t('${o['status']}'), color: statusColor('${o['status']}')),
                   ),
-                ),
             ]),
           );
         },
@@ -376,17 +372,15 @@ class _SuppliersState extends State<_Suppliers> {
           if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No suppliers yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               for (final s in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.shopping_cart_outlined), 
                     minVerticalPadding: 12,
                     title: Text('${s['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${[s['contact'], s['phone'], s['email']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')}\n${tf('{n} orders', {'n': '${s['orders'] ?? 0}'})}'),
                     isThreeLine: true,
-                    trailing: s['on_time_percent'] == null ? Text(t('No deliveries yet.'), style: const TextStyle(fontSize: 12, color: Colors.black54)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor),
+                    trailing: s['on_time_percent'] == null ? Text(t('No deliveries yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor),
                   ),
-                ),
             ]),
           );
         },
