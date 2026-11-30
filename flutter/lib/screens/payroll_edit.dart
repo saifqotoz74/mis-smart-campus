@@ -67,8 +67,7 @@ class _PayrollTabState extends State<PayrollTab> {
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
                 for (final r in l)
-                  Card(
-                    child: ListTile(
+                  RowCard(
                       minVerticalPadding: 12,
                       title: Text('${r['month']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text('${tf('{n} payslips', {'n': '${r['slips'] ?? 0}'})} · ${t('Net')} ${money(r['total_net_cents'] as num?)}'),
@@ -78,7 +77,6 @@ class _PayrollTabState extends State<PayrollTab> {
                         if (mounted) setState(() => rev++);
                       },
                     ),
-                  ),
               ]),
             );
           },
@@ -119,16 +117,15 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
             final l = ((d['payslips'] as List?) ?? []).cast<Map>();
             final draft = run['status'] == 'draft';
             final total = l.fold<num>(0, (a, p) => a + ((p['net_cents'] as num?) ?? 0));
-            return ListView(padding: const EdgeInsets.all(12), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Row(children: [Expanded(child: Text('${run['month']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))), Pill(t('${run['status']}'), color: draft ? warnColor : okColor)]),
+                Row(children: [Expanded(child: Text('${run['month']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))), Pill(t('${run['status']}'), color: draft ? warnColor : okColor)]),
                 Text('${t('Net')} ${money(total)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 if (admin && draft) Padding(padding: const EdgeInsets.only(top: 8), child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise')))),
               ]),
               const SizedBox(height: 8),
               for (final p in l)
-                Card(
-                  child: ListTile(
+                RowCard(
                     title: Text('${p['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${t('Base')} ${money(p['base_cents'] as num?)} + ${money(p['allowances_cents'] as num?)} - ${money(p['deductions_cents'] as num?)}${((p['unpaid_days'] as num?) ?? 0) > 0 ? ' · ${tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})}' : ''}'),
                     trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -138,9 +135,8 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
                           }
                         : null,
                   ),
-                ),
             ]);
           },
         ),
       );
-                    }
+                  }
