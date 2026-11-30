@@ -12,7 +12,7 @@ class InventoryScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('Stock')), Tab(text: t('Assets'))])),
+          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Stock')), Tab(text: t('Assets'))])),
           Expanded(child: TabBarView(children: [_Stock(api: api), _Assets(api: api)])),
         ]),
       );
@@ -38,7 +38,7 @@ class _StockState extends State<_Stock> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canManageStock(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New item'))) : null,
+        floatingActionButton: canManageStock(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New item'))) : null,
         body: _body(),
       );
 
@@ -46,7 +46,7 @@ class _StockState extends State<_Stock> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: TextField(
-            decoration: InputDecoration(hintText: t('Search name or SKU'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+            decoration: InputDecoration(hintText: t('Search name or SKU'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
         ),
@@ -68,9 +68,7 @@ class _StockState extends State<_Stock> {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (c, i) {
                     final x = l[i];
-                    return Card(
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
+                    return RowCard(leading: const Icon(Icons.inventory_2_outlined), margin: EdgeInsets.zero, 
                         minVerticalPadding: 12,
                         title: Text('${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text('${x['sku']}${'${x['location'] ?? ''}'.isEmpty ? '' : ' · ${x['location']}'}'),
@@ -82,8 +80,7 @@ class _StockState extends State<_Stock> {
                           await Navigator.push(c, MaterialPageRoute(builder: (_) => ItemScreen(api: widget.api, id: x['id'] as int)));
                           if (mounted) setState(() => version++);
                         },
-                      ),
-                    );
+                      );
                   },
                 ),
               );
@@ -162,18 +159,18 @@ class _ItemScreenState extends State<ItemScreen> {
             final i = d['item'] as Map;
             final moves = ((d['moves'] as List?) ?? []).cast<Map>();
             final canWrite = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']);
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Text('${i['name']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                Text('${i['sku']}', style: const TextStyle(color: Colors.black54)),
+                Text('${i['name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
+                Text('${i['sku']}', style: const TextStyle(color: ink2)),
                 const SizedBox(height: 8),
                 Row(children: [Text('${i['qty']} ${i['unit'] ?? ''}', style: Theme.of(c).textTheme.headlineSmall), const Spacer(), Text('${t('Reorder at')} ${i['reorder_level']}')]),
               ]),
               if (canWrite) ...[
                 SectionTitle(t('Change stock')),
-                TextField(controller: delta, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: InputDecoration(labelText: t('Change (use - to take out)'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+                TextField(controller: delta, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: InputDecoration(labelText: t('Change (use - to take out)'), filled: true, fillColor: cardColor)),
                 const SizedBox(height: 8),
-                TextField(controller: reason, decoration: InputDecoration(labelText: t('Reason'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+                TextField(controller: reason, decoration: InputDecoration(labelText: t('Reason'), filled: true, fillColor: cardColor)),
                 if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
                 const SizedBox(height: 12),
                 SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => change(i), child: Text(t('Change stock')))),
@@ -181,14 +178,12 @@ class _ItemScreenState extends State<ItemScreen> {
               SectionTitle(t('History')),
               if (moves.isEmpty) Text(t('No changes yet.')),
               for (final m in moves)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.inventory_2_outlined), 
                     dense: true,
                     title: Text('${m['reason']}'),
                     subtitle: Text('${'${m['ts']}'.split('T').first} · ${m['by'] ?? ''}'),
                     trailing: Text('${((m['delta'] as num?) ?? 0) > 0 ? '+' : ''}${m['delta']}', style: TextStyle(fontWeight: FontWeight.w800, color: ((m['delta'] as num?) ?? 0) < 0 ? badColor : okColor)),
                   ),
-                ),
             ]);
           },
         ),
@@ -212,18 +207,15 @@ class _Assets extends StatelessWidget {
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (c, i) {
                 final a = l[i];
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
+                return RowCard(leading: const Icon(Icons.inventory_2_outlined), margin: EdgeInsets.zero, 
                     title: Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${a['tag']}${'${a['location'] ?? ''}'.isEmpty ? '' : ' · ${a['location']}'}\n${t('Bought')} ${a['purchased_on']} · ${money(a['cost_cents'] as num?)}'),
                     isThreeLine: true,
                     trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text(money(a['book_value_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      Text(t('Book value'), style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                      Text(t('Book value'), style: const TextStyle(fontSize: 11, color: ink2)),
                     ]),
-                  ),
-                );
+                  );
               },
             ),
           );
