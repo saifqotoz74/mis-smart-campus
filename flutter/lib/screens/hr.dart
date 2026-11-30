@@ -3,9 +3,10 @@ import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
 import 'new_leave.dart';
+import 'hr_plus.dart';
 
 /// Staff and pay. Staff list, leave (approve or reject, which asks first) and payroll runs to read.
-/// Admins can add a leave request. Hiring, reviews, training and payroll edits are not in the app yet.
+/// Admins can add a leave request. Hiring, reviews and training are in hr_plus.dart. Payroll edits are not in the app yet.
 bool canDecideLeave(String? role) => role == 'super_admin' || role == 'branch_admin';
 
 class HrScreen extends StatelessWidget {
@@ -13,10 +14,10 @@ class HrScreen extends StatelessWidget {
   final Api api;
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 3,
+        length: 5,
         child: Column(children: [
-          Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll'))])),
-          Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), _Payroll(api: api)])),
+          Material(color: Colors.white, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
+          Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), _Payroll(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );
 }
@@ -41,6 +42,7 @@ class _Staff extends StatelessWidget {
                     title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${x['job_title']}${'${x['department'] ?? ''}'.isEmpty ? '' : ' · ${x['department']}'}'),
                     trailing: Text(money(x['base_salary_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EmployeeScreen(api: api, employee: x))),
                   ),
                 ),
             ]),
