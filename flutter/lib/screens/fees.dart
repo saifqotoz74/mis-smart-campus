@@ -237,7 +237,7 @@ class _PaySheetState extends State<_PaySheet> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(t('Record a payment'), style: Theme.of(context).textTheme.titleLarge),
+          Text(t('Record a payment'), style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance')}: ${money(widget.inv['balance_cents'] as num?)}')),
           const SizedBox(height: 12),
