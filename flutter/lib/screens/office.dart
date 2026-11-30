@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'forms.dart';
 
 /// Office: approvals (a second person must approve a score change or refund), visitors, alumni.
 /// Importing students from a CSV is not in the app yet.
@@ -286,6 +287,13 @@ class _Alumni extends StatefulWidget {
 
 class _AlumniState extends State<_Alumni> {
   String q = '';
+  int rev = 0;
+
+  Future<void> edit(Map a) async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => alumniForm(widget.api, a)));
+    if (ok == true && mounted) setState(() => rev++);
+  }
+
   @override
   Widget build(BuildContext context) => Column(children: [
         Padding(
@@ -294,7 +302,7 @@ class _AlumniState extends State<_Alumni> {
         ),
         Expanded(
           child: Loader<Map>(
-            reloadKey: q,
+            reloadKey: '$q-$rev',
             load: () async => (await widget.api.call('GET', '/alumni?q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['alumni'] as List?) ?? []).cast<Map>();
@@ -307,6 +315,8 @@ class _AlumniState extends State<_Alumni> {
                       child: ListTile(
                         title: Text('${a['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text([if (a['left_year'] != null) '${t('Left')} ${a['left_year']}', a['study'], a['employer'], a['email'], a['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')),
+                        trailing: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? const Icon(Icons.edit_outlined) : null,
+                        onTap: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? () => edit(a) : null,
                       ),
                     ),
                 ]),
