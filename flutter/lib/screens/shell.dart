@@ -7,7 +7,10 @@ import 'account.dart';
 import 'attendance.dart';
 import 'admissions.dart';
 import 'cafeteria.dart';
+import 'bi.dart';
 import 'chat.dart';
+import 'inventory.dart';
+import 'smartid.dart';
 import 'portal.dart';
 import 'comms.dart';
 import 'exams.dart';
@@ -80,6 +83,12 @@ class _ShellState extends State<Shell> {
         return CommsScreen(api: widget.api);
       case 'portal':
         return PortalScreen(api: widget.api);
+      case 'bi':
+        return BiScreen(api: widget.api);
+      case 'inventory':
+        return InventoryScreen(api: widget.api);
+      case 'smartid':
+        return SmartIdScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
