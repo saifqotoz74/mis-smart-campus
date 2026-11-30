@@ -26,6 +26,7 @@ import 'package:mis_campus/screens/students.dart';
 import 'package:mis_campus/screens/hr.dart';
 import 'package:mis_campus/screens/form_screen.dart';
 import 'package:mis_campus/screens/forms.dart';
+import 'package:mis_campus/screens/hr_plus.dart';
 import 'package:mis_campus/screens/academics.dart';
 import 'package:mis_campus/screens/admin.dart';
 import 'package:mis_campus/screens/office.dart';
@@ -104,6 +105,7 @@ void main() {
   batch14();
   batch15();
   batch16();
+  batch17();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -1762,5 +1764,164 @@ void batch16() {
     await t.pumpAndSettle();
     expect(find.text('New branch'), findsNothing);
     expect(find.text('New user'), findsOneWidget);
+  });
+}
+
+Api fake17(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (r.method != 'GET') return j({'ok': true});
+    if (p == '/openings') return j({'openings': [{'id': 4, 'title': 'Math teacher', 'department': 'Math', 'status': 'open', 'positions': 2, 'candidates': 2, 'hired': 0}]});
+    if (p == '/openings/4/candidates') return j({'opening': {'id': 4, 'title': 'Math teacher', 'status': 'open', 'description': ''}, 'candidates': [
+      {'id': 11, 'full_name': 'Omar', 'phone': '0100', 'email': '', 'note': '', 'stage': 'applied'},
+      {'id': 12, 'full_name': 'Laila', 'phone': '', 'email': 'l@x.co', 'note': '', 'stage': 'offer'}]});
+    if (p == '/trainings') return j({'trainings': [{'id': 6, 'title': 'First aid', 'held_on': '2026-10-01', 'hours': 8, 'attendees': 2, 'completed': 1}]});
+    if (p == '/trainings/6') return j({'training': {'id': 6, 'title': 'First aid', 'provider': 'Red Crescent', 'held_on': '2026-10-01', 'hours': 8}, 'attendees': [{'employee_id': 1, 'full_name': 'Hana', 'status': 'enrolled'}]});
+    if (p == '/employees') return j({'employees': [{'id': 1, 'full_name': 'Hana', 'job_title': 'Teacher', 'department': 'Math', 'base_salary_cents': 900000}]});
+    if (p == '/employees/1/reviews') return j({'reviews': [{'id': 1, 'period': '2026-Q1', 'quality': 5, 'teamwork': 4, 'punctuality': 4, 'initiative': 3, 'comments': 'Good', 'average': 4}]});
+    if (p == '/employees/1/trainings') return j({'trainings': [{'id': 6, 'title': 'First aid', 'held_on': '2026-10-01', 'status': 'completed', 'expires_on': '2025-01-01', 'expired': true}], 'total_hours': 8});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+void batch17() {
+  test('candidate stages follow the server rules', () {
+    expect(candidateNext['applied'], ['screening', 'rejected']);
+    expect(candidateNext['offer'], ['rejected']);
+    expect(candidateNext['hired'], isEmpty);
+  });
+
+  testWidgets('hiring: opening list, candidate move asks first', (t) async {
+    final log = <String>[];
+    await boot(t, HiringTab(api: fake17('branch_admin', log)), ar: false);
+    expect(find.text('Math teacher'), findsOneWidget);
+    await t.tap(find.text('Math teacher'));
+    await t.pumpAndSettle();
+    expect(find.text('Omar'), findsOneWidget);
+    await t.tap(find.widgetWithText(OutlinedButton, 'Screening'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST /candidates')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Move').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /candidates/11/stage')), contains('"stage":"screening"'));
+  });
+
+  testWidgets('hiring: reject asks first, cancel sends nothing', (t) async {
+    final log = <String>[];
+    await boot(t, OpeningScreen(api: fake17('branch_admin', log), id: 4), ar: false);
+    await t.tap(find.widgetWithText(OutlinedButton, 'Rejected').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST')), false);
+  });
+
+  testWidgets('hiring: hire needs a salary and confirmation, sends pounds', (t) async {
+    final log = <String>[];
+    await boot(t, OpeningScreen(api: fake17('branch_admin', log), id: 4), ar: false);
+    await t.tap(find.widgetWithText(FilledButton, 'Hire'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Continue').last);
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.widgetWithText(TextField, 'Monthly salary'), '8500.5');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /candidates/12/hire'));
+    expect(post, contains('"base_salary":8500.5'));
+  });
+
+  testWidgets('hiring: new candidate needs a phone or an email', (t) async {
+    final log = <String>[];
+    await boot(t, candidateForm(fake17('branch_admin', log), 4), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Full name'), 'Sara');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Give a phone number or an email.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Email'), 's@x.co');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /openings/4/candidates')), contains('"email":"s@x.co"'));
+  });
+
+  testWidgets('hiring: other roles see no write buttons', (t) async {
+    await boot(t, HiringTab(api: fake17('principal', [])), ar: false);
+    expect(find.text('New opening'), findsNothing);
+    await t.tap(find.text('Math teacher'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(OutlinedButton, 'Screening'), findsNothing);
+    expect(find.text('New candidate'), findsNothing);
+  });
+
+  testWidgets('reviews: period and scores are checked, then sent', (t) async {
+    final log = <String>[];
+    await boot(t, reviewForm(fake17('branch_admin', log), 1), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Period (2026, 2026-Q1 or 2026-H2)'), 'spring');
+    for (final k in ['Quality', 'Teamwork', 'Punctuality', 'Initiative']) {
+      await t.enterText(find.widgetWithText(TextField, '$k (1 to 5)'), '4');
+    }
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Period looks like 2026, 2026-Q1 or 2026-H2.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Quality (1 to 5)'), '9');
+    await t.enterText(find.widgetWithText(TextField, 'Period (2026, 2026-Q1 or 2026-H2)'), '2026-Q2');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.widgetWithText(TextField, 'Quality (1 to 5)'), '5');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /employees/1/reviews'));
+    expect(post, contains('"period":"2026-Q2"'));
+    expect(post, contains('"quality":5'));
+  });
+
+  testWidgets('staff: tap opens reviews and training with expiry', (t) async {
+    await boot(t, HrScreen(api: fake17('branch_admin', [])), ar: false);
+    await t.tap(find.text('Hana'));
+    await t.pumpAndSettle();
+    expect(find.text('2026-Q1'), findsOneWidget);
+    expect(find.text('First aid'), findsOneWidget);
+    expect(find.text('Expired'), findsOneWidget);
+    expect(find.text('New review'), findsOneWidget);
+  });
+
+  testWidgets('training: list, add attendee, mark completed asks first', (t) async {
+    final log = <String>[];
+    await boot(t, TrainingTab(api: fake17('branch_admin', log)), ar: false);
+    await t.tap(find.text('First aid'));
+    await t.pumpAndSettle();
+    expect(find.text('Hana'), findsOneWidget);
+    await t.tap(find.widgetWithText(OutlinedButton, 'Completed'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Save').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /trainings/6/attendees/1')), contains('"status":"completed"'));
+  });
+
+  testWidgets('training: new training sends hours and expiry', (t) async {
+    final log = <String>[];
+    await boot(t, trainingForm(fake17('branch_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Title'), 'CPR');
+    await t.tap(find.text('Held on'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Hours (1 to 200)'), '4');
+    await t.enterText(find.widgetWithText(TextField, 'Valid for months (0 for no expiry)'), '24');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /trainings'));
+    expect(post, contains('"hours":4'));
+    expect(post, contains('"valid_months":24'));
   });
 }
