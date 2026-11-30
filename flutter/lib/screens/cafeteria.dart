@@ -119,22 +119,28 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(gutter),
                       itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (c, i) {
                         final x = l[i];
                         final on = x['active'] == 1 || x['active'] == true;
                         final al = '${x['allergens'] ?? ''}';
-                        return RowCard(leading: const Icon(Icons.restaurant_outlined), margin: EdgeInsets.zero, 
-                            title: Text('${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text('${x['category'] ?? ''}${al.isEmpty ? '' : '\n${t('Allergens')}: $al'}'),
-                            isThreeLine: al.isNotEmpty,
-                            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              Text(money(x['price_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
-                              if (!on) Pill(t('Hidden'), color: warnColor),
+                        return Rise(index: i < 6 ? i : 0, child: Panel(children: [
+                          Row(children: [
+                            Container(width: 44, height: 44, decoration: BoxDecoration(color: on ? saffronTint : paper, borderRadius: BorderRadius.circular(12)), child: Icon(Icons.restaurant_outlined, color: on ? warnColor : ink3)),
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('${x['name']}', style: Theme.of(c).textTheme.titleMedium),
+                              if ('${x['category'] ?? ''}'.isNotEmpty) Text('${x['category']}', style: const TextStyle(color: ink2)),
+                            ])),
+                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                              Text(money(x['price_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
+                              if (!on) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Hidden'), icon: Icons.visibility_off_outlined, color: warnColor)),
                             ]),
-                          );
+                          ]),
+                          if (al.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [const Icon(Icons.warning_amber_rounded, size: 16, color: warnColor), const SizedBox(width: 6), Expanded(child: Text('${t('Allergens')}: $al', style: const TextStyle(color: ink2)))])),
+                        ]));
                       },
                     ),
                   );
