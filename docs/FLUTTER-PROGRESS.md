@@ -120,3 +120,10 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Reviews: tap a staff member to see reviews and trainings (with expiry); admins add a review (period, four scores 1 to 5, goals, comments).
 - Training: sessions list, new session, attendees, mark completed or absent (asks first).
 - 114 tests pass. Not run on a phone or in an Android build.
+
+## Batch 18 (v2.18.0+20)
+- Payroll: new draft run (month, branch for super admin), edit a payslip on a draft (allowances and deductions, sent in pounds), finalise (asks first, cannot be undone). Final runs are read only.
+- CSV export: Admin tab has Export CSV listing the 13 server exports plus course progress. The file is shown (first 40 rows) and copied to the clipboard. Saving a file is not done because it needs a plugin that is not in the app. The server checks the role and shows its refusal.
+- Written quiz grading: staff open a quiz in a course to see written answers (to mark first), the model answer, and give a score within the points plus feedback.
+- 124 tests pass. Not run on a phone or in an Android build.
+- The planned list is now finished.
