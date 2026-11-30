@@ -17,6 +17,7 @@ import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/bi.dart';
 import 'package:mis_campus/screens/quiz.dart';
 import 'package:mis_campus/files.dart';
+import 'package:mis_campus/screens/student_find.dart';
 import 'package:mis_campus/screens/teaching.dart';
 import 'package:mis_campus/screens/office.dart';
 import 'package:mis_campus/screens/academics.dart';
@@ -83,6 +84,7 @@ void main() {
   batch10();
   batch11();
   batch12();
+  batch13();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -1032,5 +1034,176 @@ void batch12() {
     final post = log.firstWhere((l) => l.startsWith('POST /clinic/visits'));
     expect(post, contains('"student_id":7'));
     expect(post, contains('"outcome":"sent_home"'));
+  });
+}
+
+Api fake13(String role, List<String> log, {bool allergy = false}) {
+  var overridden = false;
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/students') return j({'students': [{'id': 7, 'full_name': 'Omar', 'student_no': 'S9'}]});
+    if (p == '/cafeteria/students/7') return j({'student': {'id': 7}, 'wallet': {'balance_cents': 10000, 'daily_limit_cents': 0, 'spent_today_cents': 0}, 'transactions': []});
+    if (p == '/cafeteria/menu') return j({'items': [{'id': 1, 'name': 'Juice', 'category': 'Drink', 'price_cents': 500, 'allergens': '', 'active': 1}, {'id': 2, 'name': 'Old', 'price_cents': 100, 'active': 0}]});
+    if (p == '/cafeteria/analytics') return j({'daily': [], 'top_items': [], 'wallet_liability_cents': 0});
+    if (p == '/cafeteria/students/7/limit') return j({'ok': true});
+    if (p == '/cafeteria/sale') {
+      final b = jsonDecode(r.body) as Map;
+      if (allergy && b['override_allergy'] != true) return j({'error': 'Allergy warning: wheat. Confirm to continue'}, 409);
+      overridden = b['override_allergy'] == true;
+      return j({'tx_id': 1, 'total_cents': 1000, 'balance_cents': 9000});
+    }
+    if (p == '/smartid') return j({'cards': [{'id': 4, 'code': 'C4', 'status': 'active', 'holder': 'Sara', 'kind': 'student'}, {'id': 5, 'code': 'C5', 'status': 'deactivated', 'holder': 'Old', 'kind': 'student'}]});
+    if (p == '/smartid/4/deactivate') return j({'ok': true});
+    if (p == '/smartid/issue') return j({'id': 9, 'code': 'NEW123'});
+    if (p == '/users') return j({'users': [{'id': 3, 'name': 'Mona Teacher', 'username': 'mona', 'role': 'teacher', 'active': 1}, {'id': 4, 'name': 'Pat Parent', 'username': 'pat', 'role': 'parent', 'active': 1}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1};
+  return api;
+}
+
+void batch13() {
+  test('sale and limit helpers', () {
+    final menu = [{'id': 1, 'price_cents': 500}, {'id': 2, 'price_cents': 250}];
+    expect(saleTotal(menu, {1: 2, 2: 1}), 1250);
+    expect(saleTotal(menu, {}), 0);
+    expect(limitProblem(''), null);
+    expect(limitProblem('50.5'), null);
+    expect(limitProblem('abc'), isNotNull);
+    expect(limitProblem('-3'), isNotNull);
+    expect(canSell('branch_admin'), true);
+    expect(canSell('finance'), false);
+    expect(canIssueCard('branch_admin'), true);
+    expect(canIssueCard('teacher'), false);
+    final users = [{'name': 'Mona', 'username': 'm', 'role': 'teacher'}, {'name': 'Pat', 'username': 'p', 'role': 'parent'}, {'name': 'Off', 'username': 'o', 'role': 'teacher', 'active': 0}];
+    expect(staffMatches(users, '').length, 1);
+    expect(staffMatches(users, 'zzz'), isEmpty);
+  });
+
+  testWidgets('cafeteria: the New sale button is only for admins', (t) async {
+    await boot(t, CafeteriaScreen(api: fake13('finance', [])), ar: false);
+    expect(find.text('New sale'), findsNothing);
+    await boot(t, CafeteriaScreen(api: fake13('branch_admin', [])), ar: false);
+    expect(find.text('New sale'), findsOneWidget);
+  });
+
+  testWidgets('sale: nothing is charged until confirmed, then the items are sent', (t) async {
+    final log = <String>[];
+    await boot(t, CafeteriaScreen(api: fake13('branch_admin', log)), ar: false);
+    await t.tap(find.text('New sale'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Omar');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Omar').last);
+    await t.pumpAndSettle();
+    expect(find.text('Juice'), findsOneWidget);
+    expect(find.text('Old'), findsNothing);
+    await t.tap(find.byIcon(Icons.add_circle_outline));
+    await t.tap(find.byIcon(Icons.add_circle_outline));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Charge 10.00'));
+    await t.pumpAndSettle();
+    expect(find.text('Charge the wallet?'), findsOneWidget);
+    expect(log.any((l) => l.contains('/cafeteria/sale')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Charge').last);
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.contains('/cafeteria/sale'));
+    expect(post, contains('"student_id":7'));
+    expect(post, contains('"menu_id":1'));
+    expect(post, contains('"qty":2'));
+    expect(find.text('New sale'), findsOneWidget);
+  });
+
+  testWidgets('sale: an allergy warning asks again and only then overrides', (t) async {
+    final log = <String>[];
+    await boot(t, NewSaleScreen(api: fake13('branch_admin', log, allergy: true)), ar: false);
+    await t.enterText(find.byType(TextField), 'Omar');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Omar').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.add_circle_outline));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Charge 5.00'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Charge').last);
+    await t.pumpAndSettle();
+    expect(find.text('Allergy warning'), findsOneWidget);
+    expect(log.where((l) => l.contains('/cafeteria/sale')).length, 1);
+    await t.tap(find.widgetWithText(FilledButton, 'Charge anyway'));
+    await t.pumpAndSettle();
+    final sales = log.where((l) => l.contains('/cafeteria/sale')).toList();
+    expect(sales.length, 2);
+    expect(sales.last, contains('"override_allergy":true'));
+  });
+
+  testWidgets('sale: set the daily limit in pounds', (t) async {
+    final log = <String>[];
+    await boot(t, NewSaleScreen(api: fake13('branch_admin', log)), ar: false);
+    await t.enterText(find.byType(TextField), 'Omar');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Omar').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Set daily limit'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'abc');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Enter an amount'), findsOneWidget);
+    expect(log.any((l) => l.contains('/limit')), false);
+    await t.enterText(find.byType(TextField).last, '40');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.contains('/limit')), contains('"daily_limit":40'));
+  });
+
+  testWidgets('smart id: deactivate asks first, then sends the reason', (t) async {
+    final log = <String>[];
+    await boot(t, SmartIdScreen(api: fake13('branch_admin', log)), ar: false);
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    expect(find.text('Deactivate this card?'), findsOneWidget);
+    expect(log.any((l) => l.contains('deactivate')), false);
+    await t.enterText(find.byType(TextField).last, 'lost');
+    await t.tap(find.widgetWithText(FilledButton, 'Deactivate'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.contains('deactivate')), contains('"reason":"lost"'));
+  });
+
+  testWidgets('smart id: issue a card to a student after confirming, and staff list hides parents', (t) async {
+    final log = <String>[];
+    await boot(t, IssueCardScreen(api: fake13('branch_admin', log)), ar: false);
+    await t.enterText(find.byType(TextField), 'Omar');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Omar').last);
+    await t.pumpAndSettle();
+    expect(find.text('Issue a new card?'), findsOneWidget);
+    expect(log.any((l) => l.contains('/smartid/issue')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Issue card'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.contains('/smartid/issue')), contains('"student_id":7'));
+    expect(find.textContaining('NEW123'), findsOneWidget);
+  });
+
+  testWidgets('smart id: staff tab lists staff only', (t) async {
+    await boot(t, IssueCardScreen(api: fake13('branch_admin', [])), ar: false);
+    await t.tap(find.text('Staff'));
+    await t.pumpAndSettle();
+    expect(find.text('Mona Teacher'), findsOneWidget);
+    expect(find.text('Pat Parent'), findsNothing);
+  });
+
+  testWidgets('family: a parent sees the limit button, a student does not', (t) async {
+    await boot(t, PortalScreen(api: fake7('parent')), ar: false);
+    await t.pumpAndSettle();
+    expect(find.text('Set daily limit', skipOffstage: false), findsOneWidget);
+    await boot(t, PortalScreen(api: fake7('student')), ar: false);
+    await t.pumpAndSettle();
+    expect(find.text('Set daily limit', skipOffstage: false), findsNothing);
   });
 }
