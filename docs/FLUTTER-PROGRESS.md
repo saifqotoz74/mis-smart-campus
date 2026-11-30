@@ -113,3 +113,10 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Alumni: admins tap a row to edit the profile (PUT /alumni/:id).
 - New generic FormScreen (lib/screens/form_screen.dart) with field specs and checks; builders in lib/screens/forms.dart.
 - 104 tests pass. Not run on a phone or in an Android build.
+
+## Batch 17 (v2.17.0+19)
+- HR gets two new tabs: Hiring and Training.
+- Hiring: job openings (admins add, close, reopen), candidates per opening, stage moves that follow the server rules (reject and move ask first), and hire (asks first, then salary and start date; salary is sent in pounds as the web does).
+- Reviews: tap a staff member to see reviews and trainings (with expiry); admins add a review (period, four scores 1 to 5, goals, comments).
+- Training: sessions list, new session, attendees, mark completed or absent (asks first).
+- 114 tests pass. Not run on a phone or in an Android build.
