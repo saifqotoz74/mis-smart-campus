@@ -5,7 +5,10 @@ import '../nav.dart';
 import '../ui.dart';
 import 'account.dart';
 import 'attendance.dart';
+import 'admissions.dart';
+import 'cafeteria.dart';
 import 'chat.dart';
+import 'transport.dart';
 import 'clinic.dart';
 import 'events.dart';
 import 'library.dart';
@@ -59,6 +62,12 @@ class _ShellState extends State<Shell> {
         return EventsScreen(api: widget.api);
       case 'clinic':
         return ClinicScreen(api: widget.api);
+      case 'admissions':
+        return AdmissionsScreen(api: widget.api);
+      case 'cafeteria':
+        return CafeteriaScreen(api: widget.api);
+      case 'transport':
+        return TransportScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
