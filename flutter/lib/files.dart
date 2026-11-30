@@ -29,3 +29,20 @@ Future<Map<String, String>?> _pick() async {
   if (p != null) throw p;
   return {'file_data': base64Encode(bytes), 'file_mime': mimeOf(f.name)!, 'file_name': f.name};
 }
+
+/// Picks one CSV file and returns its text. Returns null when the user cancels.
+/// Throws a plain message when the file is too large. Tests replace [csvPicker].
+const maxCsvBytes = 400000;
+
+String? csvFileProblem(int bytes) => bytes > maxCsvBytes ? 'This file is too large. Import up to 1000 rows at a time.' : null;
+
+Future<String?> Function() csvPicker = _pickCsv;
+
+Future<String?> _pickCsv() async {
+  final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+  if (f == null) return null;
+  final bytes = await f.readAsBytes();
+  final p = csvFileProblem(bytes.length);
+  if (p != null) throw p;
+  return utf8.decode(bytes, allowMalformed: true);
+}
