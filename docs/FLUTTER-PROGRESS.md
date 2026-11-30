@@ -21,5 +21,12 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Account: profile, language, change password, signed-in devices, sign out other devices, sign out.
 - Tests: 21 pass. Not run on a real phone, no pixel check.
 
+## Batch 4 (v2.4.0+6): library, events, clinic
+- Library (staff): books with search and copies, loans filtered (on loan, overdue, unpaid fines), mark a fine paid (asks first), desk to check out and return by barcode.
+- Library (student): my loans, reservations, catalogue with reserve.
+- Events: parents and students see events per child, register and cancel (cancel asks first); staff see events with registered and checked-in counts, check a student in, open or close registration, cancel an event.
+- Clinic (admin): visits list and vaccines due. Recording a new visit is not in the app yet.
+- Tests: 27 pass. Not run on a real phone, no pixel check.
+
 ## Next
  the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
