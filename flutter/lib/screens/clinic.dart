@@ -184,7 +184,7 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
           Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
           const SizedBox(height: 12),
           Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
-          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
         ]),
