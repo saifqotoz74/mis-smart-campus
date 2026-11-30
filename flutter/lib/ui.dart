@@ -397,3 +397,37 @@ class RowCard extends StatelessWidget {
     );
   }
 }
+
+/// A form or action error: an icon and the words on a soft red ground, never colour alone.
+class InlineError extends StatelessWidget {
+  const InlineError(this.message, {super.key});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(color: badTint, borderRadius: BorderRadius.circular(rChip + 2)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.error_outline, size: 18, color: badColor),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: const TextStyle(color: badColor, fontSize: 13.5, height: 1.45, fontWeight: FontWeight.w500))),
+        ]),
+      );
+}
+
+/// A found or saved result: an icon and the words on a soft green ground.
+class InlineOk extends StatelessWidget {
+  const InlineOk(this.message, {super.key});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(color: okTint, borderRadius: BorderRadius.circular(rChip + 2)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.check_circle_outline, size: 18, color: okColor),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: const TextStyle(color: okColor, fontSize: 14, height: 1.45, fontWeight: FontWeight.w600))),
+        ]),
+      );
+}
