@@ -101,7 +101,7 @@ class _ExamScreenState extends State<ExamScreen> {
           body: FutureBuilder<Map>(
             future: paper,
             builder: (c, s) {
-              if (s.connectionState != ConnectionState.done) return Center(child: Semantics(label: t('Loading…'), child: const CircularProgressIndicator()));
+              if (s.connectionState != ConnectionState.done) return const Skeleton();
               if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => Navigator.pop(context));
               final d = s.data!;
               if (result != null) {
