@@ -18,7 +18,7 @@ class HrScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 5,
         child: Column(children: [
-          Material(color: Colors.white, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
+          Material(color: cardColor, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
           Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), PayrollTab(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );
@@ -35,18 +35,16 @@ class _Staff extends StatelessWidget {
           if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No staff yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
-              Text(tf('{n} staff', {'n': '${l.length}'}), style: const TextStyle(color: Colors.black54)),
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+              Text(tf('{n} staff', {'n': '${l.length}'}), style: const TextStyle(color: ink2)),
               for (final x in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.badge_outlined), 
                     minVerticalPadding: 12,
                     title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${x['job_title']}${'${x['department'] ?? ''}'.isEmpty ? '' : ' · ${x['department']}'}'),
                     trailing: Text(money(x['base_salary_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EmployeeScreen(api: api, employee: x))),
                   ),
-                ),
             ]),
           );
         },
@@ -89,7 +87,7 @@ class _LeaveState extends State<_Leave> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New leave request'))) : null,
+        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New leave request'))) : null,
         body: _list(),
       );
 
@@ -102,7 +100,7 @@ class _LeaveState extends State<_Leave> {
           if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave requests.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
               for (final x in l)
                 Card(
@@ -113,7 +111,7 @@ class _LeaveState extends State<_Leave> {
                         Expanded(child: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${x['status']}'), color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
-                      Text('${t('${x['kind']}')} · ${x['from_on']} - ${x['to_on']}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: Colors.black54)),
+                      Text('${t('${x['kind']}')} · ${x['from_on']} - ${x['to_on']}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
                       if (can && x['status'] == 'pending')
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
