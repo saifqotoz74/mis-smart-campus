@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../i18n.dart';
+import '../ui.dart';
+import 'form_screen.dart';
+import 'hr.dart' show canDecideLeave;
+
+/// Payroll: runs, a new draft run, payslip edits on a draft, and finalising (which asks first and cannot be undone).
+bool _amount(String s) {
+  final n = double.tryParse(s.trim());
+  return n != null && n >= 0;
+}
+
+String _pounds(num? cents) => cents == null ? '0' : (cents / 100).toStringAsFixed(2);
+
+Widget payrollRunForm(Api api) {
+  final b = branchSpec(api);
+  final now = DateTime.now();
+  return FormScreen(
+    title: 'New payroll run',
+    saved: 'Payroll draft created.',
+    fields: [if (b != null) b, FieldSpec('month', 'Month (YYYY-MM)', Kind.text, required: true, max: 7, initial: '${now.year}-${now.month.toString().padLeft(2, '0')}')],
+    problem: (v) => RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch('${v['month']}') ? null : t('Month must look like 2026-09.'),
+    submit: (v) => api.call('POST', '/payroll', body: {'month': v['month'], if (v['branch_id'] != null) 'branch_id': v['branch_id']}),
+  );
+}
+
+Widget payslipForm(Api api, int runId, Map slip) => FormScreen(
+      title: 'Edit payslip',
+      saved: 'Payslip saved.',
+      fields: [FieldSpec('allowances', 'Allowances', Kind.text, required: true, max: 12, initial: _pounds(slip['allowances_cents'] as num?)), FieldSpec('deductions', 'Deductions', Kind.text, required: true, max: 12, initial: _pounds(slip['deductions_cents'] as num?))],
+      problem: (v) {
+        if (!_amount('${v['allowances']}') || !_amount('${v['deductions']}')) return t('Amounts must be numbers, zero or more.');
+        final net = ((slip['base_cents'] as num?) ?? 0) / 100 + double.parse('${v['allowances']}') - double.parse('${v['deductions']}');
+        return net < 0 ? t('Deductions are more than pay.') : null;
+      },
+      submit: (v) => api.call('PUT', '/payroll/$runId/payslips/${slip['id']}', body: {'allowances': double.parse('${v['allowances']}'.trim()), 'deductions': double.parse('${v['deductions']}'.trim())}),
+    );
+
+class PayrollTab extends StatefulWidget {
+  const PayrollTab({super.key, required this.api});
+  final Api api;
+  @override
+  State<PayrollTab> createState() => _PayrollTabState();
+}
+
+class _PayrollTabState extends State<PayrollTab> {
+  int rev = 0;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?)
+            ? FloatingActionButton.extended(
+                onPressed: () async {
+                  if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payrollRunForm(widget.api)))) == true && mounted) setState(() => rev++);
+                },
+                icon: const Icon(Icons.add),
+                label: Text(t('New run')))
+            : null,
+        body: Loader<Map>(
+          reloadKey: rev,
+          load: () async => (await widget.api.call('GET', '/payroll')) as Map,
+          builder: (c, d, reload) {
+            final l = ((d['runs'] as List?) ?? []).cast<Map>();
+            if (l.isEmpty) return EmptyBox(icon: Icons.payments_outlined, text: t('No payroll runs yet.'));
+            return RefreshIndicator(
+              onRefresh: reload,
+              child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
+                for (final r in l)
+                  Card(
+                    child: ListTile(
+                      minVerticalPadding: 12,
+                      title: Text('${r['month']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${tf('{n} payslips', {'n': '${r['slips'] ?? 0}'})} · ${t('Net')} ${money(r['total_net_cents'] as num?)}'),
+                      trailing: Pill(t('${r['status']}'), color: r['status'] == 'final' ? okColor : warnColor),
+                      onTap: () async {
+                        await Navigator.push(c, MaterialPageRoute(builder: (_) => PayrollRunScreen(api: widget.api, id: r['id'] as int)));
+                        if (mounted) setState(() => rev++);
+                      },
+                    ),
+                  ),
+              ]),
+            );
+          },
+        ),
+      );
+}
+
+class PayrollRunScreen extends StatefulWidget {
+  const PayrollRunScreen({super.key, required this.api, required this.id});
+  final Api api;
+  final int id;
+  @override
+  State<PayrollRunScreen> createState() => _PayrollRunScreenState();
+}
+
+class _PayrollRunScreenState extends State<PayrollRunScreen> {
+  int rev = 0;
+  bool get admin => canDecideLeave(widget.api.user?['role'] as String?);
+
+  Future<void> finalize(Map run, num total) async {
+    if (!await confirm(context, 'Finalise this payroll?', tf('{m}: net total {n}. It cannot be changed afterwards.', {'m': '${run['month']}', 'n': money(total)}), ok: 'Finalise')) return;
+    try {
+      await widget.api.call('POST', '/payroll/${widget.id}/finalize', body: {});
+      if (mounted) setState(() => rev++);
+    } catch (e) {
+      if (mounted) showMsg(context, niceError(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('Payroll'))),
+        body: Loader<Map>(
+          reloadKey: rev,
+          load: () async => (await widget.api.call('GET', '/payroll/${widget.id}')) as Map,
+          builder: (c, d, reload) {
+            final run = d['run'] as Map;
+            final l = ((d['payslips'] as List?) ?? []).cast<Map>();
+            final draft = run['status'] == 'draft';
+            final total = l.fold<num>(0, (a, p) => a + ((p['net_cents'] as num?) ?? 0));
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              Panel(children: [
+                Row(children: [Expanded(child: Text('${run['month']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))), Pill(t('${run['status']}'), color: draft ? warnColor : okColor)]),
+                Text('${t('Net')} ${money(total)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (admin && draft) Padding(padding: const EdgeInsets.only(top: 8), child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise')))),
+              ]),
+              const SizedBox(height: 8),
+              for (final p in l)
+                Card(
+                  child: ListTile(
+                    title: Text('${p['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${t('Base')} ${money(p['base_cents'] as num?)} + ${money(p['allowances_cents'] as num?)} - ${money(p['deductions_cents'] as num?)}${((p['unpaid_days'] as num?) ?? 0) > 0 ? ' · ${tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})}' : ''}'),
+                    trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    onTap: admin && draft
+                        ? () async {
+                            if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payslipForm(widget.api, widget.id, p)))) == true && mounted) setState(() => rev++);
+                          }
+                        : null,
+                  ),
+                ),
+            ]);
+          },
+        ),
+      );
+                    }
