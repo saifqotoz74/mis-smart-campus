@@ -3,7 +3,7 @@ import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 import ChatThread from './ChatThread.jsx';
 import { money } from '../lib/nav.js';
 
-async function findStudent(no) {
+export async function findStudent(no) {
   no = String(no || '').trim();
   const r = await api('GET', '/students?q=' + encodeURIComponent(no));
   const s = r.students.find((x) => x.student_no === no);
