@@ -1,0 +1,32 @@
+# Flutter restyle (v6 design system)
+
+Reference: the approved web prototype (app-65a19ee5.html). Restyle only: same screens, routes and behavior.
+
+## Fonts (needs a file commit)
+The font files could not be pushed through the web editor (binary). The theme already asks for the families `Fraunces` and `PlexAr`; until the files are added, Flutter falls back to the system fonts.
+To finish, commit these into `flutter/assets/fonts/` (names exact): `Fraunces.ttf`, `PlexAr-Regular.ttf`, `PlexAr-SemiBold.ttf`, `PlexAr-Bold.ttf`, and add this under `flutter:` in `flutter/pubspec.yaml` (after `assets:`):
+
+```
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+    - family: PlexAr
+      fonts:
+        - asset: assets/fonts/PlexAr-Regular.ttf
+        - asset: assets/fonts/PlexAr-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlexAr-Bold.ttf
+          weight: 700
+```
+Add the files and the block together. A pubspec with the block and no files fails the build.
+Inter (Latin body) was not supplied as a TTF, so English body text uses the system font for now.
+
+## Batch R1 (v3.0.0+21): foundation, login, shell, home
+- lib/theme.dart: all tokens (colors, type scale, spacing, radii) and `buildTheme(ar)` with component themes (buttons 16, fields 16, cards 22, sheets 28, snackbar, dialog, tabs, inputs).
+- lib/ui.dart restyled once, so every screen picks it up: Panel, Pill (dot or icon plus word), StatTile, SectionTitle, EmptyBox (optional one action), ErrorBox with retry, skeleton loader, OfflineBanner, HeroCard, Rise (600ms, 70ms stagger, reduced motion), showUndo.
+- Login: logo, display heading, English and Arabic switch, show or hide password, error card with icon.
+- Shell: drawer replaced by a floating bottom bar (four places plus More). More lists every other route, with language and sign out. Same routes per role.
+- Home: greeting, hero figure, rows with icon tiles.
+- Offline banner appears after a request fails to reach the server.
+- Every other screen gets the new colors, cards, buttons, fields, sheets and loaders through the theme and shared widgets. Per screen layout work follows in the next batches: attendance, grades, fees, messages, timetable, homework, then the rest.
