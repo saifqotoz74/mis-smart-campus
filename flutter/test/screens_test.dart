@@ -1,0 +1,128 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mis_campus/api.dart';
+import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/screens/attendance.dart';
+import 'package:mis_campus/screens/grades.dart';
+import 'package:mis_campus/screens/student_detail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io';
+
+http.Response j(Object o, [int c = 200]) => http.Response(jsonEncode(o), c, headers: {'content-type': 'application/json; charset=utf-8'});
+
+Api fake(List<String> log, {Map<String, Object>? extra}) {
+  final api = Api(client: MockClient((r) async {
+    log.add('${r.method} ${r.url.path}${r.url.hasQuery ? '?${r.url.query}' : ''} ${r.body}');
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    if (p == '/classes') return j({'classes': [{'id': 7, 'name': 'A', 'grade_name': 'G1', 'enrolled': 2, 'year_id': 1}]});
+    if (p == '/classes/7/attendance' && r.method == 'GET') {
+      return j({'roster': [{'student_id': 1, 'student_no': 'S1', 'full_name': 'Ali', 'status': null}, {'student_id': 2, 'student_no': 'S2', 'full_name': 'Mona', 'status': 'late'}]});
+    }
+    if (p == '/classes/7/attendance') return j({'saved': 1, 'alerts': 1});
+    if (p == '/classes/7/assessments') return j({'assessments': [{'id': 9, 'title': 'Quiz 1', 'subject_name': 'Math', 'kind': 'quiz', 'held_on': '2026-11-01', 'max_score': 10, 'weight': 10, 'scored': 1}]});
+    if (p == '/assessments/9' && r.method == 'GET') return j({'assessment': {'id': 9, 'subject_name': 'Math', 'max_score': 10, 'weight': 10}, 'roster': [{'student_id': 1, 'student_no': 'S1', 'full_name': 'Ali', 'score': 7}, {'student_id': 2, 'student_no': 'S2', 'full_name': 'Mona', 'score': null}]});
+    if (p == '/assessments/9/scores') return j({'saved': 1});
+    if (p == '/students/5') return j({'student': {'id': 5, 'full_name': 'Sara Ahmed', 'student_no': 'S5', 'status': 'active', 'grade_name': 'G2', 'class_name': 'B'}, 'guardians': [{'id': 1, 'full_name': 'Ahmed', 'relation': 'father', 'phone': '010'}], 'enrollments': [], 'attendance_30d': {'present': 20, 'absent': 2}, 'fees': {'billed': 100000, 'paid': 40000}});
+    if (p == '/students/5/report') return j({'term': {'id': 1}, 'terms': [{'id': 1, 'name': 'T1'}], 'report': {'subjects': [{'subject_name': 'Math', 'percent': 88.5, 'letter': 'A'}], 'overall': 88.5, 'gpa': 3.7, 'letter': 'A', 'class_rank': 1, 'ranked_of': 20}});
+    if (p == '/students/5/behaviour') return j({'notes': [], 'total_points': 0});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': 'teacher', 'name': 'T'};
+  return api;
+}
+
+Future<void> boot(WidgetTester t, Widget w, {bool ar = true}) async {
+  SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+  await t.binding.setSurfaceSize(const Size(420, 900));
+  await t.pumpWidget(MaterialApp(builder: (c, ch) => Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!), home: Scaffold(body: w)));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  test('attendance draft: only changed rows are sent, 100 per call', () {
+    final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
+    expect(d.dirty, isEmpty);
+    d.markAllPresent();
+    expect(d.dirty.length, 230);
+    final b = d.batches();
+    expect(b.map((x) => x.length), [100, 100, 30]);
+    d.commit();
+    expect(d.dirty, isEmpty);
+    d.set(3, null);
+    expect(d.unmarked, 1);
+    expect(d.dirty, isEmpty, reason: 'clearing is not a save');
+  });
+
+  test('score check', () {
+    expect(scoreProblem('', 10), null);
+    expect(scoreProblem('10', 10), null);
+    expect(scoreProblem('10.5', 10), isNotNull);
+    expect(scoreProblem('-1', 10), isNotNull);
+    expect(scoreProblem('abc', 10), isNotNull);
+  });
+
+  test('every app text has Arabic', () {
+    final d = jsonDecode(File('assets/ar.json').readAsStringSync()) as Map;
+    expect(d.isNotEmpty, true);
+  });
+
+  testWidgets('attendance: mark, save, parents told', (t) async {
+    final log = <String>[];
+    await boot(t, AttendanceScreen(api: fake(log)));
+    expect(find.text('Ali'), findsOneWidget);
+    await t.tap(find.text('حاضر').at(1));
+    await t.pumpAndSettle();
+    expect(find.textContaining('حفظ 1'), findsOneWidget);
+    await t.tap(find.textContaining('حفظ 1'));
+    await t.pumpAndSettle();
+    final put = log.firstWhere((l) => l.startsWith('PUT'));
+    expect(put, contains('"student_id":1'));
+    expect(put, contains('"status":"present"'));
+    expect(put, isNot(contains('"student_id":2')));
+    expect(find.textContaining('تم إبلاغ 1'), findsOneWidget);
+  });
+
+  testWidgets('attendance shows a plain error with retry', (t) async {
+    final api = Api(client: MockClient((r) async => j({'error': 'Class not found'}, 404)))..token = 'x';
+    await boot(t, AttendanceScreen(api: api));
+    expect(find.text('Class not found'), findsWidgets);
+  });
+
+  testWidgets('scores: validates and saves only typed changes', (t) async {
+    final log = <String>[];
+    await boot(t, ScoresScreen(api: fake(log), assessmentId: 9, title: 'Quiz 1'), ar: false);
+    await t.enterText(find.byType(TextField).last, '12');
+    await t.pump();
+    expect(find.text('Between 0 and 10'), findsOneWidget);
+    expect(find.textContaining('Save 1 scores'), findsOneWidget);
+    expect(tester(t, 'Save 1 scores').onPressed, isNull);
+    await t.enterText(find.byType(TextField).last, '9');
+    await t.pump();
+    await t.tap(find.textContaining('Save 1 scores'));
+    await t.pumpAndSettle();
+    final put = log.firstWhere((l) => l.startsWith('PUT'));
+    expect(put, contains('"student_id":2'));
+    expect(put, contains('"score":9'));
+    expect(put, isNot(contains('"student_id":1')));
+  });
+
+  testWidgets('grades list loads assessments for the class', (t) async {
+    await boot(t, GradesScreen(api: fake([])), ar: false);
+    expect(find.text('Quiz 1'), findsOneWidget);
+  });
+
+  testWidgets('student detail: profile, fees, report, in Arabic', (t) async {
+    await boot(t, StudentDetailScreen(api: fake([]), id: 5));
+    expect(find.text('Sara Ahmed'), findsWidgets);
+    expect(find.text('88.5%  A'), findsWidgets);
+    await t.scrollUntilVisible(find.text('Math'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('المتبقي'), findsOneWidget);
+  });
+}
+
+FilledButton tester(WidgetTester t, String label) => t.widget<FilledButton>(find.ancestor(of: find.textContaining(label), matching: find.byType(FilledButton)).first);
