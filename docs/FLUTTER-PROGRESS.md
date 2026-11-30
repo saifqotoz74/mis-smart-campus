@@ -40,5 +40,9 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Announcements: sent messages with read and confirmed counts; admins can send a new one to everyone, parents, staff or students, or as an emergency alert (asks first, in-app only; SMS, WhatsApp and email queues are not in the app).
 - Tests: 36 pass. Not run on a real phone, no pixel check.
 
+## Batch 7 (v2.7.0+9): My family (parent and student home)
+- One page per child (chips to switch when there are several): attendance last 30 days with recent days, fees with balances, cafeteria wallet (balance, spent today, daily limit, recent purchases), school bus stop and driver, health notes and vaccines. Read only: setting the wallet limit is not in the app yet.
+- Tests: 38 pass. Not run on a real phone, no pixel check.
+
 ## Next
  the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
