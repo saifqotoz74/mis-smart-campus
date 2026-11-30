@@ -138,3 +138,7 @@ Done and tested (test/portal-plus.test.js):
 - Chat: unread counts per conversation and in the menu ("Messages (2)"), messages open as read, an open conversation asks for new messages every 5 seconds (only while the page is visible), badge refresh every 20 seconds. Moderation and the held-message rules from before are unchanged.
 - Public admissions form at #/apply (no login): picks the school and grade, child and parent details, honeypot field, 3 applications per phone per day, 200 per school per day, branch admins get a notice, a reference like APP-12, and a status check (#/apply/status) that needs the reference and the same phone number.
 Not done: chat is polling, not websockets or push (free hosting has no long connections), no typing or "seen" marks, no file or voice in chat. The public form has no captcha (honeypot and caps only), no document upload, no email or SMS confirmation to the parent.
+
+## Batch 9: parent notice for substitutions
+Done and tested (test/sub-notice.test.js): when a teacher absence is recorded, parents of every student in the affected classes get one notice per class listing the periods and who covers them (or that cover is not arranged yet).
+Not done: parents are not told again when an administrator later changes the cover teacher.
