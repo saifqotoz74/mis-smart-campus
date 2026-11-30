@@ -171,7 +171,7 @@ class _ItemScreenState extends State<ItemScreen> {
                 TextField(controller: delta, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: InputDecoration(labelText: t('Change (use - to take out)'), filled: true, fillColor: cardColor)),
                 const SizedBox(height: 8),
                 TextField(controller: reason, decoration: InputDecoration(labelText: t('Reason'), filled: true, fillColor: cardColor)),
-                if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+                if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
                 const SizedBox(height: 12),
                 SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => change(i), child: Text(t('Change stock')))),
               ],
