@@ -210,7 +210,7 @@
     const q = new URLSearchParams((location.hash.split('?')[1] || '')).get('q') || '';
     const d = await api('GET', '/students?q=' + encodeURIComponent(q));
     const add = has('super_admin', 'branch_admin') ? h('button', { class: 'btn', onclick: addStudent }, 'Add student') : null;
-    return ['students', h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Students'), add), needBranch(),
+    return ['students', h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Students'), h('div', { class: 'actions' }, has('super_admin', 'branch_admin') ? h('button', { class: 'btn alt', onclick: customFieldsDlg }, 'Extra fields') : null, add)), needBranch(),
       h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); location.hash = '#/students?q=' + encodeURIComponent(e.target.q.value); } }, h('input', { name: 'q', value: q, placeholder: 'Search name, number or national ID', class: 'grow', 'aria-label': 'Search' }), h('button', { class: 'btn alt' }, 'Search')),
       h('div', { class: 'card' }, d.students.length ? d.students.map((s) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/student/' + s.id }, s.full_name), h('div', { class: 'muted small' }, s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : 'no class')))))
         : h('p', { class: 'muted' }, 'No students found.')))];
@@ -234,9 +234,52 @@
       h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Guardians'), w ? h('button', { class: 'btn sm', onclick: () => dialogForm('Add guardian', [field('Full name', 'full_name', { required: true }), field('Phone', 'phone', { required: true }), field('Email', 'email'), field('Relation', 'relation', { value: 'parent' }), field('Portal username (optional)', 'username'), field('Portal password (8+)', 'password', { type: 'password' }), field('Primary contact', 'is_primary', { options: [['', 'No'], ['1', 'Yes']] })], (v) => api('POST', '/students/' + id + '/guardians', v), 'Save') }, 'Add') : null),
         d.guardians.length ? d.guardians.map((g) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, g.full_name), h('div', { class: 'muted small' }, g.relation + ' · ' + g.phone)), g.is_primary ? badge('Primary', 'ok') : null, g.user_id ? badge('Portal') : null)) : h('p', { class: 'muted' }, 'None yet.')),
       myS ? h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Scholarships'), w && allS.length ? h('button', { class: 'btn sm', onclick: () => dialogForm('Grant scholarship', [field('Scholarship', 'scholarship_id', { options: allS.map((x) => [x.id, x.name + ' (' + (x.kind === 'percent' ? x.value + '%' : money(x.value)) + ')']) }), field('Note', 'note', { max: 200 })], (v) => api('POST', '/students/' + id + '/scholarships', { scholarship_id: Number(v.scholarship_id), note: v.note }), 'Grant') }, 'Grant') : null), myS.length ? myS.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, x.note || '')), w ? h('button', { class: 'btn sm alt', onclick: async () => { await api('DELETE', '/students/' + id + '/scholarships/' + x.id); render(); } }, 'Remove') : null)) : h('p', { class: 'muted' }, 'None.')) : null,
+      ...(await sisCards(id, s)),
       h('div', { class: 'card' }, h('h2', {}, 'Last 30 days attendance'), h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((k) => stat(d.attendance_30d[k] || 0, k)))),
       d.fees.billed !== null ? h('div', { class: 'card' }, h('h2', {}, 'Fees'), kv([['Billed', money(d.fees.billed)], ['Paid', money(d.fees.paid)], ['Balance', money(d.fees.billed - d.fees.paid)]])) : null,
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + id }, 'Report card')), h('div', { class: 'card' }, h('h2', {}, 'Class history'), d.enrollments.map((e) => h('div', { class: 'item' }, h('div', { class: 'main' }, e.year_name + ' · ' + e.class_name), badge(e.status, ST[e.status])))))];
+  }
+
+  async function customFieldsDlg() {
+    const d = await api('GET', '/custom-fields');
+    const body = h('div', {}, d.fields.length ? d.fields.map((f) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, f.label), h('div', { class: 'muted small' }, f.kind + (f.choices.length ? ': ' + f.choices.join(', ') : '') + (f.required ? ' · required' : ''))), h('button', { class: 'btn sm alt', onclick: async () => { await api('PUT', '/custom-fields/' + f.id, { active: !f.active }); dlg.close(); render(); } }, f.active ? 'Turn off' : 'Turn on'))) : h('p', { class: 'muted' }, 'No extra fields yet.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { dlg.close(); dialogForm('New field', [field('Label', 'label', { required: true, max: 60 }), field('Type', 'kind', { options: [['text', 'Text'], ['number', 'Number'], ['date', 'Date'], ['choice', 'Choice']] }), field('Choices (for Choice, comma separated)', 'choices', { max: 400 }), field('Required', 'required', { options: [['0', 'No'], ['1', 'Yes']] })], (v) => api('POST', '/custom-fields', { label: v.label, kind: v.kind, choices: v.choices, required: v.required === '1' }), 'Add'); } }, 'New field'), closeBtn(() => dlg)));
+    let dlg = modal('Extra student fields', body);
+  }
+  async function sisCards(id, s) {
+    const out = [], adm = has('super_admin', 'branch_admin'), office = has('super_admin', 'branch_admin', 'principal', 'executive');
+    const kindName = (k) => k.replace(/_/g, ' ');
+    if (office) {
+      const d = await api('GET', '/students/' + id + '/documents');
+      const open = async (x) => { try { const r = await api('GET', '/students/' + id + '/documents/' + x.id); const bin = atob(r.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u], { type: r.mime })); window.open(url, '_blank'); } catch (e) { toast(e.message); } };
+      const upload = () => {
+        let dlg; const fi = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', required: true, id: 'doc-file' });
+        const f = form([field('Type', 'kind', { options: d.kinds.map((k) => [k, kindName(k)]) }), field('Title', 'title', { required: true, max: 120 }), h('div', { class: 'field' }, h('label', { for: 'doc-file' }, 'File (PDF, JPG or PNG, up to 700 KB)'), fi), field('Expires on (optional)', 'expires_on', { type: 'date' })], async (v) => {
+          const file = fi.files[0]; if (!file) throw new Error('Choose a file');
+          if (file.size > 700000) throw new Error('File is too large. The limit is 700 KB.');
+          const buf = new Uint8Array(await file.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+          await api('POST', '/students/' + id + '/documents', { kind: v.kind, title: v.title, filename: file.name, mime: file.type, data: btoa(bin), expires_on: v.expires_on }); dlg.close(); render();
+        }, 'Upload', closeBtn(() => dlg));
+        dlg = modal('Upload document', f);
+      };
+      out.push(h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Documents'), adm ? h('button', { class: 'btn sm', onclick: upload }, 'Upload') : null),
+        d.documents.length ? d.documents.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.title), h('div', { class: 'muted small' }, kindName(x.kind) + ' · ' + Math.ceil(x.size / 1000) + ' KB' + (x.expires_on ? ' · expires ' + x.expires_on : ''))), x.expired ? badge('expired', 'bad') : null, h('button', { class: 'btn sm alt', onclick: () => open(x) }, 'Open'), adm ? h('button', { class: 'btn sm alt', onclick: async () => { if (confirm('Delete this document?')) { await api('DELETE', '/students/' + id + '/documents/' + x.id); render(); } } }, 'Delete') : null)) : h('p', { class: 'muted' }, 'No documents yet.')));
+    }
+    if (office || has('teacher')) {
+      const fl = (await api('GET', '/students/' + id + '/fields')).fields;
+      if (fl.length) {
+        const edit = () => dialogForm('Extra details', fl.map((x) => x.kind === 'choice' ? field(x.label, 'f' + x.field_id, { options: [['', '-']].concat(x.choices.map((c) => [c, c])), value: x.value }) : field(x.label, 'f' + x.field_id, { type: x.kind === 'number' ? 'number' : x.kind === 'date' ? 'date' : 'text', value: x.value, max: 300, required: !!x.required })), (v) => api('PUT', '/students/' + id + '/fields', { values: Object.fromEntries(fl.map((x) => [x.field_id, v['f' + x.field_id]])) }), 'Save');
+        out.push(h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Extra details'), adm ? h('button', { class: 'btn sm', onclick: edit }, 'Edit') : null), kv(fl.map((x) => [x.label, x.value || '-']))));
+      }
+    }
+    if (!has('finance')) {
+      const b = await api('GET', '/students/' + id + '/behaviour'), canW = has('super_admin', 'branch_admin', 'teacher');
+      const add = () => dialogForm('Behaviour note', [field('Type', 'kind', { options: [['praise', 'Praise'], ['concern', 'Concern'], ['incident', 'Incident']] }), field('Title', 'title', { required: true, max: 120 }), field('Details', 'details', { area: true, max: 1000 }), field('Action taken', 'action_taken', { max: 300 }), field('Points (optional, praise +, others -)', 'points', { type: 'number', min: -20 }), field('Date', 'happened_on', { type: 'date', value: new Date().toISOString().slice(0, 10) }), field('Visible to parent', 'visible', { options: [['1', 'Yes'], ['0', 'No']] })], (v) => api('POST', '/students/' + id + '/behaviour', { kind: v.kind, title: v.title, details: v.details, action_taken: v.action_taken, points: v.points === '' ? undefined : Number(v.points), happened_on: v.happened_on, visible_to_parent: v.visible === '1' }), 'Save');
+      out.push(h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Behaviour'), canW ? h('button', { class: 'btn sm', onclick: add }, 'Add note') : null),
+        h('div', { class: 'muted small' }, 'Points ' + b.total_points + ' · ' + b.counts.praise + ' praise · ' + b.counts.concern + ' concerns · ' + b.counts.incident + ' incidents'),
+        b.notes.length ? b.notes.map((n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, n.title), h('div', { class: 'muted small' }, n.happened_on + (n.by_name ? ' · ' + n.by_name : '') + (n.details ? ' · ' + n.details : '') + (n.action_taken ? ' · Action: ' + n.action_taken : '') + (!n.visible_to_parent ? ' · hidden from parent' : ''))), badge((n.points > 0 ? '+' : '') + n.points, n.kind === 'praise' ? 'ok' : 'bad'), adm ? h('button', { class: 'btn sm alt', onclick: async () => { await api('DELETE', '/behaviour/' + n.id); render(); } }, 'Delete') : null)) : h('p', { class: 'muted' }, 'No notes.')));
+    }
+    return out;
   }
 
   const FLOW = { submitted: ['review', 'rejected'], review: ['interview', 'accepted', 'waitlisted', 'rejected'], interview: ['accepted', 'waitlisted', 'rejected'], waitlisted: ['accepted', 'rejected'], rejected: ['review'], accepted: [], enrolled: [] };
@@ -380,10 +423,12 @@
     const d = await api('GET', '/portal');
     const [wal, hl, tr, evs, cards] = await Promise.all([api('GET', '/my/wallet'), api('GET', '/my/health'), api('GET', '/my/transport'), api('GET', '/my/events'), api('GET', '/my/card')].map((p) => p.catch(() => ({ children: [] }))));
     const by = (x, id) => (x.children.find((c) => c.student.id === id) || null);
+    const beh = {}; await Promise.all(d.children.map(async (k) => { beh[k.id] = await api('GET', '/students/' + k.id + '/behaviour').catch(() => ({ notes: [], total_points: 0 })); }));
     return ['portal', h('div', {}, h('h1', {}, 'My family'), d.children.length ? d.children.map((k) => h('div', { class: 'card' }, h('h2', {}, k.full_name), h('p', { class: 'muted small' }, (k.grade_name ? k.grade_name + ' ' + k.class_name + ' · ' : '') + k.student_no),
       h('div', { class: 'stats' }, ['present', 'late', 'absent', 'excused'].map((s) => stat(k.attendance_30d[s] || 0, s + ' (30 days)')), stat(money(k.balance_cents), 'Fees due', k.balance_cents ? 'neg' : '')),
       h('h2', {}, 'Recent attendance'), k.recent_attendance.length ? k.recent_attendance.map((a) => h('div', { class: 'item' }, h('div', { class: 'main' }, a.day), badge(a.status, a.status === 'absent' ? 'bad' : a.status === 'present' ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'Nothing yet.'),
       h('h2', { style: 'margin-top:12px' }, 'Invoices'), k.invoices.length ? k.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, i.description, h('div', { class: 'muted small' }, 'Due ' + i.due_on + ' · balance ' + money(i.balance_cents)), (i.installments || []).map((x) => h('div', { class: 'small' }, 'Part ' + x.seq + ': ' + money(x.amount_cents) + ' due ' + x.due_on + ' · ' + x.state))), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.'),
+      h('h2', { style: 'margin-top:12px' }, 'Behaviour (' + beh[k.id].total_points + ' points)'), beh[k.id].notes.length ? beh[k.id].notes.slice(0, 5).map((n) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, n.title), h('div', { class: 'muted small' }, n.happened_on + (n.action_taken ? ' · ' + n.action_taken : ''))), badge((n.points > 0 ? '+' : '') + n.points, n.points > 0 ? 'ok' : 'bad'))) : h('p', { class: 'muted' }, 'No notes.'),
       portalExtras(k, by(wal, k.id), by(hl, k.id), by(tr, k.id), by(evs, k.id), by(cards, k.id)),
       h('p', {}, h('a', { class: 'btn sm alt', href: '#/report/' + k.id }, 'Report card')), h('p', { class: 'muted small' }, 'Online payment is not connected. Pay at the school office.'))) : h('p', { class: 'note' }, 'No student is linked to your account yet. Ask the school office.'))];
   }
