@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../i18n.dart';
+import '../ui.dart';
+
+num pct(Object? p) => p is Map ? ((p['percent'] ?? 0) as num) : (p is num ? p : 0);
+
+class CoursesScreen extends StatelessWidget {
+  const CoursesScreen({super.key, required this.api});
+  final Api api;
+
+  @override
+  Widget build(BuildContext context) => Loader<Map>(
+        load: () async => (await api.call('GET', '/lms/courses')) as Map,
+        builder: (c, d, reload) {
+          final l = (d['courses'] as List?) ?? [];
+          final staff = !['student', 'parent'].contains(api.user?['role']);
+          if (l.isEmpty) return EmptyBox(icon: Icons.menu_book_outlined, text: t('No courses yet.'));
+          return RefreshIndicator(
+            onRefresh: reload,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: l.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (c, i) {
+                final x = l[i] as Map;
+                final p = staff ? (x['avg_progress'] as num?) : pct(x['progress']);
+                return Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => CourseScreen(api: api, id: x['id'] as int, studentId: x['student_id'] as int?))),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(child: Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                          if (x['status'] == 'draft') Pill(t('Draft'), color: warnColor, icon: Icons.edit_note),
+                          if (x['certificate'] == true) Pill(t('Certificate'), color: okColor, icon: Icons.workspace_premium_outlined),
+                        ]),
+                        const SizedBox(height: 4),
+                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${x['student_name']}' : ''}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                        if (p != null) ...[
+                          const SizedBox(height: 10),
+                          ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (p / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),
+                          const SizedBox(height: 4),
+                          Text('${p.round()}%${staff ? ' · ${x['learners'] ?? 0} ${t('learners')}' : ''}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        ],
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      );
+}
+
+class CourseScreen extends StatefulWidget {
+  const CourseScreen({super.key, required this.api, required this.id, this.studentId});
+  final Api api;
+  final int id;
+  final int? studentId;
+  @override
+  State<CourseScreen> createState() => _CourseScreenState();
+}
+
+class _CourseScreenState extends State<CourseScreen> {
+  int version = 0;
+  bool get isStudent => widget.api.user?['role'] == 'student';
+
+  Future<void> complete(int lessonId) async {
+    try {
+      await widget.api.call('POST', '/lms/lessons/$lessonId/complete', body: {});
+      if (mounted) {
+        setState(() => version++);
+        showMsg(context, t('Lesson marked as done.'));
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, niceError(e), error: true);
+    }
+  }
+
+  void open(Map l) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.95,
+          builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+            Text('${l['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}', style: const TextStyle(color: Colors.black54)),
+            const SizedBox(height: 16),
+            if ('${l['body'] ?? ''}'.isNotEmpty) SelectableText('${l['body']}', style: const TextStyle(height: 1.6)),
+            if ('${l['url'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 12), Text(t('Link'), style: const TextStyle(fontWeight: FontWeight.w700)), SelectableText('${l['url']}', style: const TextStyle(color: infoColor))],
+            if (isStudent && l['done'] != true) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(onPressed: () { Navigator.pop(c); complete(l['id'] as int); }, icon: const Icon(Icons.check), label: Text(t('Mark as done'))),
+            ],
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('Courses'))),
+        body: Loader<Map>(
+          reloadKey: version,
+          load: () async => (await widget.api.call('GET', '/lms/courses/${widget.id}')) as Map,
+          builder: (c, d, reload) {
+            final co = d['course'] as Map;
+            final lessons = (d['lessons'] as List?) ?? [];
+            final quizzes = (d['quizzes'] as List?) ?? [];
+            final prog = d['progress'];
+            return RefreshIndicator(
+              onRefresh: reload,
+              child: ListView(padding: const EdgeInsets.all(16), children: [
+                Panel(children: [
+                  Text('${co['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('${co['subject_name']} · ${co['class_name']}', style: const TextStyle(color: Colors.black54)),
+                  if ('${co['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${co['description']}')),
+                  if (prog != null) ...[
+                    const SizedBox(height: 12),
+                    ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct(prog) / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),
+                    const SizedBox(height: 4),
+                    Text('${pct(prog).round()}%', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                  ],
+                  if (d['certificate'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Pill('${t('Certificate')}: ${(d['certificate'] as Map)['code']}', color: okColor, icon: Icons.workspace_premium_outlined)),
+                ]),
+                SectionTitle(t('Lessons')),
+                if (lessons.isEmpty) Panel(children: [Text(t('No lessons yet.'), style: const TextStyle(color: Colors.black54))]),
+                for (final l in lessons)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      minVerticalPadding: 12,
+                      leading: Icon(l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked, color: l['done'] == true ? okColor : Colors.black38),
+                      title: Text('${l['title']}'),
+                      subtitle: Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}'),
+                      trailing: const Icon(Icons.keyboard_arrow_down),
+                      onTap: () => open(l as Map),
+                    ),
+                  ),
+                SectionTitle(t('Quizzes')),
+                if (quizzes.isEmpty) Panel(children: [Text(t('No quizzes yet.'), style: const TextStyle(color: Colors.black54))]),
+                for (final z in quizzes)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      minVerticalPadding: 12,
+                      leading: const Icon(Icons.quiz_outlined),
+                      title: Text('${z['title']}'),
+                      subtitle: Text('${z['questions']} ${t('questions')} · ${t('Pass mark')} ${z['pass_pct']}%${z['best'] != null ? ' · ${t('Best')} ${z['best']}%' : ''}'),
+                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : null,
+                    ),
+                  ),
+                if (isStudent && quizzes.isNotEmpty) Padding(padding: const EdgeInsets.all(4), child: Text(t('Taking quizzes is not in the app yet. Open the website to take a quiz.'), style: const TextStyle(fontSize: 12, color: Colors.black54))),
+                const SizedBox(height: 24),
+              ]),
+            );
+          },
+        ),
+      );
+}
+
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
