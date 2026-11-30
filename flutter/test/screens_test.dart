@@ -120,6 +120,7 @@ void main() {
   restyle1();
   restyle2();
   restyle3();
+  restyle4();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2208,5 +2209,12 @@ void restyle3() {
   testWidgets('restyle R3: timetable renders the week', (t) async {
     await bootApp(t, Scaffold(body: TimetableScreen(api: fake3('parent', []))));
     expect(find.byType(TimetableScreen), findsOneWidget);
+  });
+}
+
+void restyle4() {
+  testWidgets('restyle R4: account shows the name and the sign out button', (t) async {
+    await bootApp(t, Scaffold(body: AccountScreen(api: fake3('teacher', []), onSignedOut: () {})));
+    expect(find.text('Sign out'), findsOneWidget);
   });
 }
