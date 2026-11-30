@@ -147,7 +147,7 @@ class _PlansState extends State<_Plans> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
-              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plans yet.'))),
               for (final p in l)
                 Card(
@@ -273,7 +273,7 @@ class _PlanFormState extends State<PlanForm> {
           TextField(controller: res, decoration: deco('Resources')),
           const SizedBox(height: 12),
           TextField(controller: hw, decoration: deco('Homework')),
-          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
         ]),
