@@ -11,7 +11,7 @@ String tok(int exp) => '${base64Url.encode(utf8.encode(jsonEncode({'exp': exp}))
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('menus match roles', () {
-    expect(navFor('parent').map((n) => n[0]), ['portal', 'account']);
+    expect(navFor('parent').map((n) => n[0]), ['portal', 'chat', 'lms', 'account']);
     expect(navFor('teacher').any((n) => n[0] == 'teacher'), true);
     expect(navFor('student').any((n) => n[0] == 'students'), false);
   });
