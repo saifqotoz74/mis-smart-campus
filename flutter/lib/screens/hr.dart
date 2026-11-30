@@ -36,15 +36,32 @@ class _Staff extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.all(gutter), children: [
-              Text(tf('{n} staff', {'n': '${l.length}'}), style: const TextStyle(color: ink2)),
-              for (final x in l)
-                RowCard(leading: const Icon(Icons.badge_outlined), 
-                    minVerticalPadding: 12,
-                    title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${x['job_title']}${'${x['department'] ?? ''}'.isEmpty ? '' : ' · ${x['department']}'}'),
-                    trailing: Text(money(x['base_salary_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EmployeeScreen(api: api, employee: x))),
-                  ),
+              HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: tf('{n} staff', {'n': '${l.length}'})),
+              SectionTitle(t('Staff')),
+              for (var i = 0; i < l.length; i++)
+                Rise(index: i < 6 ? i : 0, child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(color: cardColor, borderRadius: BorderRadius.circular(rCard), child: InkWell(
+                    borderRadius: BorderRadius.circular(rCard),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EmployeeScreen(api: api, employee: l[i]))),
+                    child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        CircleAvatar(radius: 24, backgroundColor: brandTint, child: Text('${l[i]['full_name']}'.isEmpty ? '?' : String.fromCharCode('${l[i]['full_name']}'.runes.first), style: const TextStyle(color: brandDark, fontWeight: FontWeight.w700))),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${l[i]['full_name']}', style: Theme.of(c).textTheme.titleMedium),
+                          Text('${l[i]['job_title']}${'${l[i]['department'] ?? ''}'.isEmpty ? '' : ' · ${l[i]['department']}'}', style: const TextStyle(color: ink2)),
+                        ])),
+                        Icon(Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                      ]),
+                      const Divider(height: 28),
+                      Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        if ('${l[i]['department'] ?? ''}'.isNotEmpty) Pill('${l[i]['department']}', icon: Icons.work_outline, color: brand),
+                        Text(money(l[i]['base_salary_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600)),
+                      ]),
+                    ])),
+                  )),
+                )),
             ]),
           );
         },
@@ -101,16 +118,19 @@ class _LeaveState extends State<_Leave> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.all(gutter), children: [
+              HeroCard(eyebrow: t('Leave'), figure: '${l.where((x) => x['status'] == 'pending').length}', line: t('pending')),
+              const SizedBox(height: 16),
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               for (final x in l)
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(18),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(child: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                        Pill(t('${x['status']}'), color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
+                        Pill(t('${x['status']}'), icon: x['status'] == 'approved' ? Icons.check_circle_outline : x['status'] == 'rejected' ? Icons.cancel_outlined : Icons.schedule, color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
+                      const SizedBox(height: 12),
                       Text('${t('${x['kind']}')} · ${x['from_on']} - ${x['to_on']}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
                       if (can && x['status'] == 'pending')
                         Padding(
