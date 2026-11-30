@@ -33,7 +33,7 @@ class _BooksState extends State<_Books> {
   @override
   Widget build(BuildContext context) => Column(children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(gutter),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search title, author or ISBN'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             textInputAction: TextInputAction.search,
@@ -50,19 +50,30 @@ class _BooksState extends State<_Books> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (c, i) {
                     final b = l[i];
                     final av = ((b['available'] as num?) ?? 0) > 0;
-                    return RowCard(leading: const Icon(Icons.menu_book_outlined), margin: EdgeInsets.zero, 
-                        minVerticalPadding: 12,
-                        title: Text('${b['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${b['author'] ?? ''}${(b['category'] ?? '') == '' ? '' : ' · ${b['category']}'}'),
-                        trailing: Pill(bookCount(b), color: av ? okColor : warnColor),
+                    return Rise(index: i < 6 ? i : 0, child: Material(
+                      color: cardColor, borderRadius: BorderRadius.circular(rCard),
+                      child: InkWell(borderRadius: BorderRadius.circular(rCard),
                         onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => BookScreen(api: widget.api, id: b['id'] as int))),
-                      );
+                        child: Padding(padding: const EdgeInsets.all(18), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Container(width: 64, height: 92, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(12), border: const BorderDirectional(start: BorderSide(color: brand, width: 5))), child: const Icon(Icons.menu_book_outlined, color: brandDark, size: 30)),
+                          const SizedBox(width: 16),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${b['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 19, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 4),
+                            Text('${b['author'] ?? ''}', style: const TextStyle(color: ink2)),
+                            if ('${b['category'] ?? ''}'.isNotEmpty) Text('${b['category']}', style: const TextStyle(fontSize: 13, color: ink3)),
+                            const SizedBox(height: 12),
+                            Pill(av ? bookCount(b) : t('Not available'), color: av ? okColor : badColor, icon: av ? Icons.check_circle_outline : Icons.block),
+                          ])),
+                        ])),
+                      ),
+                    ));
                   },
                 ),
               );
@@ -88,11 +99,13 @@ class BookScreen extends StatelessWidget {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
-                Panel(children: [
+                Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(rHero)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.menu_book_outlined, color: brandDark, size: 40),
+                  const SizedBox(height: 20),
                   Text('${b['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                   if ('${b['author'] ?? ''}'.isNotEmpty) Text('${b['author']}', style: const TextStyle(color: ink2)),
                   if ('${b['isbn'] ?? ''}'.isNotEmpty) Text('ISBN ${b['isbn']}', style: const TextStyle(color: ink2)),
-                ]),
+                ])),
                 SectionTitle(t('Copies')),
                 if (copies.isEmpty) Text(t('No copies yet.')),
                 for (final x in copies)
