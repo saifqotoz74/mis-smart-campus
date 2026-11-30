@@ -72,7 +72,7 @@ class _AdminScreenState extends State<AdminScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.all(gutter), children: [
-              if (err != null) Text(err!, style: const TextStyle(color: badColor)),
+              if (err != null) InlineError(err!),
               RowCard(minVerticalPadding: 12, leading: const Icon(Icons.download_outlined), title: Text(t('Export CSV'), style: const TextStyle(fontWeight: FontWeight.w700)), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api)))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),
               for (final x in b) RowCard(leading: const Icon(Icons.admin_panel_settings_outlined), title: Text('${x['code']} ${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${x['city'] ?? ''}'), trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor) : Pill(t('Closed'), color: badColor)),
