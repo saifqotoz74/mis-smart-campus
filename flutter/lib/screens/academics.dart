@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'forms.dart';
 
 /// Academic years, grade levels, subjects and classes to read. Making a year current asks first.
-/// Adding years, terms, grades, subjects and classes is not in the app yet.
+/// Admins can add years, terms, grades, subjects and classes.
 class AcademicsScreen extends StatefulWidget {
   const AcademicsScreen({super.key, required this.api});
   final Api api;
@@ -37,9 +38,29 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     }
   }
 
+  Future<void> add() async {
+    final a = widget.api;
+    final ok = await pickAndAdd(context, [
+      ('School year', Icons.event, () => yearForm(a)),
+      ('Term', Icons.date_range, () => termForm(a)),
+      ('Grade', Icons.stairs, () => gradeForm(a)),
+      ('Subject', Icons.menu_book, () => subjectForm(a)),
+      ('Class', Icons.groups, () => classForm(a)),
+    ]);
+    if (ok && mounted) setState(() => v++);
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: w ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+      body: _body(w),
+    );
+  }
+
+  Widget _body(bool w) {
     return Loader<Map>(
       reloadKey: v,
       load: load,
