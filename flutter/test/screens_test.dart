@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -27,6 +28,10 @@ import 'package:mis_campus/screens/hr.dart';
 import 'package:mis_campus/screens/form_screen.dart';
 import 'package:mis_campus/screens/forms.dart';
 import 'package:mis_campus/screens/hr_plus.dart';
+import 'package:mis_campus/screens/payroll_edit.dart';
+import 'package:mis_campus/screens/export_screen.dart';
+import 'package:mis_campus/screens/grading.dart';
+import 'package:mis_campus/screens/courses.dart';
 import 'package:mis_campus/screens/academics.dart';
 import 'package:mis_campus/screens/admin.dart';
 import 'package:mis_campus/screens/office.dart';
@@ -106,6 +111,7 @@ void main() {
   batch15();
   batch16();
   batch17();
+  batch18();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -1923,5 +1929,142 @@ void batch17() {
     final post = log.firstWhere((l) => l.startsWith('POST /trainings'));
     expect(post, contains('"hours":4'));
     expect(post, contains('"valid_months":24'));
+  });
+}
+
+Api fake18(String role, List<String> log, {String status = 'draft'}) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (r.method != 'GET') return j({'ok': true});
+    if (p == '/payroll') return j({'runs': [{'id': 2, 'month': '2026-10', 'status': status, 'slips': 1, 'total_net_cents': 800000}]});
+    if (p == '/payroll/2') return j({'run': {'id': 2, 'month': '2026-10', 'status': status}, 'payslips': [{'id': 5, 'full_name': 'Hana', 'base_cents': 900000, 'allowances_cents': 0, 'deductions_cents': 100000, 'unpaid_days': 0, 'net_cents': 800000}]});
+    if (p == '/export/students') return j({'csv': 'a,b\n1,2\n3,4\n', 'filename': 'students.csv'});
+    if (p == '/export/invoices') return j({'error': 'Your role cannot export this'}, 403);
+    if (p == '/lms/quizzes/3/grading') return j({'quiz': {'id': 3, 'title': 'Q1'}, 'pending': 1, 'answers': [
+      {'attempt_id': 8, 'question_id': 21, 'answer': 'Because of gravity', 'score': null, 'feedback': '', 'text': 'Why do things fall?', 'points': 5, 'model_answer': 'Gravity', 'full_name': 'Omar'},
+      {'attempt_id': 9, 'question_id': 21, 'answer': 'idk', 'score': 1, 'feedback': 'Try again', 'text': 'Why do things fall?', 'points': 5, 'model_answer': '', 'full_name': 'Sara'}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+void batch18() {
+  testWidgets('payroll: new run checks the month and sends it', (t) async {
+    final log = <String>[];
+    await boot(t, payrollRunForm(fake18('branch_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Month (YYYY-MM)'), '2026-13');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Month must look like 2026-09.'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.widgetWithText(TextField, 'Month (YYYY-MM)'), '2026-11');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /payroll')), contains('"month":"2026-11"'));
+  });
+
+  testWidgets('payroll: edit a payslip, deductions above pay are refused', (t) async {
+    final log = <String>[];
+    await boot(t, PayrollRunScreen(api: fake18('branch_admin', log), id: 2), ar: false);
+    await t.tap(find.text('Hana'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Deductions'), '99999');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Deductions are more than pay.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Allowances'), '250.5');
+    await t.enterText(find.widgetWithText(TextField, 'Deductions'), '0');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final put = log.firstWhere((l) => l.startsWith('PUT /payroll/2/payslips/5'));
+    expect(put, contains('"allowances":250.5'));
+  });
+
+  testWidgets('payroll: finalise asks first and cancel sends nothing', (t) async {
+    final log = <String>[];
+    await boot(t, PayrollRunScreen(api: fake18('branch_admin', log), id: 2), ar: false);
+    await t.tap(find.widgetWithText(FilledButton, 'Finalise'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Finalise'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Finalise').last);
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST /payroll/2/finalize')), true);
+  });
+
+  testWidgets('payroll: a final run or a non-admin has no edit or finalise', (t) async {
+    await boot(t, PayrollRunScreen(api: fake18('branch_admin', [], status: 'final'), id: 2), ar: false);
+    expect(find.text('Finalise'), findsNothing);
+    await t.tap(find.text('Hana'));
+    await t.pumpAndSettle();
+    expect(find.text('Edit payslip'), findsNothing);
+  });
+
+  testWidgets('payroll: a non-admin has no new run button', (t) async {
+    await boot(t, PayrollTab(api: fake18('principal', [])), ar: false);
+    expect(find.text('New run'), findsNothing);
+  });
+
+  testWidgets('export: shows rows, copy works, a server refusal is shown', (t) async {
+    String? copied;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await boot(t, ExportView(api: fake18('branch_admin', []), path: '/export/students', title: 'Students'), ar: false);
+    expect(find.text('2 rows'), findsOneWidget);
+    await t.tap(find.text('Copy'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(copied, 'a,b\n1,2\n3,4\n');
+    expect(find.text('Copied.'), findsOneWidget);
+  });
+
+  testWidgets('export: a server refusal is shown', (t) async {
+    await boot(t, ExportView(api: fake18('teacher', []), path: '/export/invoices', title: 'Invoices'), ar: false);
+    expect(find.textContaining('cannot export'), findsOneWidget);
+  });
+
+  testWidgets('export: the list names every export', (t) async {
+    await boot(t, ExportScreen(api: fake18('branch_admin', [])), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2400));
+    await t.pumpAndSettle();
+    expect(find.text('Students'), findsOneWidget);
+    expect(find.text('Course progress'), findsOneWidget);
+    expect(exportKinds.length, 14);
+  });
+
+  testWidgets('grading: ungraded first, score is bounded, then sent', (t) async {
+    final log = <String>[];
+    await boot(t, GradingScreen(api: fake18('teacher', log), id: 3, title: 'Q1'), ar: false);
+    expect(find.text('1 waiting for a mark'), findsOneWidget);
+    expect(find.text('To mark'), findsOneWidget);
+    expect(find.text('1 / 5'), findsOneWidget);
+    await t.tap(find.widgetWithText(OutlinedButton, 'Mark'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Score'), '9');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('PUT')), false);
+    await t.enterText(find.widgetWithText(TextField, 'Score'), '4');
+    await t.enterText(find.widgetWithText(TextField, 'Feedback'), 'Good');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final put = log.firstWhere((l) => l.startsWith('PUT /lms/attempts/8/written/21'));
+    expect(put, contains('"score":4'));
+    expect(put, contains('"feedback":"Good"'));
+  });
+
+  test('who can mark quizzes', () {
+    expect(canGradeQuiz('teacher'), true);
+    expect(canGradeQuiz('student'), false);
+    expect(canGradeQuiz('parent'), false);
   });
 }
