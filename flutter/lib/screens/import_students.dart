@@ -136,7 +136,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
         OutlinedButton.icon(onPressed: busy ? null : choose, icon: const Icon(Icons.upload_file), label: Text(t('Choose a CSV file'))),
         const SizedBox(height: 12),
         TextField(controller: csv, maxLines: 8, onChanged: (_) => setState(() => result = null), decoration: InputDecoration(labelText: t('Or paste the CSV here'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
         const SizedBox(height: 12),
         SizedBox(height: 52, child: FilledButton.tonal(onPressed: busy ? null : check, child: Text(t('Check the file')))),
         if (result != null) ...[
