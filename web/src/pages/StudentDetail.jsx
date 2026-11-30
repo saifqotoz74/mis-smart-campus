@@ -1,0 +1,37 @@
+import React from 'react';
+import { api, useLoad, Screen, Card, Stat, Badge, t } from '../ui.jsx';
+
+export default function StudentDetail({ parts }) {
+  const id = parts[1];
+  const st = useLoad(() => api('GET', '/students/' + encodeURIComponent(id)), [id]);
+  return (
+    <Screen state={st}>{(d) => {
+      const s = d.student;
+      const att = d.attendance_30d || {};
+      return (
+        <div>
+          <p><a href="#/students">{t('Students')}</a></p>
+          <h1>{s.full_name}</h1>
+          <p className="muted">{s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : t('no class'))} <Badge>{s.status}</Badge></p>
+          <div className="stats">
+            <Stat n={att.present || 0} label="Present" />
+            <Stat n={att.absent || 0} label="Absent" cls="bad" />
+            <Stat n={att.late || 0} label="Late" />
+          </div>
+          <h2>{t('Guardians')}</h2>
+          <Card>{d.guardians.length ? d.guardians.map((g) => (
+            <div className="item" key={g.id}><div className="main"><span className="t">{g.full_name}</span>
+              <div className="muted small">{[g.relation, g.phone, g.email].filter(Boolean).join(' · ')}</div></div></div>
+          )) : <p className="muted">{t('No guardians.')}</p>}</Card>
+          <h2>{t('Enrollment history')}</h2>
+          <Card>{d.enrollments.map((e) => (
+            <div className="item" key={e.id}><div className="main"><span className="t">{e.year_name + ' · ' + e.class_name}</span></div></div>
+          ))}</Card>
+          {d.fees && d.fees.billed != null && (<><h2>{t('Fees')}</h2>
+            <Card><p>{t('Billed') + ': ' + (d.fees.billed / 100).toFixed(2) + ' · ' + t('Paid') + ': ' + (d.fees.paid / 100).toFixed(2)}</p></Card></>)}
+          <p><a className="btn" href={'/#/student/' + s.id}>{t('Edit in classic version')}</a></p>
+        </div>
+      );
+    }}</Screen>
+  );
+}
