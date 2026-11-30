@@ -39,7 +39,7 @@ export default function CourseDetail({ id }) {
             <h2>{t('Quizzes')}</h2>
             <Card>{d.quizzes.length ? d.quizzes.map((z) => (
               <div className="item" key={z.id}><div className="main">
-                <a className="t" href={'/#/lms/quiz/' + z.id}>{z.title}</a>
+                <a className="t" href={'#/lms/quiz/' + z.id}>{z.title}</a>
                 <div className="muted small">{[z.questions + ' ' + t('questions'), t('Pass') + ' ' + z.pass_pct + '%', z.best != null ? t('Best') + ' ' + z.best + '%' : ''].filter(Boolean).join(' · ')}</div>
               </div>{d.student_id && <Badge c={z.passed ? 'ok' : ''}>{z.passed ? t('Passed') : t('Not passed')}</Badge>}</div>
             )) : <p className="muted">{t('No quizzes yet.')}</p>}</Card>
