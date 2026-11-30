@@ -89,8 +89,6 @@ export function Library({ query }) {
   const bump = () => setN((x) => x + 1);
   return (
     <div><h1>{t('Library')}</h1>
-      <LibDesk onDone={bump} />
-      <Loans n={n} onDone={bump} />
       <h2>{t('Books')}</h2>
       <form className="row" onSubmit={(e) => { e.preventDefault(); location.hash = '#/library?q=' + encodeURIComponent(e.target.q.value); }}>
         <div className="field"><input name="q" defaultValue={q} placeholder={t('Search title or author')} aria-label={t('Search')} /></div>
@@ -102,6 +100,8 @@ export function Library({ query }) {
             <div className="muted small">{[b.author, b.category, t('Available') + ': ' + b.available + '/' + b.copies].filter(Boolean).join(' · ')}</div></div></div>
         )) : <p className="muted">{t('No books found.')}</p>}</Card>
       )}</Screen>
+      <LibDesk onDone={bump} />
+      <Loans n={n} onDone={bump} />
     </div>
   );
 }
