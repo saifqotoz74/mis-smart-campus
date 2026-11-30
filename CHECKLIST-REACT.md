@@ -10,10 +10,10 @@ web/ (Vite + React 18). Login with MFA code step, role menus (same list as class
 Build: cd web && npm install && npm run build (writes public/next). Test: npm test (web), node --test test/*.test.js (API).
 
 ## P2 Screen parity: in progress
-Screens ported: 2 of about 35 (Home, Students list). Next groups, in order: students and admissions, attendance and grades, timetable and teaching, LMS and exams, fees and HR and purchasing, library and clinic and transport and cafeteria and events and Smart ID, communication and chat and office, dashboards and admin and account.
+Screens ported: 14 of about 35 (Home, Students list, Student detail, Attendance, Grades and score entry, Timetable, Courses list, My homework list, My exams list, Fees list, My family, Inventory, Events list, Teaching queue). Detail, forms and editing for most of these still open in the classic version. Next: admissions, student add and edit, HR, purchasing, library, clinic, transport, cafeteria, Smart ID, comms and chat, dashboards, admin, account.
 
 ## P3 Switch over: not started (only when every classic screen has a React twin and tests pass; classic stays at /classic for rollback)
-## P4 Flutter app: started
+## P4 Flutter app: in progress (another agent writes flutter/; Releases flutter-v2.0.0 to v2.3.0 on GitHub)
 flutter/ (source in this repo; built with Flutter 3.50.1). Same API, same menus, session refresh. Screens: Login (with MFA code), Home, Students, menu drawer. Everything else says it is not in the app yet. Signed release APK builds (same key and package com.moktashef.mis as the first APK, version 2.0.0, so it upgrades it). Tests: flutter test (3 pass).
 Build notes: the sandbox has 2 GB of memory, so android/gradle.properties limits Gradle memory and minify is off.
 iOS: needs a paid Apple account (99 USD a year). Not possible free. iPhone users install the web app from Safari (Add to Home Screen).
