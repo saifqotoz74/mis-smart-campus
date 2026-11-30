@@ -19,7 +19,7 @@ function Executive() {
           <div className="item" key={b.id}><div className="main"><span className="t">{b.name}</span>
             <div className="muted small">{[t('Students') + ': ' + b.students, t('Staff') + ': ' + b.staff, t('Attendance') + ': ' + pc(b.attendance_rate), t('Collection') + ': ' + pc(b.collection_rate)].join(' · ')}</div></div></div>
         ))}</Card>
-        <p className="muted small">{d.forecast.method}</p>
+        <p className="muted small">{t(d.forecast.method)}</p>
       </div>
     )}</Screen>
   );
