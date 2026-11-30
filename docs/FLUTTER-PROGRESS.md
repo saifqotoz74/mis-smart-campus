@@ -46,3 +46,10 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 
 ## Next
  the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
+
+## Batch 8 (v2.8.0+10): dashboards, inventory, smart ID
+- Dashboards (`bi`): executive, principal, teacher and finance views, chosen by role.
+- Inventory: stock and assets tabs, low stock filter, stock change with a confirm step (sends delta and reason).
+- Smart ID: card list and code lookup.
+- 44 tests pass. Not run on a real phone.
+- Not in the app: issue or deactivate cards, add inventory items.
