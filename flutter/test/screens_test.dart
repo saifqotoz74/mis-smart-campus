@@ -8,6 +8,9 @@ import 'package:mis_campus/i18n.dart';
 import 'package:mis_campus/screens/account.dart';
 import 'package:mis_campus/screens/attendance.dart';
 import 'package:mis_campus/screens/chat.dart';
+import 'package:mis_campus/screens/clinic.dart';
+import 'package:mis_campus/screens/events.dart';
+import 'package:mis_campus/screens/library.dart';
 import 'package:mis_campus/screens/fees.dart';
 import 'package:mis_campus/screens/courses.dart';
 import 'package:mis_campus/screens/homework.dart';
@@ -52,6 +55,7 @@ Future<void> boot(WidgetTester t, Widget w, {bool ar = true}) async {
 void main() {
   batch2();
   batch3();
+  batch4();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -289,5 +293,103 @@ void batch3() {
     await t.tap(find.widgetWithText(FilledButton, 'Change password'));
     await t.pumpAndSettle();
     expect(find.text('Current password is wrong'), findsOneWidget);
+  });
+}
+
+Api fake4(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/books') return j({'books': [{'id': 1, 'title': 'Dune', 'author': 'Herbert', 'copies': 2, 'available': 0}]});
+    if (p == '/loans/checkout') return j({'id': 4, 'due_on': '2026-12-14'});
+    if (p == '/loans/return') return j({'id': 4, 'days_late': 3, 'fine_cents': 300, 'reservation_ready': false});
+    if (p == '/loans') return j({'loans': []});
+    if (p == '/my/library') return j({'loans': [{'id': 1, 'title': 'Old book', 'due_on': '2020-01-01', 'returned_on': null, 'fine_cents': 0}], 'reservations': [], 'catalogue': [{'id': 1, 'title': 'Dune', 'author': 'H', 'copies': 1, 'available': 0}]});
+    if (p == '/my/reserve') return j({'id': 1});
+    if (p == '/my/events' && r.method == 'GET') return j({'children': [{'student': {'id': 7, 'full_name': 'Sara'}, 'events': [{'id': 3, 'title': 'Science fair', 'held_on': '2026-12-20', 'location': 'Hall', 'status': 'open', 'registered': false, 'attended': false}, {'id': 4, 'title': 'Sports day', 'held_on': '2026-12-22', 'status': 'open', 'registered': true, 'attended': false}]}]});
+    if (p == '/my/events/3/register') return j({'id': 1});
+    if (p == '/my/events/4/register/7') return j({'ok': true});
+    if (p == '/events') return j({'events': [{'id': 3, 'title': 'Science fair', 'held_on': '2026-12-20', 'status': 'open', 'registered': 1, 'checked_in': 0, 'capacity': 10}]});
+    if (p == '/events/3' && r.method == 'GET') return j({'event': {'id': 3, 'title': 'Science fair', 'held_on': '2026-12-20', 'status': 'open'}, 'registrations': [{'id': 1, 'student_id': 7, 'full_name': 'Sara', 'student_no': 'S5', 'checked_in_at': ''}]});
+    if (p == '/events/3/checkin') return j({'ok': true, 'student': 'Sara'});
+    if (p == '/clinic/visits') return j({'visits': [{'id': 1, 'full_name': 'Omar', 'student_no': 'S9', 'ts': '2026-11-30T09:00:00Z', 'complaint': 'Headache', 'outcome': 'sent_home'}]});
+    if (p == '/clinic/overdue') return j({'overdue': [{'id': 1, 'full_name': 'Omar', 'student_no': 'S9', 'vaccine': 'MMR'}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch4() {
+  testWidgets('library desk: nothing sent until pressed, check out sends barcode and student number', (t) async {
+    final log = <String>[];
+    await boot(t, LibraryScreen(api: fake4('teacher', log)), ar: false);
+    expect(find.text('Dune'), findsOneWidget);
+    await t.tap(find.text('Desk'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Check out'));
+    await t.pumpAndSettle();
+    expect(find.text('Enter the barcode.'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.byType(TextField).at(0), 'B-1');
+    await t.enterText(find.byType(TextField).at(1), 'S5');
+    await t.tap(find.text('Check out'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /loans/checkout')), allOf(contains('B-1'), contains('S5')));
+    expect(find.textContaining('2026-12-14'), findsOneWidget);
+  });
+
+  testWidgets('library desk: return shows the late fine', (t) async {
+    await boot(t, LibraryScreen(api: fake4('teacher', [])), ar: false);
+    await t.tap(find.text('Desk'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), 'B-1');
+    await t.tap(find.text('Return'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('3 days late'), findsOneWidget);
+    expect(find.textContaining('3.00'), findsOneWidget);
+  });
+
+  testWidgets('student library: overdue loan flagged, reserve sends the book', (t) async {
+    final log = <String>[];
+    await boot(t, MyLibraryScreen(api: fake4('student', log)), ar: false);
+    expect(find.text('Overdue'), findsOneWidget);
+    await t.tap(find.text('Reserve'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /my/reserve')), contains('"book_id":1'));
+  });
+
+  testWidgets('parent events: register sends, cancel asks first', (t) async {
+    final log = <String>[];
+    await boot(t, EventsScreen(api: fake4('parent', log)), ar: false);
+    await t.tap(find.text('Register').first);
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST /my/events/3/register') && l.contains('"student_id":7')), true);
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    expect(find.text('Cancel registration?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('DELETE')), false);
+    await t.tap(find.text('Yes'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('DELETE /my/events/4/register/7')), true);
+  });
+
+  testWidgets('staff events: open event, check a student in', (t) async {
+    final log = <String>[];
+    await boot(t, EventsScreen(api: fake4('teacher', log)), ar: false);
+    await t.tap(find.text('Science fair'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Check in'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST /events/3/checkin') && l.contains('"student_id":7')), true);
+  });
+
+  testWidgets('clinic: visits and overdue vaccines', (t) async {
+    await boot(t, ClinicScreen(api: fake4('branch_admin', [])), ar: false);
+    expect(find.text('Headache'), findsOneWidget);
+    await t.tap(find.text('Vaccines due'));
+    await t.pumpAndSettle();
+    expect(find.text('MMR'), findsOneWidget);
   });
 }
