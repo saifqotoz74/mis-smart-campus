@@ -37,9 +37,7 @@ class _StaffEvents extends StatelessWidget {
                 final e = l[i];
                 final st = eventState('${e['status']}');
                 final cap = (e['capacity'] as num?) ?? 0;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
+                return RowCard(leading: const Icon(Icons.event_outlined), margin: EdgeInsets.zero, 
                     minVerticalPadding: 12,
                     title: Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}\n${tf('{r} registered', {'r': '${e['registered'] ?? 0}'})}${cap > 0 ? ' / $cap' : ''} · ${tf('{n} checked in', {'n': '${e['checked_in'] ?? 0}'})}'),
@@ -49,8 +47,7 @@ class _StaffEvents extends StatelessWidget {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => EventScreen(api: api, id: e['id'] as int)));
                       reload();
                     },
-                  ),
-                );
+                  );
               },
             ),
           );
@@ -105,11 +102,11 @@ class _EventScreenState extends State<EventScreen> {
             final canWrite = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) || widget.api.user?['role'] == 'teacher';
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Panel(children: [
-                  Text('${e['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('${e['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: Colors.black54)),
+                  Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                   if ('${e['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${e['description']}')),
                   const SizedBox(height: 8),
                   Pill(t(st.$1), color: st.$2),
@@ -126,15 +123,13 @@ class _EventScreenState extends State<EventScreen> {
                 SectionTitle(t('Registered')),
                 if (regs.isEmpty) Text(t('Nobody has registered yet.')),
                 for (final r in regs)
-                  Card(
-                    child: ListTile(
+                  RowCard(leading: const Icon(Icons.event_outlined), 
                       title: Text('${r['full_name']}'),
                       subtitle: Text('${r['student_no']}'),
                       trailing: '${r['checked_in_at'] ?? ''}'.isNotEmpty
                           ? Pill(t('Checked in'), color: okColor, icon: Icons.check_circle)
                           : (canWrite ? OutlinedButton(onPressed: () => checkIn(r), child: Text(t('Check in'))) : null),
                     ),
-                  ),
               ]),
             );
           },
@@ -190,7 +185,7 @@ class _MyEventsState extends State<_MyEvents> {
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: Colors.black54)),
+                        Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Row(children: [
                           if (e['attended'] == true) Pill(t('Attended'), color: okColor, icon: Icons.check_circle) else if (e['registered'] == true) Pill(t('Registered'), color: infoColor),
