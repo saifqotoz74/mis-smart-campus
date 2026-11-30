@@ -27,6 +27,11 @@ import 'package:mis_campus/screens/students.dart';
 import 'package:mis_campus/screens/hr.dart';
 import 'package:mis_campus/screens/form_screen.dart';
 import 'package:mis_campus/screens/forms.dart';
+import 'package:mis_campus/theme.dart';
+import 'package:mis_campus/ui.dart';
+import 'package:mis_campus/screens/home.dart';
+import 'package:mis_campus/screens/shell.dart';
+import 'package:mis_campus/screens/login.dart';
 import 'package:mis_campus/screens/hr_plus.dart';
 import 'package:mis_campus/screens/payroll_edit.dart';
 import 'package:mis_campus/screens/export_screen.dart';
@@ -112,6 +117,7 @@ void main() {
   batch16();
   batch17();
   batch18();
+  restyle1();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2068,3 +2074,114 @@ void batch18() {
     expect(canGradeQuiz('parent'), false);
   });
 }
+
+Api fakeR(String role) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    if (p == '/login') return j({'error': 'Wrong username or password'}, 401);
+    if (p == '/dashboard') return j({'students': 312, 'attendance_today': {'present': 280, 'late': 4, 'absent': 8}, 'open_applications': 7, 'fees_outstanding_cents': 2580000});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'Nour', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+Future<void> bootApp(WidgetTester t, Widget w, {bool ar = false}) async {
+  SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+  await t.binding.setSurfaceSize(const Size(420, 900));
+  await t.pumpWidget(MaterialApp(theme: buildTheme(I18n.i.ar), builder: (c, ch) => Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!), home: w));
+  await t.pumpAndSettle();
+}
+
+void restyle1() {
+  test('theme: tokens and fonts', () {
+    final ar = buildTheme(true), en = buildTheme(false);
+    expect(ar.scaffoldBackgroundColor, paper);
+    expect(ar.colorScheme.primary, brand);
+    expect(ar.textTheme.bodyMedium!.fontFamily, 'PlexAr');
+    expect(ar.textTheme.bodyMedium!.fontSize, 16);
+    expect(ar.textTheme.bodyMedium!.height, 1.8);
+    expect(en.textTheme.bodyMedium!.fontSize, 14);
+    expect(en.textTheme.headlineMedium!.fontFamily, 'Fraunces');
+    expect(en.textTheme.headlineMedium!.fontSize, 31);
+    expect(en.cardTheme.shape, isA<RoundedRectangleBorder>());
+  });
+
+  testWidgets('login: both languages are shown, switching works, a wrong password shows a message with an icon', (t) async {
+    await bootApp(t, LoginScreen(api: fakeR('teacher'), onDone: () {}));
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('العربية'), findsOneWidget);
+    await t.tap(find.text('العربية'));
+    await t.pumpAndSettle();
+    expect(I18n.i.ar, true);
+    await t.tap(find.text('English'));
+    await t.pumpAndSettle();
+    expect(I18n.i.ar, false);
+    await t.enterText(find.byType(TextField).first, 'nour');
+    await t.enterText(find.byType(TextField).at(1), 'badpass');
+    await t.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await t.pumpAndSettle();
+    expect(find.text('Wrong username or password'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsWidgets);
+  });
+
+  testWidgets('login: password can be shown and hidden', (t) async {
+    await bootApp(t, LoginScreen(api: fakeR('teacher'), onDone: () {}));
+    expect(pwField(t).obscureText, true);
+    await t.tap(find.byIcon(Icons.visibility_outlined));
+    await t.pumpAndSettle();
+    expect(pwField(t).obscureText, false);
+  });
+
+  testWidgets('home: the hero shows the student count and rows show the rest', (t) async {
+    await bootApp(t, Scaffold(body: HomeScreen(api: fakeR('branch_admin'))));
+    expect(find.text('312'), findsOneWidget);
+    expect(find.text('Active students'), findsOneWidget);
+    expect(find.text('284 / 292'), findsOneWidget);
+    expect(find.text('Open applications'), findsOneWidget);
+    expect(find.text('25800.00'), findsOneWidget);
+  });
+
+  testWidgets('shell: four places in the bar, the rest under More, language and sign out there too', (t) async {
+    await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}));
+    for (final x in ['Home', 'Dashboards', 'Students', 'Admissions', 'More']) {
+      expect(find.text(x), findsWidgets);
+    }
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('العربية'), findsWidgets);
+    await t.tap(find.text('Events'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Events'), findsOneWidget);
+  });
+
+  testWidgets('offline banner shows only when the last request could not reach the server', (t) async {
+    await bootApp(t, const Scaffold(body: OfflineBanner()));
+    expect(find.textContaining('offline'), findsNothing);
+    Api.offline.value = true;
+    await t.pumpAndSettle();
+    expect(find.textContaining('offline'), findsOneWidget);
+    Api.offline.value = false;
+    await t.pumpAndSettle();
+    expect(find.textContaining('offline'), findsNothing);
+  });
+
+  testWidgets('empty state offers one next step, error offers retry', (t) async {
+    var tapped = 0;
+    await bootApp(t, Scaffold(body: EmptyBox(icon: Icons.inbox, text: 'Nothing here', actionLabel: 'Retry', onAction: () => tapped++)));
+    await t.tap(find.widgetWithText(FilledButton, 'Retry'));
+    expect(tapped, 1);
+  });
+
+  testWidgets('rise respects reduced motion', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await t.pumpWidget(const MaterialApp(home: MediaQuery(data: MediaQueryData(disableAnimations: true), child: Scaffold(body: Rise(index: 3, child: Text('x'))))));
+    final o = t.widget<Opacity>(find.ancestor(of: find.text('x'), matching: find.byType(Opacity)).first);
+    expect(o.opacity, 1);
+  });
+}
+
+TextField pwField(WidgetTester t) => t.widget<TextField>(find.byType(TextField).at(1));
