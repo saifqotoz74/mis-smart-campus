@@ -8,10 +8,11 @@ import Grades from './Grades.jsx';
 import Timetable from './Timetable.jsx';
 import { Courses, MyHomework, MyExams } from './Lms.jsx';
 import { Fees, Portal } from './Fees.jsx';
+import { Inventory, Events, Teaching } from './Ops.jsx';
 
 // A screen that is not ported yet opens in the classic version, so nothing is lost while the React app grows.
 function Classic({ parts }) {
   const hash = '#/' + parts.join('/');
   return <div><h1>{t('Not in the new version yet')}</h1><p className="muted">{t('This screen still works in the classic version.')}</p><p><a className="btn" href={'/' + hash}>{t('Open in classic version')}</a></p></div>;
 }
-export const PAGES = { '': Home, students: Students, student: StudentDetail, attendance: Attendance, grades: Grades, timetable: Timetable, fees: Fees, portal: Portal, lms: Courses, myhw: MyHomework, myexams: MyExams, __classic: Classic };
+export const PAGES = { '': Home, students: Students, student: StudentDetail, attendance: Attendance, grades: Grades, timetable: Timetable, fees: Fees, inventory: Inventory, events: Events, teacher: Teaching, portal: Portal, lms: Courses, myhw: MyHomework, myexams: MyExams, __classic: Classic };
