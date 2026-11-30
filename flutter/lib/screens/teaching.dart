@@ -23,7 +23,7 @@ class TeachingScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))])),
+          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))])),
           Expanded(child: TabBarView(children: [_Queue(api: api), _Plans(api: api)])),
         ]),
       );
@@ -48,12 +48,11 @@ class _QueueState extends State<_Queue> {
           final total = (d['total'] as num?) ?? 0;
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing waiting. All marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
               SectionTitle(tf('Homework hand-ins ({n})', {'n': '${hw.length}'})),
               for (final x in hw)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.cast_for_education_outlined), 
                     title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text([x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')),
                     trailing: const Icon(Icons.chevron_right),
@@ -62,10 +61,9 @@ class _QueueState extends State<_Queue> {
                       if (mounted) setState(() => v++);
                     },
                   ),
-                ),
               SectionTitle(tf('Written quiz answers ({n})', {'n': '${wr.length}'})),
-              if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: Colors.black54, fontSize: 13)),
-              for (final x in wr) Card(child: ListTile(title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text([x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · ')))),
+              if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: ink2, fontSize: 13)),
+              for (final x in wr) RowCard(leading: const Icon(Icons.cast_for_education_outlined), title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text([x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · '))),
             ]),
           );
         },
@@ -140,7 +138,7 @@ class _PlansState extends State<_Plans> {
     final teacher = role == 'teacher', rev = isReviewer(role);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: teacher ? FloatingActionButton.extended(onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('New lesson plan'))) : null,
+      floatingActionButton: teacher ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('New lesson plan'))) : null,
       body: Loader<Map>(
         reloadKey: v,
         load: () async => (await widget.api.call('GET', '/lesson-plans')) as Map,
@@ -158,9 +156,9 @@ class _PlansState extends State<_Plans> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(child: Text('${p['topic']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                        Pill(t('${p['status']}'), color: p['status'] == 'approved' ? okColor : p['status'] == 'returned' ? badColor : p['status'] == 'submitted' ? warnColor : Colors.black54),
+                        Pill(t('${p['status']}'), color: p['status'] == 'approved' ? okColor : p['status'] == 'returned' ? badColor : p['status'] == 'submitted' ? warnColor : ink2),
                       ]),
-                      Text([tf('Week of {d}', {'d': '${p['week_of']}'}), '${p['grade_name']} ${p['class_name']}', p['subject_name'], if (rev) p['teacher_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: Colors.black54)),
+                      Text([tf('Week of {d}', {'d': '${p['week_of']}'}), '${p['grade_name']} ${p['class_name']}', p['subject_name'], if (rev) p['teacher_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
                       if ('${p['objectives'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['objectives']}')),
                       if ('${p['review_note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Reviewer')}: ${p['review_note']}', style: const TextStyle(color: warnColor))),
                       Padding(
@@ -244,12 +242,12 @@ class _PlanFormState extends State<PlanForm> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t(widget.plan == null ? 'New lesson plan' : 'Edit lesson plan'))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
           if (widget.plan == null)
             FutureBuilder<Map>(
               future: opts,
