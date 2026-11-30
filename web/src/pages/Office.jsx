@@ -1,10 +1,12 @@
 import React from 'react';
+import ApplicationDetail from './ApplicationDetail.jsx';
 import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
 
 const cap = (s) => (s ? t(s[0].toUpperCase() + s.slice(1)) : '');
 const STATUSES = ['', 'submitted', 'review', 'interview', 'accepted', 'waitlisted', 'rejected'];
 
-export function Admissions({ query }) {
+export function Admissions({ query, parts }) {
+  if (parts && parts[1]) return <ApplicationDetail id={parts[1]} />;
   const status = query.get('status') || '';
   const st = useLoad(() => api('GET', '/applications' + (status ? '?status=' + status : '')), [status]);
   return (
@@ -12,7 +14,7 @@ export function Admissions({ query }) {
       <div className="row">{STATUSES.map((s) => <a key={s} className={'btn' + (s === status ? '' : ' alt')} href={'#/admissions' + (s ? '?status=' + s : '')}>{s ? cap(s) : t('All')}</a>)}</div>
       <Screen state={st}>{(d) => (
         <Card>{d.applications.length ? d.applications.map((a) => (
-          <div className="item" key={a.id}><div className="main"><a className="t" href={'/#/admissions/' + a.id}>{a.applicant_name}</a>
+          <div className="item" key={a.id}><div className="main"><a className="t" href={'#/admissions/' + a.id}>{a.applicant_name}</a>
             <div className="muted small">{[a.grade_name, a.year_name, a.guardian_phone].filter(Boolean).join(' · ')}</div></div>
             <Badge>{cap(a.status)}</Badge></div>
         )) : <p className="muted">{t('No applications.')}</p>}</Card>
