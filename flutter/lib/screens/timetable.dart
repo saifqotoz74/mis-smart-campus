@@ -40,14 +40,14 @@ class _TimetableScreenState extends State<TimetableScreen> {
   Widget build(BuildContext context) => Column(children: [
         if (isTeacher)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
             child: SegmentedButton<bool>(
               segments: [ButtonSegment(value: true, label: Text(t('My schedule')), icon: const Icon(Icons.person_outline)), ButtonSegment(value: false, label: Text(t('By class')), icon: const Icon(Icons.groups_outlined))],
               selected: {mine},
               onSelectionChanged: (v) => setState(() => mine = v.first),
             ),
           ),
-        if (!mine) Padding(padding: const EdgeInsets.all(12), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
+        if (!mine) Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
         Expanded(
           child: mine
               ? Loader<Map>(load: () async => (await widget.api.call('GET', '/my/timetable')) as Map, builder: (c, d, r) => _Week(slots: (d['slots'] as List?) ?? [], showClass: true, onRefresh: r))
@@ -70,25 +70,25 @@ class _Week extends StatelessWidget {
     final today = DateTime.now().weekday % 7;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
+      child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24), children: [
         for (final d in (days.keys.toList()..sort())) ...[
           SectionTitle(t(weekdays[d]), trailing: d == today ? Pill(t('Today'), color: brand, icon: Icons.today) : null),
-          Panel(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), children: [
+          Rise(index: d, child: Panel(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), children: [
             for (final s in days[d]!)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(children: [
-                  CircleAvatar(radius: 16, backgroundColor: const Color(0xFFE6F0ED), child: Text('${s['period']}', style: const TextStyle(color: brand, fontWeight: FontWeight.w700))),
+                  CircleAvatar(radius: 20, backgroundColor: d == today ? brand : brandTint, child: Text('${s['period']}', style: TextStyle(color: d == today ? Colors.white : brandDark, fontFamily: displayFont, fontWeight: FontWeight.w700))),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${s['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text([if (showClass) '${s['grade_name'] ?? ''} ${s['class_name'] ?? ''}'.trim(), if (!showClass && s['teacher_name'] != null) '${s['teacher_name']}', if ('${s['room'] ?? ''}'.isNotEmpty) '${t('Room')} ${s['room']}'].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                      Text('${s['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                      Text([if (showClass) '${s['grade_name'] ?? ''} ${s['class_name'] ?? ''}'.trim(), if (!showClass && s['teacher_name'] != null) '${s['teacher_name']}', if ('${s['room'] ?? ''}'.isNotEmpty) '${t('Room')} ${s['room']}'].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 13, color: ink2)),
                     ]),
                   ),
                 ]),
               ),
-          ]),
+          ])),
         ],
       ]),
     );
