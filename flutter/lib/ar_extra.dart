@@ -101,6 +101,8 @@ const Map<String, String> arExtra = {
   "Approve": "اعتماد",
   "Average progress": "متوسط التقدم",
   "Base": "الأساسي",
+  "Allowances": "البدلات",
+  "Deductions": "الخصومات",
   "Classes without a course": "فصول بلا مقرر",
   "Courses completed": "مقررات مكتملة",
   "Create order": "إنشاء أمر شراء",
