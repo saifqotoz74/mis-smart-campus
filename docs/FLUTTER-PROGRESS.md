@@ -83,3 +83,10 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Clinic: super_admin and branch_admin can log a visit (student search, complaint, action, medication, dose, outcome). Sent home or referred asks for confirmation first because the parent is told.
 - New dependency: file_picker ^13.4.1 (only imported in lib/files.dart). It is not build-tested here. If the Android build fails on it, remove it from pubspec.yaml and make the picker in lib/files.dart throw "not available".
 - Tests: 67 pass.
+
+## Batch 13 (v2.13.0+15): cafeteria sales, wallet limit, issue and deactivate smart ID
+
+- Cafeteria: super_admin and branch_admin get a "New sale" button. Pick a student, see balance, spent today and limit, pick menu items, confirm, charge. An allergy warning from the server asks again before it overrides.
+- Wallet limit: admins set it in the sale screen. A parent sets it for their own child on the family home. Amount is in pounds, empty means no limit.
+- Smart ID: admins issue a card to a student or a staff member (parents are not listed) after confirming that the old card stops working. Tapping an active card deactivates it with a reason after confirming.
+- Tests: all pass. Not run on a phone.
