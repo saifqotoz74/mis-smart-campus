@@ -28,5 +28,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Clinic (admin): visits list and vaccines due. Recording a new visit is not in the app yet.
 - Tests: 27 pass. Not run on a real phone, no pixel check.
 
+## Batch 5 (v2.5.0+7): admissions, cafeteria, transport
+- Admissions: funnel counts, status filter, search, application detail, move along the flow (decisions ask first, interview asks for date and time; the server still limits who may decide). Enrolling into a class and new applications are not in the app yet.
+- Cafeteria (read only): 30 day sales, best sellers, daily totals, menu with prices and allergens. Sales, top-ups and refunds are not in the app.
+- Transport (read only): routes, stops, riders and who boarded today.
+- Tests: 31 pass. Not run on a real phone, no pixel check.
+
 ## Next
  the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
