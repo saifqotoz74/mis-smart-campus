@@ -1,0 +1,103 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+const baseUrl = String.fromEnvironment('MIS_BASE', defaultValue: 'https://mis-smart-campus.vercel.app');
+
+class ApiError implements Exception {
+  final String message;
+  final int status;
+  ApiError(this.message, this.status);
+  @override
+  String toString() => message;
+}
+
+/// One client for the same /api/v1 the web apps use.
+class Api {
+  Api({http.Client? client}) : _http = client ?? http.Client();
+  final http.Client _http;
+  String? token;
+  Map<String, dynamic>? user;
+  void Function()? onSignedOut;
+
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    token = p.getString('token');
+    final u = p.getString('user');
+    user = u == null ? null : jsonDecode(u) as Map<String, dynamic>;
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    if (token == null) {
+      await p.remove('token');
+      await p.remove('user');
+    } else {
+      await p.setString('token', token!);
+      await p.setString('user', jsonEncode(user));
+    }
+  }
+
+  Future<dynamic> call(String method, String path, {Map<String, dynamic>? body}) async {
+    final req = http.Request(method, Uri.parse('$baseUrl/api/v1$path'));
+    req.headers['content-type'] = 'application/json';
+    if (token != null) req.headers['authorization'] = 'Bearer $token';
+    if (body != null) req.body = jsonEncode(body);
+    final res = await http.Response.fromStream(await _http.send(req));
+    dynamic j;
+    try {
+      j = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      j = {};
+    }
+    if (res.statusCode == 401 && token != null && !path.startsWith('/login')) {
+      token = null;
+      user = null;
+      await _save();
+      onSignedOut?.call();
+      throw ApiError('Session ended. Please sign in again.', 401);
+    }
+    if (res.statusCode >= 400) throw ApiError((j is Map ? j['error'] : null)?.toString() ?? 'Request failed (${res.statusCode})', res.statusCode);
+    return j;
+  }
+
+  Future<void> login(String username, String password, {String? code}) async {
+    final j = await call('POST', '/login', body: {'username': username, 'password': password, if (code != null && code.isNotEmpty) 'code': code});
+    token = j['token'];
+    user = Map<String, dynamic>.from(j['user']);
+    await _save();
+  }
+
+  Future<void> logout() async {
+    try {
+      await call('POST', '/logout', body: {});
+    } catch (_) {}
+    token = null;
+    user = null;
+    await _save();
+  }
+
+  /// Swap the token for a fresh one when under 3 hours are left (server stops this 7 days after sign-in).
+  Future<void> refreshIfNeeded() async {
+    final t = token;
+    if (t == null) return;
+    final exp = tokenExpiry(t);
+    if (exp == null || exp.difference(DateTime.now()).inHours >= 3) return;
+    try {
+      final j = await call('POST', '/session/refresh', body: {});
+      token = j['token'];
+      user = Map<String, dynamic>.from(j['user']);
+      await _save();
+    } catch (_) {}
+  }
+}
+
+DateTime? tokenExpiry(String token) {
+  try {
+    final body = token.split('.')[0];
+    final j = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(body)))) as Map<String, dynamic>;
+    return DateTime.fromMillisecondsSinceEpoch((j['exp'] as num).toInt());
+  } catch (_) {
+    return null;
+  }
+}
