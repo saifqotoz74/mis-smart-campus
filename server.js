@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
   const p = req.url.split('?')[0];
   const im = /^\/icons\/icon-(\d+)\.png$/.exec(p);
   if (im && SIZES.includes(Number(im[1]))) { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(icon(Number(im[1]))); }
-  const file = path.join(__dirname, 'public', p === '/' ? 'index.html' : p);
+  const file = path.join(__dirname, 'public', p === '/' ? 'index.html' : p.endsWith('/') ? p + 'index.html' : p);
   if (!file.startsWith(path.join(__dirname, 'public'))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
