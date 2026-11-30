@@ -1,3 +1,4 @@
+import 'export_screen.dart';
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
@@ -72,6 +73,7 @@ class _AdminScreenState extends State<AdminScreen> {
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.all(12), children: [
               if (err != null) Text(err!, style: const TextStyle(color: badColor)),
+              Card(child: ListTile(minVerticalPadding: 12, leading: const Icon(Icons.download_outlined), title: Text(t('Export CSV'), style: const TextStyle(fontWeight: FontWeight.w700)), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),
               for (final x in b) Card(child: ListTile(title: Text('${x['code']} ${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${x['city'] ?? ''}'), trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor) : Pill(t('Closed'), color: badColor))),
               if (u.isNotEmpty) SectionTitle(t('Users')),
