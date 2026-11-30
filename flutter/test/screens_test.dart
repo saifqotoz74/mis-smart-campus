@@ -15,6 +15,7 @@ import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/teaching.dart';
 import 'package:mis_campus/screens/office.dart';
 import 'package:mis_campus/screens/academics.dart';
 import 'package:mis_campus/screens/admin.dart';
@@ -78,6 +79,7 @@ void main() {
   batch8();
   batch9();
   batch10();
+  batch11();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -857,5 +859,69 @@ void batch10() {
     await boot(t, AdminScreen(api: fake10('executive', [])));
     expect(find.text('CAI Cairo'), findsOneWidget);
     expect(find.text('Mona'), findsNothing);
+  });
+}
+
+Api fake11(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/teacher/queue') return j({'total': 1, 'homework': [{'homework_id': 5, 'title': 'Fractions', 'full_name': 'Ali', 'class_name': '1A', 'subject_name': 'Math', 'late': 1}], 'written': []});
+    if (p == '/lesson-plans' && r.method == 'GET') return j({'plans': [{'id': 4, 'topic': 'Decimals', 'status': role == 'teacher' ? 'draft' : 'submitted', 'week_of': '2026-12-06', 'grade_name': 'G1', 'class_name': 'A', 'subject_name': 'Math', 'teacher_name': 'Mona', 'objectives': '', 'review_note': ''}]});
+    if (p == '/lesson-plans/4/submit' || p == '/lesson-plans/4/review') return j({'ok': true});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1};
+  return api;
+}
+
+void batch11() {
+  test('plan form check', () {
+    expect(planProblem(null, 1, '2026-12-06', 'x'), isNotNull);
+    expect(planProblem(1, 1, 'soon', 'x'), isNotNull);
+    expect(planProblem(1, 1, '2026-12-06', ' '), isNotNull);
+    expect(planProblem(1, 1, '2026-12-06', 'Decimals'), null);
+    expect(isReviewer('principal'), true);
+    expect(isReviewer('teacher'), false);
+  });
+
+  testWidgets('teaching: queue shows hand-ins', (t) async {
+    await boot(t, TeachingScreen(api: fake11('teacher', [])), ar: false);
+    expect(find.text('1 waiting to be marked.'), findsOneWidget);
+    expect(find.text('Ali'), findsOneWidget);
+    expect(find.textContaining('late'), findsOneWidget);
+  });
+
+  testWidgets('teaching: a teacher submits a plan only after confirming', (t) async {
+    final log = <String>[];
+    await boot(t, TeachingScreen(api: fake11('teacher', log)), ar: false);
+    await t.tap(find.text('Lesson plans'));
+    await t.pumpAndSettle();
+    expect(find.text('Decimals'), findsOneWidget);
+    expect(find.text('Approve'), findsNothing);
+    await t.tap(find.widgetWithText(FilledButton, 'Submit'));
+    await t.pumpAndSettle();
+    expect(find.text('Send this plan for review?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Submit').last);
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST /lesson-plans/4/submit')), true);
+  });
+
+  testWidgets('teaching: a principal approves after confirming, cannot edit', (t) async {
+    final log = <String>[];
+    await boot(t, TeachingScreen(api: fake11('principal', log)), ar: false);
+    await t.tap(find.text('Lesson plans'));
+    await t.pumpAndSettle();
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('New lesson plan'), findsNothing);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await t.pumpAndSettle();
+    expect(find.text('Approve this plan?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /lesson-plans/4/review')), contains('"decision":"approved"'));
   });
 }
