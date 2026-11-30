@@ -24,22 +24,57 @@ class _StudentsScreenState extends State<StudentsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: import, icon: const Icon(Icons.upload_file), label: Text(t('Import students'))) : null,
+        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: import, icon: const Icon(Icons.upload_file), label: Text(t('Import students'))) : null,
         body: _body(),
       );
 
   Widget _body() => Column(children: [
-        Padding(padding: const EdgeInsets.all(12), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white), onSubmitted: (v) => setState(() => q = v))),
+        Padding(padding: const EdgeInsets.all(gutter), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), onSubmitted: (v) => setState(() => q = v))),
         Expanded(
           child: FutureBuilder(
             key: ValueKey('$q-$rev'),
             future: widget.api.call('GET', '/students?q=${Uri.encodeQueryComponent(q)}'),
             builder: (c, s) {
-              if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+              if (s.connectionState != ConnectionState.done) return const Skeleton();
               if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => q = '$q '.trimRight()));
               final l = (s.data as Map)['students'] as List;
               if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: t('No students found.'));
-              return ListView(children: [for (final x in l) ListTile(minVerticalPadding: 12, title: Text(x['full_name']), subtitle: Text('${x['student_no']} · ${x['grade_name'] != null ? '${x['grade_name']} ${x['class_name']}' : t('no class')}'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => StudentDetailScreen(api: widget.api, id: x['id'] as int, name: x['full_name']))))]);
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
+                itemCount: l.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (c, i) {
+                  final x = l[i];
+                  final name = '${x['full_name']}';
+                  return Rise(
+                    index: i < 8 ? i : 0,
+                    child: Material(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(rCard),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(rCard),
+                        onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => StudentDetailScreen(api: widget.api, id: x['id'] as int, name: name))),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 68),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
+                          child: Row(children: [
+                            CircleAvatar(radius: 22, backgroundColor: brandTint, child: Text(name.isEmpty ? '?' : String.fromCharCode(name.runes.first), style: const TextStyle(color: brandDark, fontWeight: FontWeight.w700))),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                                Text('${x['student_no']} · ${x['grade_name'] != null ? '${x['grade_name']} ${x['class_name']}' : t('no class')}', style: const TextStyle(color: ink2, fontSize: 13)),
+                              ]),
+                            ),
+                            Icon(Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
             },
           ),
         ),
