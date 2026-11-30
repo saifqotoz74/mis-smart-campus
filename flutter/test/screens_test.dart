@@ -13,6 +13,7 @@ import 'package:mis_campus/screens/transport.dart';
 import 'package:mis_campus/screens/comms.dart';
 import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/questions.dart';
+import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/chat.dart';
 import 'package:mis_campus/screens/clinic.dart';
 import 'package:mis_campus/screens/events.dart';
@@ -64,6 +65,7 @@ void main() {
   batch4();
   batch5();
   batch6();
+  batch7();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -534,5 +536,50 @@ void batch6() {
   testWidgets('announcements: teachers cannot compose', (t) async {
     await boot(t, CommsScreen(api: fake6('principal', [])), ar: false);
     expect(find.text('New announcement'), findsNothing);
+  });
+}
+
+Api fake7(String role) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    if (p == '/portal') return j({'children': [
+      {'id': 7, 'full_name': 'Sara', 'student_no': 'S5', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000},
+      {'id': 8, 'full_name': 'Omar', 'student_no': 'S6', 'class_name': '2B', 'grade_name': 'G1', 'attendance_30d': {}, 'recent_attendance': [], 'invoices': [], 'balance_cents': 0}]});
+    if (p == '/my/wallet') return j({'children': [
+      {'student': {'id': 7, 'full_name': 'Sara'}, 'wallet': {'balance_cents': 12000, 'daily_limit_cents': 0, 'spent_today_cents': 500}, 'transactions': [{'kind': 'purchase', 'amount_cents': -500, 'day': '2026-11-30', 'note': 'Juice'}]},
+      {'student': {'id': 8, 'full_name': 'Omar'}, 'wallet': {'balance_cents': 99900, 'daily_limit_cents': 0, 'spent_today_cents': 0}, 'transactions': []}]});
+    if (p == '/my/transport') return j({'children': [{'student': {'id': 7}, 'route': {'name': 'Route A', 'stop': 'Gate', 'pickup_time': '07:00'}, 'today': []}, {'student': {'id': 8}, 'route': null, 'today': []}]});
+    if (p == '/my/health') return j({'children': [{'student': {'id': 7}, 'profile': {'allergies': 'Peanuts'}, 'overdue': 1}, {'student': {'id': 8}, 'profile': {}, 'overdue': 0}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch7() {
+  test('childById finds either shape', () {
+    expect(childById([{'student': {'id': 1}}, {'id': 2}], 2), {'id': 2});
+    expect(childById([{'student': {'id': 1}}], 1), isNotNull);
+    expect(childById([], 1), isNull);
+  });
+
+  testWidgets('my family: shows the first child, switching child changes every section', (t) async {
+    t.view.physicalSize = const Size(800, 4000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await boot(t, PortalScreen(api: fake7('parent')), ar: false);
+    await t.pumpAndSettle();
+    expect(find.text('Sara'), findsWidgets);
+    expect(find.text('5.00'), findsWidgets);
+    expect(find.text('Route A'), findsOneWidget);
+    expect(find.textContaining('Peanuts', skipOffstage: false), findsWidgets);
+    expect(find.text('999.00'), findsNothing);
+    await t.tap(find.widgetWithText(ChoiceChip, 'Omar'));
+    await t.pumpAndSettle();
+    expect(find.text('999.00'), findsOneWidget);
+    expect(find.text('Not on a school bus.'), findsOneWidget);
+    expect(find.textContaining('Peanuts', skipOffstage: false), findsNothing);
+    expect(find.text('Route A', skipOffstage: false), findsNothing);
   });
 }
