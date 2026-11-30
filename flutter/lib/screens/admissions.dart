@@ -45,7 +45,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWriteAdmissions(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New application'))) : null,
+        floatingActionButton: canWriteAdmissions(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New application'))) : null,
         body: _body(),
       );
 
@@ -69,7 +69,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: TextField(
-            decoration: InputDecoration(hintText: t('Search name or phone'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+            decoration: InputDecoration(hintText: t('Search name or phone'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             textInputAction: TextInputAction.search,
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
@@ -97,9 +97,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                   itemBuilder: (c, i) {
                     final a = l[i];
                     final s = appState('${a['status']}');
-                    return Card(
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
+                    return RowCard(leading: const Icon(Icons.how_to_reg_outlined), margin: EdgeInsets.zero, 
                         minVerticalPadding: 12,
                         title: Text('${a['applicant_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text('${a['grade_name']} · ${a['year_name']}\n${a['guardian_name']} · ${a['guardian_phone']}'),
@@ -109,8 +107,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                           await Navigator.push(c, MaterialPageRoute(builder: (_) => ApplicationScreen(api: widget.api, id: a['id'] as int)));
                           if (mounted) setState(() => version++);
                         },
-                      ),
-                    );
+                      );
                   },
                 ),
               );
@@ -174,9 +171,9 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
             final a = d['application'] as Map;
             final s = appState('${a['status']}');
             final next = admissionFlow['${a['status']}'] ?? [];
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Text('${a['applicant_name']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text('${a['applicant_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Pill(t(s.$1), color: s.$2),
                 row('Grade', '${a['grade_name']} · ${a['year_name']}'),
@@ -251,7 +248,7 @@ class _EnrollBoxState extends State<EnrollBox> {
           if (s.hasError) return Text(niceError(s.error!), style: const TextStyle(color: badColor));
           if (!s.hasData) return const LinearProgressIndicator();
           final opts = enrollChoices(s.data!, widget.app);
-          if (opts.isEmpty) return Text(t('No class of this grade and year has a free seat.'), style: const TextStyle(color: Colors.black54));
+          if (opts.isEmpty) return Text(t('No class of this grade and year has a free seat.'), style: const TextStyle(color: ink2));
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
