@@ -7,6 +7,9 @@ import 'package:mis_campus/api.dart';
 import 'package:mis_campus/i18n.dart';
 import 'package:mis_campus/screens/account.dart';
 import 'package:mis_campus/screens/attendance.dart';
+import 'package:mis_campus/screens/admissions.dart';
+import 'package:mis_campus/screens/cafeteria.dart';
+import 'package:mis_campus/screens/transport.dart';
 import 'package:mis_campus/screens/chat.dart';
 import 'package:mis_campus/screens/clinic.dart';
 import 'package:mis_campus/screens/events.dart';
@@ -56,6 +59,7 @@ void main() {
   batch2();
   batch3();
   batch4();
+  batch5();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -391,5 +395,66 @@ void batch4() {
     await t.tap(find.text('Vaccines due'));
     await t.pumpAndSettle();
     expect(find.text('MMR'), findsOneWidget);
+  });
+}
+
+Api fake5(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/admissions/funnel') return j({'funnel': {'submitted': 1, 'review': 2, 'accepted': 1, 'enrolled': 0}, 'total': 4});
+    if (p == '/applications') return j({'applications': [{'id': 5, 'applicant_name': 'Lina', 'grade_name': 'KG1', 'year_name': '2026', 'guardian_name': 'Hana', 'guardian_phone': '010', 'status': 'review'}]});
+    if (p == '/applications/5' && r.method == 'GET') return j({'application': {'id': 5, 'applicant_name': 'Lina', 'grade_name': 'KG1', 'year_name': '2026', 'guardian_name': 'Hana', 'guardian_phone': '010', 'status': 'review', 'dob': '2021-01-01'}});
+    if (p == '/applications/5/status') return j({'ok': true});
+    if (p == '/cafeteria/analytics') return j({'daily': [{'day': '2026-11-29', 'sales_cents': 5000, 'tx': 4}], 'top_items': [{'name': 'Juice', 'qty': 9, 'revenue_cents': 4500}], 'wallet_liability_cents': 12000});
+    if (p == '/cafeteria/menu') return j({'items': [{'id': 1, 'name': 'Sandwich', 'category': 'Food', 'price_cents': 2500, 'allergens': 'wheat', 'active': 0}]});
+    if (p == '/transport/routes') return j({'routes': [{'id': 2, 'name': 'Route A', 'plate': 'XYZ', 'driver_name': 'Adel', 'riders': 3, 'stops': 2}]});
+    if (p == '/transport/routes/2') return j({'route': {'id': 2, 'name': 'Route A', 'plate': 'XYZ'}, 'stops': [{'seq': 1, 'name': 'Gate', 'pickup_time': '07:00'}], 'riders': [{'id': 1, 'full_name': 'Omar', 'student_no': 'S9', 'stop': 'Gate', 'today': 'board'}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch5() {
+  test('admissions flow: accepted and enrolled have no next step, rejected can reopen', () {
+    expect(admissionFlow['accepted'], isEmpty);
+    expect(admissionFlow['enrolled'], isEmpty);
+    expect(admissionFlow['rejected'], ['review']);
+    expect(admissionFlow['submitted'], isNot(contains('accepted')));
+  });
+
+  testWidgets('admissions: list and funnel, a decision asks first', (t) async {
+    final log = <String>[];
+    await boot(t, AdmissionsScreen(api: fake5('principal', log)), ar: false);
+    expect(find.text('Lina'), findsOneWidget);
+    await t.tap(find.text('Lina'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Accepted'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Move to'), findsWidgets);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.text('Yes'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /applications/5/status')), contains('"status":"accepted"'));
+  });
+
+  testWidgets('cafeteria: sales total and hidden menu item', (t) async {
+    await boot(t, CafeteriaScreen(api: fake5('finance', [])), ar: false);
+    expect(find.text('Juice'), findsOneWidget);
+    expect(find.text('50.00'), findsWidgets);
+    await t.tap(find.text('Menu'));
+    await t.pumpAndSettle();
+    expect(find.text('Sandwich'), findsOneWidget);
+    expect(find.text('Hidden'), findsOneWidget);
+  });
+
+  testWidgets('transport: route list, open route, rider boarded', (t) async {
+    await boot(t, TransportScreen(api: fake5('branch_admin', [])), ar: false);
+    await t.tap(find.text('Route A'));
+    await t.pumpAndSettle();
+    expect(find.text('Gate'), findsWidgets);
+    expect(find.text('Boarded today'), findsOneWidget);
   });
 }
