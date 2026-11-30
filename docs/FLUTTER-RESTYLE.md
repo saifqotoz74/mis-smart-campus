@@ -66,3 +66,10 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Inspected 420x900 Flutter renders in English and Arabic for staff, leave, catalog, book detail and visits. Test fixtures are synthetic. English button fonts were explicitly supplied to avoid the widget-test Ahem font; this does not replace device verification.
 - Other HR tabs, library desk/loans, clinic new-visit form and vaccine list still need individual layout work.
 - Review corrections: unavailable catalog books now say Not available with a block icon and terracotta chip. The initial hard FAB outline and English staff heading were render-fixture issues; regenerated captures preserve the production theme/shadows and initialize language before headings.
+
+## R8 (3.7.0+28): individual HR hiring, training and payroll layouts
+- Hiring: open-roles hero, role cards with department, status, candidate and hired counts.
+- Training: title and icon, date and hours chips, completion text with a progress bar.
+- Payroll list: month and status, large net figure, payslip count. Payroll detail: net hero, status pill, full-width Finalise button (still asks first).
+- Payslips show Base, Allowances and Deductions on separate labelled lines, so the amounts no longer reorder in right to left. Arabic entries added for Allowances and Deductions.
+- Behavior, routes and test hooks unchanged.
