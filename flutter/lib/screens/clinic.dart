@@ -95,10 +95,18 @@ class _ClinicScreenState extends State<ClinicScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(gutter),
                       itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (c, i) => RowCard(leading: const Icon(Icons.medical_services_outlined), margin: EdgeInsets.zero, title: Text('${l[i]['full_name']}'), subtitle: Text('${l[i]['student_no']}'), trailing: Pill('${l[i]['vaccine']}', color: warnColor)),
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (c, i) => Rise(index: i < 6 ? i : 0, child: Panel(children: [
+                        Row(children: [
+                          Container(width: 44, height: 44, decoration: BoxDecoration(color: saffronTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.vaccines_outlined, color: warnColor)),
+                          const SizedBox(width: 12),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${l[i]['full_name']}', style: Theme.of(c).textTheme.titleMedium), Text('${l[i]['student_no']}', style: const TextStyle(color: ink2))])),
+                        ]),
+                        const SizedBox(height: 14),
+                        Pill('${l[i]['vaccine']}', icon: Icons.vaccines_outlined, color: warnColor),
+                      ])),
                     ),
                   );
                 },
@@ -170,26 +178,45 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: paper);
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('Log a visit'))),
         body: ListView(padding: const EdgeInsets.all(gutter), children: [
-          if (student == null) ...[
-            TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
-            for (final x in found) RowCard(leading: const Icon(Icons.medical_services_outlined), title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x)),
-          ] else
-            RowCard(leading: const Icon(Icons.person), title: Text('${student!['full_name']}'), subtitle: Text('${student!['student_no']}'), trailing: TextButton(onPressed: () => setState(() => student = null), child: Text(t('Change')))),
-          const SizedBox(height: 12),
-          TextField(controller: complaint, decoration: deco('Complaint')),
-          const SizedBox(height: 12),
-          TextField(controller: action, decoration: deco('Action taken')),
-          const SizedBox(height: 12),
-          Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
-          const SizedBox(height: 12),
-          Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
-          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
+          Panel(children: [
+            Row(children: [
+              Container(width: 36, height: 36, decoration: BoxDecoration(color: infoTint, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.person_outline, color: infoColor, size: 20)),
+              const SizedBox(width: 10),
+              Text(t('Search name or number'), style: Theme.of(context).textTheme.titleSmall),
+            ]),
+            const SizedBox(height: 14),
+            if (student == null) ...[
+              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
+              for (final x in found) Padding(padding: const EdgeInsets.only(top: 8), child: RowCard(leading: const Icon(Icons.person_outline), margin: EdgeInsets.zero, title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x))),
+            ] else
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  const Icon(Icons.check_circle, color: brandDark),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${student!['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)), Text('${student!['student_no']}', style: const TextStyle(color: ink2))])),
+                  TextButton(onPressed: () => setState(() => student = null), child: Text(t('Change'))),
+                ]),
+              ),
+          ]),
+          const SizedBox(height: 14),
+          Panel(children: [
+            TextField(controller: complaint, decoration: deco('Complaint')),
+            const SizedBox(height: 12),
+            TextField(controller: action, decoration: deco('Action taken')),
+            const SizedBox(height: 12),
+            Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
+            const SizedBox(height: 12),
+            Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
+          ]),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineError(err!)),
           const SizedBox(height: 16),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
         ]),
