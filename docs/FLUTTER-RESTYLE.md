@@ -73,3 +73,21 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Payroll list: month and status, large net figure, payslip count. Payroll detail: net hero, status pill, full-width Finalise button (still asks first).
 - Payslips show Base, Allowances and Deductions on separate labelled lines, so the amounts no longer reorder in right to left. Arabic entries added for Allowances and Deductions.
 - Behavior, routes and test hooks unchanged.
+
+## R9 (3.8.0+29): library loans and desk, clinic vaccines and visit form
+- Loans: each loan is a card with a book tile (red calendar tile when late), title, reader and barcode, due date with icon, status pills with icons, and a full-width Mark as paid button. Confirmation is unchanged.
+- Desk: one panel with a scanner tile, fields with icons, success shown in the shared success block, errors in the shared error block. Check out and Return behave as before.
+- Vaccines due: card per student with a vaccine tile, number and a vaccine pill.
+- Log a visit: student search and chosen student in one panel (chosen student shown in a tinted block), visit details in a second panel. Same fields, validation and confirmation.
+- No new text, behavior, routes or test hooks changed.
+
+## R10 (3.9.0+30): exams and events lists
+- My exams: card per exam with a quiz tile (green check tile when done), title, subject and date, question count with icon, and a Start or Done pill with icon. Opens the same exam screen.
+- Events: card per event with a calendar tile, title, date and place, status pill, registered (and capacity) and checked-in counts with icons. Opens the same event screen.
+- No new text, behavior, routes or test hooks changed.
+
+## R11 (3.10.0+31): inventory stock, assets and cafeteria menu
+- Stock: card per item with a box tile (red warning tile when low), name, SKU and place, quantity in the display font, and a Low pill with an arrow icon. Opens the same item screen.
+- Assets: card per asset with a device tile, tag and place, book value in the display font, and a purchase line with the cost.
+- Cafeteria menu: card per item with a tile, category, price in the display font, a Hidden pill with an eye icon, and the allergen line with a warning icon.
+- No new text, behavior, routes or test hooks changed.
