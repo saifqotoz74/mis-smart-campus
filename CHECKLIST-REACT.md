@@ -1,0 +1,17 @@
+# React and Flutter conversion
+
+Rule: the classic site at / keeps working until React has every screen and the tests pass. React lives at /next/ and uses the same /api/v1 and the same login (same session key, so signing in on one signs in on the other).
+
+## P0 API contract: done
+docs/API.md lists every route with its permission (generated from lib/*.js).
+
+## P1 React foundation: done
+web/ (Vite + React 18). Login with MFA code step, role menus (same list as classic), branch picker, Arabic and RTL (same dictionary), session refresh, error and loading handling. Ported screens: Home, Students list. Every other screen shows a button that opens it in the classic version, so /next/ is usable already.
+Build: cd web && npm install && npm run build (writes public/next). Test: npm test (web), node --test test/*.test.js (API).
+
+## P2 Screen parity: in progress
+Screens ported: 2 of about 35 (Home, Students list). Next groups, in order: students and admissions, attendance and grades, timetable and teaching, LMS and exams, fees and HR and purchasing, library and clinic and transport and cafeteria and events and Smart ID, communication and chat and office, dashboards and admin and account.
+
+## P3 Switch over: not started (only when every classic screen has a React twin and tests pass; classic stays at /classic for rollback)
+## P4 Flutter app: not started (SDK 3.50.1 downloaded; Android SDK at /downloads/android-tools/sdk; iOS needs a paid Apple account, so iPhone uses the web app)
+## P5 Link web and app: not started
