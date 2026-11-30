@@ -784,4 +784,10 @@ const Map<String, String> arExtra = {
   "Smart IDs": "البطاقات الذكية",
   "Messages sent": "الرسائل المرسلة",
   "Course progress": "تقدم المقررات",
+  "Sign in to see your school day.": "سجّل الدخول لترى يومك الدراسي.",
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
+  "Undo": "تراجع",
+  "You are offline. Showing what is on screen.": "لا يوجد اتصال. نعرض ما هو على الشاشة.",
+  "Nothing else to show for your role today.": "لا شيء آخر لعرضه لدورك اليوم.",
 };
