@@ -284,7 +284,7 @@ class _NewHomeworkState extends State<_NewHomework> {
                 icon: const Icon(Icons.event, size: 18),
                 label: Text('${t('Due')}: ${ymd(due)}'),
               ),
-              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
               const SizedBox(height: 12),
               FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
             ]),
@@ -394,7 +394,7 @@ class _GradeState extends State<_Grade> {
           TextField(controller: score, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('Score'), suffixText: '/ ${widget.max}')),
           const SizedBox(height: 12),
           TextField(controller: fb, maxLines: 3, maxLength: 500, decoration: InputDecoration(labelText: t('Feedback'))),
-          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
           FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
         ]),
       );
