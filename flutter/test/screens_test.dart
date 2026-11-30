@@ -124,6 +124,7 @@ void main() {
   restyle5();
   restyle6();
   restyle7();
+  restyle8();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2265,5 +2266,20 @@ void restyle7() {
     expect(find.text('Headache'), findsOneWidget);
     expect(find.text('Sent home'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_outward), findsOneWidget);
+  });
+}
+
+void restyle8() {
+  testWidgets('R8 payroll list shows month, net and payslip count', (tester) async {
+    await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
+    expect(find.text('2026-10'), findsOneWidget);
+    expect(find.text('8000.00'), findsOneWidget);
+  });
+  testWidgets('R8 payslip lists base, allowances and deductions apart', (tester) async {
+    await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
+    await tester.tap(find.text('2026-10'));
+    await tester.pumpAndSettle();
+    expect(find.text('Base: 9000.00'), findsOneWidget);
+    expect(find.textContaining('Deductions: 1000.00'), findsOneWidget);
   });
 }
