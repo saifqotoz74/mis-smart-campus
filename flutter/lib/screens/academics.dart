@@ -55,7 +55,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     final w = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: w ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+      floatingActionButton: w ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
       body: _body(w),
     );
   }
@@ -69,28 +69,26 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
         Widget none() => Padding(padding: const EdgeInsets.all(8), child: Text(t('None yet.')));
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(12), children: [
+          child: ListView(padding: const EdgeInsets.all(gutter), children: [
             if (err != null) Text(err!, style: const TextStyle(color: badColor)),
             SectionTitle(t('Academic years')),
             if (ls('years').isEmpty) none(),
             for (final y in ls('years'))
-              Card(
-                child: ListTile(
+              RowCard(leading: const Icon(Icons.account_balance_outlined), 
                   title: Text('${y['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${y['starts_on']} - ${y['ends_on']}${((y['terms'] as List?) ?? []).isEmpty ? '' : '\n${((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')}'}'),
                   trailing: y['current'] == true || y['current'] == 1 ? Pill(t('Current'), color: okColor) : w ? OutlinedButton(onPressed: () => makeCurrent(y), child: Text(t('Make current'))) : null,
                 ),
-              ),
             SectionTitle(t('Grade levels')),
             if (ls('grades').isEmpty) none(),
-            for (final g in ls('grades')) Card(child: ListTile(title: Text('${g['name']}'), trailing: Pill('${g['curriculum']}'))),
+            for (final g in ls('grades')) RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${g['name']}'), trailing: Pill('${g['curriculum']}')),
             SectionTitle(t('Subjects')),
             if (ls('subjects').isEmpty) none(),
-            for (final s in ls('subjects')) Card(child: ListTile(title: Text('${s['name']}'), trailing: Pill('${s['code']}'))),
+            for (final s in ls('subjects')) RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${s['name']}'), trailing: Pill('${s['code']}')),
             SectionTitle(t('Classes')),
             if (ls('classes').isEmpty) none(),
             for (final k in ls('classes'))
-              Card(child: ListTile(title: Text('${k['grade_name']} ${k['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}'))),
+              RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${k['grade_name']} ${k['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}')),
           ]),
         );
       },
