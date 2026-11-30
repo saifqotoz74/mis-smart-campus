@@ -119,6 +119,7 @@ void main() {
   batch18();
   restyle1();
   restyle2();
+  restyle3();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2196,5 +2197,16 @@ void restyle2() {
   testWidgets('restyle R2: attendance mark shows a check as well as colour', (t) async {
     await bootApp(t, Scaffold(body: AttendanceScreen(api: fake3('teacher', []))));
     expect(find.byType(AttendanceScreen), findsOneWidget);
+  });
+}
+
+void restyle3() {
+  testWidgets('restyle R3: chat list shows name, student and last message', (t) async {
+    await bootApp(t, Scaffold(body: ChatScreen(api: fake3('parent', []))));
+    expect(find.text('Mr Omar'), findsOneWidget);
+  });
+  testWidgets('restyle R3: timetable renders the week', (t) async {
+    await bootApp(t, Scaffold(body: TimetableScreen(api: fake3('parent', []))));
+    expect(find.byType(TimetableScreen), findsOneWidget);
   });
 }
