@@ -123,6 +123,7 @@ void main() {
   restyle4();
   restyle5();
   restyle6();
+  restyle7();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2243,5 +2244,26 @@ void restyle6() {
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
     expect(find.text('Wrong code'), findsOneWidget);
+  });
+}
+
+void restyle7() {
+  testWidgets('R7 staff has summary and salary card', (tester) async {
+    await bootApp(tester, Scaffold(body: HrScreen(api: fake9('branch_admin', []))));
+    expect(find.byType(HeroCard), findsOneWidget);
+    expect(find.text('Teacher · Math'), findsOneWidget);
+    expect(find.text('9000.00'), findsOneWidget);
+  });
+  testWidgets('R7 library book availability wraps under the title', (tester) async {
+    await bootApp(tester, Scaffold(body: LibraryScreen(api: fake4('branch_admin', []))));
+    expect(find.text('Dune'), findsOneWidget);
+    expect(find.text('Not available'), findsOneWidget);
+    expect(find.byIcon(Icons.block), findsOneWidget);
+  });
+  testWidgets('R7 clinic outcome and complaint remain visible', (tester) async {
+    await bootApp(tester, ClinicScreen(api: fake4('branch_admin', [])));
+    expect(find.text('Headache'), findsOneWidget);
+    expect(find.text('Sent home'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_outward), findsOneWidget);
   });
 }
