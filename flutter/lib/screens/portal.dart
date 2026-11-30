@@ -1,0 +1,167 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../i18n.dart';
+import '../ui.dart';
+import 'fees.dart' show invState;
+
+/// Child for [id] from a "children" list shaped like {student: {id}} or {id}.
+Map? childById(List kids, int id) {
+  for (final k in kids) {
+    final m = k as Map;
+    final sid = (m['student'] is Map ? (m['student'] as Map)['id'] : m['id']) as int?;
+    if (sid == id) return m;
+  }
+  return null;
+}
+
+/// Parent and student home: attendance, fees, wallet, bus and health for each child. Read only.
+class PortalScreen extends StatefulWidget {
+  const PortalScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<PortalScreen> createState() => _PortalScreenState();
+}
+
+class _PortalScreenState extends State<PortalScreen> {
+  int? sel;
+  int version = 0;
+
+  @override
+  Widget build(BuildContext context) => Loader<Map>(
+        reloadKey: version,
+        load: () async => (await widget.api.call('GET', '/portal')) as Map,
+        builder: (c, d, reload) {
+          final kids = ((d['children'] as List?) ?? []).cast<Map>();
+          if (kids.isEmpty) return EmptyBox(icon: Icons.family_restroom, text: t('No student is linked to this account yet.'));
+          final cur = kids.firstWhere((k) => k['id'] == sel, orElse: () => kids.first);
+          final id = cur['id'] as int;
+          final att = (cur['attendance_30d'] as Map?) ?? {};
+          final recent = ((cur['recent_attendance'] as List?) ?? []).cast<Map>();
+          final inv = ((cur['invoices'] as List?) ?? []).cast<Map>();
+          final bal = (cur['balance_cents'] as num?) ?? 0;
+          return RefreshIndicator(
+            onRefresh: () async {
+              setState(() => version++);
+            },
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              if (kids.length > 1)
+                SizedBox(
+                  height: 48,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final k in kids)
+                      Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text('${k['full_name']}'), selected: k['id'] == id, onSelected: (_) => setState(() => sel = k['id'] as int))),
+                  ]),
+                ),
+              Panel(children: [
+                Text('${cur['full_name']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text('${cur['grade_name'] ?? ''} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: Colors.black54)),
+              ]),
+              SectionTitle(t('Attendance, last 30 days')),
+              Row(children: [
+                StatTile('${att['present'] ?? 0}', t('Present'), color: okColor),
+                StatTile('${att['late'] ?? 0}', t('Late'), color: warnColor),
+                StatTile('${att['absent'] ?? 0}', t('Absent'), color: badColor),
+                StatTile('${att['excused'] ?? 0}', t('Excused'), color: infoColor),
+              ]),
+              if (recent.isNotEmpty)
+                Panel(children: [
+                  for (final r in recent)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(children: [
+                        Text('${r['day']}'),
+                        const Spacer(),
+                        Text(t(switch ('${r['status']}') { 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', _ => 'Excused' }), style: TextStyle(color: switch ('${r['status']}') { 'present' => okColor, 'absent' => badColor, 'late' => warnColor, _ => infoColor }, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                ]),
+              SectionTitle(t('Fees'), trailing: Pill('${t('Balance')}: ${money(bal)}', color: bal > 0 ? badColor : okColor)),
+              if (inv.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No invoices.'))),
+              for (final x in inv)
+                Card(
+                  child: ListTile(
+                    title: Text('${x['description']}'),
+                    subtitle: Text('${t('Due')} ${x['due_on']} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}'),
+                    trailing: Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2),
+                  ),
+                ),
+              SectionTitle(t('Cafeteria wallet')),
+              _Section(api: widget.api, path: '/my/wallet', id: id, show: _wallet),
+              SectionTitle(t('School bus')),
+              _Section(api: widget.api, path: '/my/transport', id: id, show: _bus),
+              SectionTitle(t('Health')),
+              _Section(api: widget.api, path: '/my/health', id: id, show: _health),
+            ]),
+          );
+        },
+      );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.api, required this.path, required this.id, required this.show});
+  final Api api;
+  final String path;
+  final int id;
+  final Widget Function(Map child) show;
+  @override
+  Widget build(BuildContext context) => FutureBuilder<dynamic>(
+        key: ValueKey('$path-$id'),
+        future: api.call('GET', path),
+        builder: (c, s) {
+          if (s.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+          if (s.hasError) return Panel(children: [Text(niceError(s.error!), style: const TextStyle(color: badColor))]);
+          final m = childById(((s.data as Map)['children'] as List?) ?? [], id);
+          return m == null ? Panel(children: [Text(t('Nothing to show.'))]) : show(m);
+        },
+      );
+}
+
+Widget _wallet(Map k) {
+  final w = (k['wallet'] as Map?) ?? {};
+  final tx = ((k['transactions'] as List?) ?? []).cast<Map>();
+  final limit = (w['daily_limit_cents'] as num?) ?? 0;
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      StatTile(money(w['balance_cents'] as num?), t('Balance')),
+      StatTile(money(w['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
+      StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),
+    ]),
+    if (tx.isNotEmpty)
+      Panel(children: [
+        for (final x in tx.take(8))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Expanded(child: Text('${x['day']} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
+              Text(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
+            ]),
+          ),
+      ]),
+  ]);
+}
+
+Widget _bus(Map k) {
+  final r = k['route'] as Map?;
+  if (r == null) return Panel(children: [Text(t('Not on a school bus.'))]);
+  final today = ((k['today'] as List?) ?? []).cast<Map>();
+  return Panel(children: [
+    Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+    Text('${t('Stop')}: ${r['stop']} · ${r['pickup_time']}'),
+    if ('${r['driver_name'] ?? ''}'.isNotEmpty) Text('${t('Driver')}: ${r['driver_name']}${'${r['driver_phone'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_phone']}'}'),
+    if (today.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Boarded today'), color: okColor, icon: Icons.check_circle)),
+  ]);
+}
+
+Widget _health(Map k) {
+  final p = (k['profile'] as Map?) ?? {};
+  final overdue = (k['overdue'] as num?) ?? 0;
+  String v(String key) => '${p[key] ?? ''}';
+  return Panel(children: [
+    if (v('blood_type').isNotEmpty) Text('${t('Blood type')}: ${v('blood_type')}'),
+    if (v('allergies').isNotEmpty) Text('${t('Allergies')}: ${v('allergies')}'),
+    if (v('conditions').isNotEmpty) Text('${t('Conditions')}: ${v('conditions')}'),
+    if (v('blood_type').isEmpty && v('allergies').isEmpty && v('conditions').isEmpty) Text(t('No health notes recorded.')),
+    const SizedBox(height: 6),
+    overdue > 0 ? Pill(tf('{n} vaccines overdue', {'n': '$overdue'}), color: warnColor, icon: Icons.vaccines_outlined) : Pill(t('Vaccines up to date'), color: okColor, icon: Icons.check_circle),
+  ]);
+}
