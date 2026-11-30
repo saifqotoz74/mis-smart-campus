@@ -107,9 +107,30 @@ export function Library({ query }) {
 }
 
 export function Clinic() {
-  const st = useLoad(() => api('GET', '/clinic/visits'), []);
+  const [n, setN] = React.useState(0), [msg, setMsg] = React.useState(''), [k, setK] = React.useState(0);
+  const st = useLoad(() => api('GET', '/clinic/visits'), [n]);
   return (
     <div><h1>{t('Clinic')}</h1>
+      <Card>
+        <h2>{t('Record a visit')}</h2>
+        {msg && <p className="muted" role="status">{msg}</p>}
+        <Form key={k} label="Save visit" onSubmit={async (v) => {
+          const no = v.student_no.trim();
+          const r = await api('GET', '/students?q=' + encodeURIComponent(no));
+          const s = r.students.find((x) => x.student_no === no);
+          if (!s) throw new Error(t('No student with that number'));
+          await api('POST', '/clinic/visits', { student_id: s.id, complaint: v.complaint, action: v.action, medication: v.medication, dose: v.dose, outcome: v.outcome });
+          setMsg(t('Visit saved for') + ' ' + s.full_name + (v.outcome === 'returned_to_class' ? '' : '. ' + t('Parents were notified.')));
+          setK((x) => x + 1); setN((x) => x + 1);
+        }}>
+          <Field label="Student number" name="student_no" required />
+          <Field label="Complaint" name="complaint" required />
+          <Field label="Action taken" name="action" />
+          <Field label="Medication" name="medication" />
+          <Field label="Dose" name="dose" />
+          <Field label="Outcome" name="outcome" options={[['returned_to_class', t('Returned to class')], ['sent_home', t('Sent home')], ['referred', t('Referred')]]} />
+        </Form>
+      </Card>
       <Screen state={st}>{(d) => (
         <Card>{d.visits.length ? d.visits.map((v) => (
           <div className="item" key={v.id}><div className="main"><a className="t" href={'#/student/' + v.student_id}>{v.full_name}</a>
