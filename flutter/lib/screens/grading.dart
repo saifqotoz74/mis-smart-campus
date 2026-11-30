@@ -36,7 +36,7 @@ class _GradingScreenState extends State<GradingScreen> {
             if (l.isEmpty) return EmptyBox(icon: Icons.rate_review_outlined, text: t('No written answers yet.'));
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(12), children: [
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Text(tf('{n} waiting for a mark', {'n': '${d['pending'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 for (final a in l)
@@ -46,7 +46,7 @@ class _GradingScreenState extends State<GradingScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [Expanded(child: Text('${a['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))), a['score'] == null ? Pill(t('To mark'), color: warnColor) : Pill('${a['score']} / ${a['points']}', color: okColor)]),
                         const SizedBox(height: 4),
-                        Text('${a['text']}', style: const TextStyle(color: Colors.black54)),
+                        Text('${a['text']}', style: const TextStyle(color: ink2)),
                         const SizedBox(height: 6),
                         Text('${a['answer']}'),
                         if ('${a['model_answer'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${t('Model answer')}: ${a['model_answer']}', style: const TextStyle(color: infoColor))),
