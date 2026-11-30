@@ -30,24 +30,40 @@ class _StaffEvents extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(gutter),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
                 final e = l[i];
                 final st = eventState('${e['status']}');
                 final cap = (e['capacity'] as num?) ?? 0;
-                return RowCard(leading: const Icon(Icons.event_outlined), margin: EdgeInsets.zero, 
-                    minVerticalPadding: 12,
-                    title: Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}\n${tf('{r} registered', {'r': '${e['registered'] ?? 0}'})}${cap > 0 ? ' / $cap' : ''} · ${tf('{n} checked in', {'n': '${e['checked_in'] ?? 0}'})}'),
-                    isThreeLine: true,
-                    trailing: Pill(t(st.$1), color: st.$2),
+                return Rise(index: i < 6 ? i : 0, child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(rCard),
                     onTap: () async {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => EventScreen(api: api, id: e['id'] as int)));
                       reload();
                     },
-                  );
+                    child: Panel(children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(width: 44, height: 44, decoration: BoxDecoration(color: saffronTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.event_outlined, color: warnColor)),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
+                          const SizedBox(height: 2),
+                          Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                        ])),
+                        Pill(t(st.$1), color: st.$2),
+                      ]),
+                      const Divider(height: 28),
+                      Wrap(spacing: 14, runSpacing: 6, children: [
+                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.how_to_reg_outlined, size: 16, color: ink3), const SizedBox(width: 6), Text('${tf('{r} registered', {'r': '${e['registered'] ?? 0}'})}${cap > 0 ? ' / $cap' : ''}')]),
+                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.login, size: 16, color: ink3), const SizedBox(width: 6), Text(tf('{n} checked in', {'n': '${e['checked_in'] ?? 0}'}))]),
+                      ]),
+                    ]),
+                  ),
+                ));
               },
             ),
           );
