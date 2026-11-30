@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'new_question.dart';
 
-/// Staff: the question bank, read only. The correct answer is marked. Adding questions is not in the app yet.
+/// Staff: the question bank. The correct answer is marked. Teachers and admins can add questions.
 class QuestionsScreen extends StatefulWidget {
   const QuestionsScreen({super.key, required this.api});
   final Api api;
@@ -13,8 +14,21 @@ class QuestionsScreen extends StatefulWidget {
 
 class _QuestionsScreenState extends State<QuestionsScreen> {
   String q = '';
+  int rev = 0;
+
+  Future<void> add() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewQuestionScreen(api: widget.api)));
+    if (ok == true && mounted) setState(() => rev++);
+  }
+
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New question'))) : null,
+        body: _body(),
+      );
+
+  Widget _body() => Column(children: [
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
@@ -24,6 +38,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
         ),
         Expanded(
           child: Loader<Map>(
+            key: ValueKey(rev),
             load: () async => (await widget.api.call('GET', '/questions')) as Map,
             builder: (c, d, reload) {
               var l = ((d['questions'] as List?) ?? []).cast<Map>();
