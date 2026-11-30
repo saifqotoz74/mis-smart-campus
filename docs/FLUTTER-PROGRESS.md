@@ -61,3 +61,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - 50 tests pass. Not run on a real phone.
 - Not in the app: add supplier, hiring, reviews, training, new leave request, new employee, payroll create, edit or finalize.
 - Still without a Flutter screen: office, academics, admin, teacher ("Teaching").
+
+## Batch 10 (v2.10.0+12): office, academics, admin
+- Office: approvals (approve or reject asks first, ask for a refund or a grade change), visitors (check in, check out), alumni search. Roles without org access see approvals only.
+- Academics: years, grade levels, subjects and classes to read. Making a year current asks first.
+- Admin: branches to read, users with disable (asks first) and enable.
+- 57 tests pass. Not run on a real phone.
+- Not in the app: student CSV import, alumni edit, add year, term, grade, subject or class, add branch or user, CSV export.
+- Still without a Flutter screen: teacher ("Teaching").
