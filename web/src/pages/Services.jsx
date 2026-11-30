@@ -3,26 +3,74 @@ import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 import ChatThread from './ChatThread.jsx';
 import { money } from '../lib/nav.js';
 
-export function Transport() {
-  const st = useLoad(() => api('GET', '/transport/routes'), []);
-  return (
-    <div><h1>{t('Transport')}</h1>
-      <Screen state={st}>{(d) => (
-        <Card>{d.routes.length ? d.routes.map((r) => (
-          <div className="item" key={r.id}><div className="main"><a className="t" href={'/#/transport/' + r.id}>{r.name}</a>
-            <div className="muted small">{[r.plate, r.driver_name, t('Riders') + ': ' + r.riders + '/' + r.capacity, t('Stops') + ': ' + r.stops].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No routes yet.')}</p>}</Card>
-      )}</Screen>
-    </div>
-  );
-}
-
 async function findStudent(no) {
   no = String(no || '').trim();
   const r = await api('GET', '/students?q=' + encodeURIComponent(no));
   const s = r.students.find((x) => x.student_no === no);
   if (!s) throw new Error(t('No student with that number'));
   return s;
+}
+
+function RouteDetail({ id }) {
+  const [n, setN] = React.useState(0), [msg, setMsg] = React.useState(''), [err, setErr] = React.useState('');
+  const st = useLoad(() => api('GET', '/transport/routes/' + id), [id, n]);
+  const bump = () => setN((x) => x + 1);
+  const act = async (fn) => { setErr(''); try { await fn(); bump(); } catch (e) { setErr(e.message); } };
+  return (
+    <div><p><a href="#/transport">&larr; {t('Transport')}</a></p>
+      <Screen state={st}>{(d) => (
+        <div><h1>{d.route.name}</h1>
+          <p className="muted">{[d.route.plate, d.route.driver_name, d.route.driver_phone, t('Seats') + ': ' + d.route.capacity].filter(Boolean).join(' · ')}</p>
+          {err && <div className="err" role="alert">{err}</div>}
+          {msg && <p className="muted" role="status">{msg}</p>}
+          <h2>{t('Stops')}</h2>
+          <Card>{d.stops.length ? d.stops.map((p) => <div className="item" key={p.id}><div className="main"><span className="t">{p.seq}. {p.name}</span></div><b>{p.pickup_time}</b></div>) : <p className="muted">{t('No stops yet.')}</p>}
+            <Form label="Add stop" onSubmit={async (v) => { await api('POST', '/transport/routes/' + id + '/stops', { name: v.name, seq: v.seq, pickup_time: v.pickup_time }); bump(); }}>
+              <Field label="Stop name" name="name" required />
+              <Field label="Stop number" name="seq" type="number" min="1" required />
+              <Field label="Pickup time (HH:MM)" name="pickup_time" placeholder="07:15" required />
+            </Form></Card>
+          <h2>{t('Riders')}</h2>
+          <Card>{d.riders.length ? d.riders.map((r) => (
+            <div className="item" key={r.id}><div className="main"><span className="t">{r.full_name}</span>
+              <div className="muted small">{[r.student_no, r.stop, r.today].filter(Boolean).join(' · ')}</div>
+              <p>{[['boarded', 'Boarded'], ['dropped_off', 'Dropped off'], ['absent', 'Absent']].map(([k, l]) => <button key={k} className="btn alt" type="button" onClick={() => act(async () => { await api('POST', '/transport/log', { student_id: r.id, kind: k }); setMsg(r.full_name + ': ' + t(l) + '. ' + t('Parents were notified.')); })}>{t(l)}</button>)}
+                <button className="btn alt" type="button" onClick={() => { if (window.confirm(t('Remove from this bus?'))) act(() => api('DELETE', '/transport/riders/' + r.id)); }}>{t('Remove')}</button></p></div></div>
+          )) : <p className="muted">{t('No riders yet.')}</p>}
+            {d.stops.length ? (
+              <Form label="Add rider" onSubmit={async (v) => { const s = await findStudent(v.student_no); await api('POST', '/transport/riders', { student_id: s.id, route_id: Number(id), stop_id: Number(v.stop_id) }); bump(); }}>
+                <Field label="Student number" name="student_no" required />
+                <Field label="Stop" name="stop_id" options={d.stops.map((p) => [p.id, p.seq + '. ' + p.name])} />
+              </Form>
+            ) : <p className="muted small">{t('Add a stop first.')}</p>}</Card>
+        </div>
+      )}</Screen>
+    </div>
+  );
+}
+
+export function Transport({ parts }) {
+  if (parts && parts[1]) return <RouteDetail id={parts[1]} />;
+  const [n, setN] = React.useState(0);
+  const st = useLoad(() => api('GET', '/transport/routes'), [n]);
+  return (
+    <div><h1>{t('Transport')}</h1>
+      <Screen state={st}>{(d) => (
+        <Card>{d.routes.length ? d.routes.map((r) => (
+          <div className="item" key={r.id}><div className="main"><a className="t" href={'#/transport/' + r.id}>{r.name}</a>
+            <div className="muted small">{[r.plate, r.driver_name, t('Riders') + ': ' + r.riders + '/' + r.capacity, t('Stops') + ': ' + r.stops].filter(Boolean).join(' · ')}</div></div></div>
+        )) : <p className="muted">{t('No routes yet.')}</p>}</Card>
+      )}</Screen>
+      <h2>{t('Add route')}</h2>
+      <Card><Form label="Add route" onSubmit={async (v) => { await api('POST', '/transport/routes', { name: v.name, plate: v.plate, driver_name: v.driver_name, driver_phone: v.driver_phone, capacity: v.capacity }); setN(n + 1); }}>
+        <Field label="Route name" name="name" required />
+        <Field label="Plate" name="plate" />
+        <Field label="Driver" name="driver_name" />
+        <Field label="Driver phone" name="driver_phone" />
+        <Field label="Seats" name="capacity" type="number" min="1" defaultValue="30" required />
+      </Form></Card>
+    </div>
+  );
 }
 
 function Wallet({ no, onDone }) {
