@@ -117,3 +117,11 @@ All AI items that need a language model (OpenAI) Need a key. Free rule based ver
 - Installment plans per invoice (2 to 12 parts, any first due date and gap), payments fill the parts oldest first, parents see the schedule, overdue is counted per part, daily reminders (3 days before, and when overdue) sent once each by cron.
 - Scholarships and discounts: percent or fixed types per branch, granted only by an administrator (finance staff can view, not grant), applied automatically when invoices are generated and on grant.
 - Not done: late fees, refunds and refund approval (planned in the users batch), online card payments (needs a paid gateway, adapter only), receipts as PDF, sibling discount rules.
+
+
+## Batch 6: SIS (documents, custom fields, behaviour)
+Done and tested (test/sis-plus.test.js):
+- Document vault per student: PDF, JPG or PNG up to 700 KB stored in the database, type, title, optional expiry, expired flag, expiring list (60 days), upload and delete by administrator only, open by office staff, every open is audited.
+- Custom fields: administrator defines text, number, date or choice fields per branch (required or optional, turn on or off), values saved per student with validation.
+- Behaviour history: praise, concern, incident with points, action taken, hidden-from-parent option, parent notice, parent portal shows visible notes.
+Not done: documents are not virus scanned and not larger than 700 KB (free database limit), no scanned-ID OCR, parents cannot upload documents, no discipline escalation rules.
