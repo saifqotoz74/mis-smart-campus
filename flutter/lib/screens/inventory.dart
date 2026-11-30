@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'new_stock.dart';
 
-/// Stock items and fixed assets. Stock changes ask first. New items are not in the app yet.
+/// Stock items and fixed assets. Stock changes ask first. Admins can add items.
 class InventoryScreen extends StatelessWidget {
   const InventoryScreen({super.key, required this.api});
   final Api api;
@@ -28,8 +29,20 @@ class _StockState extends State<_Stock> {
   bool lowOnly = false;
   String q = '';
   int version = 0;
+
+  Future<void> add() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewItemScreen(api: widget.api)));
+    if (ok == true && mounted) setState(() => version++);
+  }
+
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canManageStock(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New item'))) : null,
+        body: _body(),
+      );
+
+  Widget _body() => Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: TextField(
