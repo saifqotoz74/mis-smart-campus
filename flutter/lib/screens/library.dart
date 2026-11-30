@@ -174,24 +174,25 @@ class _LoansState extends State<_Loans> {
                     final x = l[i];
                     final late = ((x['overdue_days'] as num?) ?? 0) > 0;
                     final fine = ((x['fine_cents'] as num?) ?? 0) > 0 && x['fine_paid'] != 1 && x['fine_paid'] != true;
-                    return Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    return Rise(index: i < 6 ? i : 0, child: Panel(children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(width: 44, height: 44, decoration: BoxDecoration(color: late ? badTint : brandTint, borderRadius: BorderRadius.circular(12)), child: Icon(late ? Icons.event_busy_outlined : Icons.menu_book_outlined, color: late ? badColor : brandDark)),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${x['title']}', style: Theme.of(c).textTheme.titleMedium),
+                          const SizedBox(height: 2),
                           Text('${x['full_name']} · ${x['barcode']}', style: const TextStyle(color: ink2)),
-                          const SizedBox(height: 6),
-                          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                            Text('${t('Due')} ${x['due_on']}'),
-                            if (x['returned_on'] != null) Pill(t('Returned'), color: okColor),
-                            if (late) Pill(tf('{n} days late', {'n': '${x['overdue_days']}'}), color: badColor),
-                            if (fine) Pill('${t('Fine')} ${money(x['fine_cents'] as num?)}', color: badColor),
-                          ]),
-                          if (fine) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: () => finePaid(x), child: Text(t('Mark as paid')))),
-                        ]),
-                      ),
-                    );
+                        ])),
+                      ]),
+                      const Divider(height: 28),
+                      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.calendar_today_outlined, size: 16, color: ink3), const SizedBox(width: 6), Text('${t('Due')} ${x['due_on']}', style: const TextStyle(fontWeight: FontWeight.w600))]),
+                        if (x['returned_on'] != null) Pill(t('Returned'), icon: Icons.check_circle_outline, color: okColor),
+                        if (late) Pill(tf('{n} days late', {'n': '${x['overdue_days']}'}), icon: Icons.schedule, color: badColor),
+                        if (fine) Pill('${t('Fine')} ${money(x['fine_cents'] as num?)}', icon: Icons.payments_outlined, color: badColor),
+                      ]),
+                      if (fine) Padding(padding: const EdgeInsets.only(top: 14), child: SizedBox(width: double.infinity, height: 48, child: OutlinedButton(onPressed: () => finePaid(x), child: Text(t('Mark as paid'))))),
+                    ]));
                   },
                 ),
               );
@@ -255,11 +256,15 @@ class _DeskState extends State<_Desk> {
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(gutter), children: [
-        TextField(controller: bar, decoration: InputDecoration(labelText: t('Book barcode'), filled: true, fillColor: cardColor)),
-        const SizedBox(height: 12),
-        TextField(controller: stu, decoration: InputDecoration(labelText: t('Student number (for check out)'), filled: true, fillColor: cardColor)),
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
-        if (done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(done!, style: const TextStyle(color: okColor, fontWeight: FontWeight.w600))),
+        Panel(children: [
+          Center(child: Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.qr_code_scanner, color: brandDark, size: 32))),
+          const SizedBox(height: 20),
+          TextField(controller: bar, decoration: InputDecoration(labelText: t('Book barcode'), prefixIcon: const Icon(Icons.menu_book_outlined), filled: true, fillColor: paper)),
+          const SizedBox(height: 12),
+          TextField(controller: stu, decoration: InputDecoration(labelText: t('Student number (for check out)'), prefixIcon: const Icon(Icons.badge_outlined), filled: true, fillColor: paper)),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineError(err!)),
+          if (done != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineOk(done!)),
+        ]),
         const SizedBox(height: 16),
         SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : () => go(true), icon: const Icon(Icons.logout), label: Text(t('Check out')))),
         const SizedBox(height: 10),
