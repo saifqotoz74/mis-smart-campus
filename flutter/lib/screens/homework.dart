@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import '../files.dart';
 import 'class_picker.dart';
 
 (String, Color, IconData) hwState(String s) => switch (s) {
@@ -76,16 +77,17 @@ class _HandIn extends StatefulWidget {
 class _HandInState extends State<_HandIn> {
   late final ctl = TextEditingController(text: '${widget.hw['body'] ?? ''}');
   bool busy = false;
+  Map<String, String>? file;
   bool get graded => widget.hw['graded_at'] != null;
 
   Future<void> send() async {
-    if (ctl.text.trim().isEmpty) {
+    if (ctl.text.trim().isEmpty && file == null) {
       showMsg(context, t('Write an answer first.'), error: true);
       return;
     }
     setState(() => busy = true);
     try {
-      final j = await widget.api.call('POST', '/my/homework/${widget.hw['id']}/submit', body: {'body': ctl.text.trim()});
+      final j = await widget.api.call('POST', '/my/homework/${widget.hw['id']}/submit', body: {'body': ctl.text.trim(), if (file != null) ...file!});
       if (!mounted) return;
       showMsg(context, j['late'] == true ? t('Handed in. It is marked late.') : t('Handed in.'));
       Navigator.pop(context, true);
@@ -94,6 +96,15 @@ class _HandInState extends State<_HandIn> {
         setState(() => busy = false);
         showMsg(context, niceError(e), error: true);
       }
+    }
+  }
+
+  Future<void> attach() async {
+    try {
+      final f = await attachmentPicker();
+      if (f != null && mounted) setState(() => file = f);
+    } catch (e) {
+      if (mounted) showMsg(context, t('$e'), error: true);
     }
   }
 
@@ -120,9 +131,12 @@ class _HandInState extends State<_HandIn> {
         if (graded) Text(t('This was graded, so it cannot be changed.'), style: const TextStyle(color: Colors.black54)),
         if (!graded) ...[
           const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: busy ? null : attach, icon: const Icon(Icons.attach_file), label: Text(file == null ? t('Attach a file') : '${file!['file_name']}')),
+          if (file != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => setState(() => file = null), child: Text(t('Remove the file')))),
+          const SizedBox(height: 8),
           SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send), label: Text(h['submitted_at'] != null ? t('Hand in again') : t('Hand in')))),
           const SizedBox(height: 8),
-          Text(t('Attaching files is not in the app yet. Use the website for files.'), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          Text(t('JPG, PNG, PDF or text, up to 300 KB.'), style: const TextStyle(fontSize: 12, color: Colors.black54)),
         ],
       ]),
     );
