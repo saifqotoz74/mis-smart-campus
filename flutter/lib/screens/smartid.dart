@@ -68,7 +68,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('${x['holder'] ?? ''} · ${x['code']}\n${t('The card stops working at the gate right away.')}'),
           const SizedBox(height: 12),
-          TextField(controller: reason, maxLength: 100, decoration: InputDecoration(labelText: t('Reason (lost, damaged...)'), border: const OutlineInputBorder())),
+          TextField(controller: reason, maxLength: 100, decoration: InputDecoration(labelText: t('Reason (lost, damaged...)'))),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('Cancel'))),
@@ -91,7 +91,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canIssueCard(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: issue, icon: const Icon(Icons.badge), label: Text(t('Issue a card'))) : null,
+        floatingActionButton: canIssueCard(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: issue, icon: const Icon(Icons.badge), label: Text(t('Issue a card'))) : null,
         body: _list(),
       );
 
@@ -102,26 +102,24 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
           final l = ((d['cards'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               Row(children: [
-                Expanded(child: TextField(controller: code, textInputAction: TextInputAction.search, onSubmitted: (_) => lookup(), decoration: InputDecoration(labelText: t('Card code'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white))),
+                Expanded(child: TextField(controller: code, textInputAction: TextInputAction.search, onSubmitted: (_) => lookup(), decoration: InputDecoration(labelText: t('Card code'), filled: true, fillColor: cardColor))),
                 const SizedBox(width: 8),
                 SizedBox(height: 56, child: FilledButton(onPressed: busy ? null : lookup, child: Text(t('Look up')))),
               ]),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
               if (found != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(found!, style: const TextStyle(color: okColor, fontWeight: FontWeight.w700))),
               SectionTitle(t('Cards')),
-              if (canIssueCard(widget.api.user?['role'] as String?)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t('Tap an active card to deactivate it.'), style: const TextStyle(color: Colors.black54))),
+              if (canIssueCard(widget.api.user?['role'] as String?)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t('Tap an active card to deactivate it.'), style: const TextStyle(color: ink2))),
               if (l.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t('No cards yet.'))),
               for (final x in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.badge_outlined), 
                     title: Text('${x['holder'] ?? ''}'),
                     subtitle: Text('${x['code']} · ${t(x['kind'] == 'staff' ? 'Staff' : 'Student')}'),
                     trailing: x['status'] == 'active' ? Pill(t('Active'), color: okColor) : Pill(t('Deactivated'), color: badColor),
                     onTap: x['status'] == 'active' && canIssueCard(widget.api.user?['role'] as String?) ? () => deactivateCard(x) : null,
                   ),
-                ),
             ]),
           );
         },
@@ -183,7 +181,7 @@ class _IssueCardScreenState extends State<IssueCardScreen> {
     final list = staffMatches(users ?? [], q.text);
     return Scaffold(
       appBar: AppBar(title: Text(t('Issue a card'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(gutter), children: [
         SegmentedButton<bool>(
           segments: [ButtonSegment(value: false, label: Text(t('Student'))), ButtonSegment(value: true, label: Text(t('Staff')))],
           selected: {staff},
@@ -196,9 +194,9 @@ class _IssueCardScreenState extends State<IssueCardScreen> {
         if (!staff)
           StudentFinder(api: widget.api, onPick: (s) => busy ? null : issue('${s['full_name']}', {'student_id': s['id']}))
         else ...[
-          TextField(controller: q, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('Search name'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+          TextField(controller: q, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('Search name'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
           if (users == null && err == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-          for (final u in list) Card(child: ListTile(title: Text('${u['name']}'), subtitle: Text('${u['username']}'), onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']}))),
+          for (final u in list) RowCard(leading: const Icon(Icons.badge_outlined), title: Text('${u['name']}'), subtitle: Text('${u['username']}'), onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']})),
         ],
         if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
       ]),
