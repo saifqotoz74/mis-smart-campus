@@ -106,3 +106,10 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Admissions: admins add an application (year, grade, child, birth date, gender, guardian). The branch comes from the chosen year. An accepted application can be enrolled into a class of the same year and grade that has a free seat, after a confirm that says it creates the student and guardian records.
 - lib/files.dart now also has a CSV picker (same file_picker dependency as batch 12, extensions csv and txt).
 - Tests: all pass. Not run on a phone.
+
+## Batch 16 (v2.16.0+18)
+- Academics: add school year, term, grade, subject and class from an Add button (super admin and branch admin). A class takes its branch from the chosen year; the grade list shows only that branch.
+- Admin: add user, and add branch (super admin only). The user's password is typed in the form and sent to the API as the web does. The branch field is hidden for global roles.
+- Alumni: admins tap a row to edit the profile (PUT /alumni/:id).
+- New generic FormScreen (lib/screens/form_screen.dart) with field specs and checks; builders in lib/screens/forms.dart.
+- 104 tests pass. Not run on a phone or in an Android build.
