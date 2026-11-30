@@ -75,3 +75,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Lesson plans: teachers create, edit, submit (asks first) and delete (asks first). Principals and admins approve (asks first) or return with a note.
 - 61 tests pass. Not run on a real phone.
 - Every menu item now has a Flutter screen. What is left are write actions listed under each batch as "Not in the app".
+
+## Batch 12 (v2.12.0+14): homework file attach, quiz taking, new clinic visit
+
+- Homework: students can attach a JPG, PNG, PDF or text file (up to 300 KB) to a hand-in. Sent as file_data, file_mime and file_name.
+- Quiz: students start a quiz run, answer multiple-choice and written questions with a countdown, confirm, then see the score and review. Auto-submits when time runs out.
+- Clinic: super_admin and branch_admin can log a visit (student search, complaint, action, medication, dose, outcome). Sent home or referred asks for confirmation first because the parent is told.
+- New dependency: file_picker ^13.4.1 (only imported in lib/files.dart). It is not build-tested here. If the Android build fails on it, remove it from pubspec.yaml and make the picker in lib/files.dart throw "not available".
+- Tests: 67 pass.
