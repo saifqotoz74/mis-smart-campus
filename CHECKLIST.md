@@ -125,3 +125,10 @@ Done and tested (test/sis-plus.test.js):
 - Custom fields: administrator defines text, number, date or choice fields per branch (required or optional, turn on or off), values saved per student with validation.
 - Behaviour history: praise, concern, incident with points, action taken, hidden-from-parent option, parent notice, parent portal shows visible notes.
 Not done: documents are not virus scanned and not larger than 700 KB (free database limit), no scanned-ID OCR, parents cannot upload documents, no discipline escalation rules.
+
+## Batch 7: HR (recruitment, performance, training)
+Done and tested (test/hr-plus.test.js):
+- Recruitment: job openings, candidate pipeline (applied, screening, interview, offer, hired, rejected) with ratings and notes, hiring creates the employee record, opening closes when positions are filled.
+- Performance reviews: one per employee per period (2026, 2026-Q4, 2026-H2), four scores 1 to 5, goals, comments, history and staff summary. Administrator writes, HR readers read.
+- Training: sessions with hours and certificate validity, enrol staff, mark completed or absent, per-employee hours, list of certificates expired or expiring within 60 days.
+Not done: no candidate CV upload or career page, no interview scheduling or email to candidates, no 360 or self reviews, no training budget or cost, no automatic renewal reminders to staff.
