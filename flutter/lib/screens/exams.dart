@@ -32,9 +32,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
               itemBuilder: (c, i) {
                 final e = l[i];
                 final done = e['points'] != null;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
+                return RowCard(leading: const Icon(Icons.quiz_outlined), margin: EdgeInsets.zero, 
                     minVerticalPadding: 12,
                     title: Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${e['subject_name']} · ${e['held_on']}\n${tf('{n} questions', {'n': '${e['questions']}'})}'),
@@ -44,8 +42,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => ExamScreen(api: widget.api, id: e['id'] as int)));
                       if (mounted) setState(() => version++);
                     },
-                  ),
-                );
+                  );
               },
             ),
           );
@@ -115,10 +112,10 @@ class _ExamScreenState extends State<ExamScreen> {
                 return EmptyBox(icon: Icons.check_circle_outline, text: '${t('You already handed this in.')}\n${tf('{p} of {t} points', {'p': '${r['points']}', 't': '${r['total']}'})}');
               }
               final qs = ((d['questions'] as List?) ?? []).cast<Map>();
-              return ListView(padding: const EdgeInsets.all(16), children: [
-                Text('${d['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              return ListView(padding: const EdgeInsets.all(gutter), children: [
+                Text('${d['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                Text(tf('{a} of {n} answered', {'a': '${answers.length}', 'n': '${qs.length}'}), style: const TextStyle(color: Colors.black54)),
+                Text(tf('{a} of {n} answered', {'a': '${answers.length}', 'n': '${qs.length}'}), style: const TextStyle(color: ink2)),
                 const SizedBox(height: 12),
                 for (var i = 0; i < qs.length; i++)
                   Panel(children: [
