@@ -83,7 +83,7 @@ class _AccountScreenState extends State<AccountScreen> {
         TextField(controller: neu, obscureText: true, decoration: InputDecoration(labelText: t('New password'), helperText: t('At least 8 characters'))),
         const SizedBox(height: 12),
         TextField(controller: neu2, obscureText: true, decoration: InputDecoration(labelText: t('New password again'))),
-        if (pwErr != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(pwErr!, style: const TextStyle(color: badColor))),
+        if (pwErr != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(pwErr!)),
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, height: 52, child: FilledButton(onPressed: busy ? null : changePw, child: Text(t('Change password')))),
       ]),
