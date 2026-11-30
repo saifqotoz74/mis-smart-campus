@@ -103,7 +103,7 @@ class _ApprovalsState extends State<_Approvals> {
               if (role == 'teacher' || adm) OutlinedButton(onPressed: () => ask('grade_change'), child: Text(t('Ask for grade change'))),
               if (role == 'finance' || adm) OutlinedButton(onPressed: () => ask('refund'), child: Text(t('Ask for refund'))),
             ]),
-            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.fact_check_outlined, text: t('No requests.'))),
             for (final r in l)
               Card(
@@ -188,7 +188,7 @@ class _AskScreenState extends State<AskScreen> {
         if (!refund) ...[const SizedBox(height: 12), TextField(controller: c, keyboardType: TextInputType.number, decoration: deco('New score'))],
         const SizedBox(height: 12),
         TextField(controller: reason, decoration: deco('Reason')),
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
         const SizedBox(height: 16),
         SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : send, child: Text(t('Send for approval')))),
       ]),
@@ -261,7 +261,7 @@ class _VisitorsState extends State<_Visitors> {
               Expanded(child: Text(tf('Today: {n} inside', {'n': '${d['inside'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700))),
               if (adm) FilledButton.icon(onPressed: checkIn, icon: const Icon(Icons.login), label: Text(t('Check in a visitor'))),
             ]),
-            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.groups_outlined, text: t('No visitors today.'))),
             for (final x in l)
               RowCard(leading: const Icon(Icons.folder_outlined), 
