@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,8 @@ class ApiError implements Exception {
 
 /// One client for the same /api/v1 the web apps use.
 class Api {
+  /// True after a request failed to reach the server, false after the next one works.
+  static final ValueNotifier<bool> offline = ValueNotifier<bool>(false);
   Api({http.Client? client}) : _http = client ?? http.Client();
   final http.Client _http;
   String? token;
@@ -43,7 +46,14 @@ class Api {
     req.headers['content-type'] = 'application/json';
     if (token != null) req.headers['authorization'] = 'Bearer $token';
     if (body != null) req.body = jsonEncode(body);
-    final res = await http.Response.fromStream(await _http.send(req));
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(await _http.send(req));
+    } catch (e) {
+      offline.value = true;
+      rethrow;
+    }
+    offline.value = false;
     dynamic j;
     try {
       j = jsonDecode(utf8.decode(res.bodyBytes));
