@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { money } from '../lib/nav.js';
 
 // Salary is not shown here on purpose: pay detail stays in the classic Staff and pay screen.
 export function Hr() {
@@ -19,6 +20,40 @@ export function Hr() {
   );
 }
 
+function Buying() {
+  const [n, setN] = useState(0), [msg, setMsg] = useState('');
+  const rq = useLoad(() => api('GET', '/requests'), [n]);
+  const od = useLoad(() => api('GET', '/orders'), [n]);
+  const act = async (fn, ok) => { setMsg(''); try { await fn(); setMsg(ok); setN(n + 1); } catch (e) { setMsg(e.message); } };
+  return (
+    <div>
+      {msg && <p className="muted" role="status">{msg}</p>}
+      <h2>{t('Requests')}</h2>
+      <Screen state={rq}>{(d) => (
+        <Card>{d.requests.length ? d.requests.map((r) => (
+          <div className="item" key={r.id}><div className="main"><span className="t">{r.title}</span>
+            <div className="muted small">{[money(r.total_cents), r.requested_by_name || r.requester].filter(Boolean).join(' · ')}</div>
+            {(r.status === 'pending' || r.status === 'pending_l2') && (
+              <div className="row">
+                <button className="btn" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'approved' }), t('Approved.'))}>{t('Approve')}</button>
+                <button className="btn alt" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'rejected' }), t('Rejected.'))}>{t('Reject')}</button>
+              </div>)}
+          </div><Badge>{r.status}</Badge></div>
+        )) : <p className="muted">{t('No requests.')}</p>}</Card>
+      )}</Screen>
+      <h2>{t('Orders')}</h2>
+      <Screen state={od}>{(d) => (
+        <Card>{d.orders.length ? d.orders.map((o) => (
+          <div className="item" key={o.id}><div className="main"><span className="t">{o.title}</span>
+            <div className="muted small">{[o.supplier, money(o.total_cents), t('Expected') + ' ' + o.expected_on, o.received_on ? t('Received') + ' ' + o.received_on : ''].filter(Boolean).join(' · ')}</div>
+            {o.status === 'ordered' && <p><button className="btn" type="button" onClick={() => { if (window.confirm(t('Mark as received? Stock goes up for linked items.'))) act(() => api('POST', '/orders/' + o.id + '/receive', {}), t('Received.')); }}>{t('Receive')}</button></p>}
+          </div><Badge>{o.status}</Badge></div>
+        )) : <p className="muted">{t('No orders.')}</p>}</Card>
+      )}</Screen>
+    </div>
+  );
+}
+
 export function Procure() {
   const st = useLoad(() => api('GET', '/suppliers'), []);
   return (
@@ -30,7 +65,8 @@ export function Procure() {
               <div className="muted small">{[s.contact, s.phone, s.email, t('Orders') + ': ' + s.orders].filter(Boolean).join(' · ')}</div></div>
               {s.on_time_percent != null && <Badge c={s.on_time_percent >= 80 ? 'ok' : 'bad'}>{s.on_time_percent + '% ' + t('on time')}</Badge>}</div>
           )) : <p className="muted">{t('No suppliers yet.')}</p>}</Card>
-          <p><a className="btn alt" href="/#/procure">{t('Orders in classic version')}</a></p>
+          <Buying />
+          <p><a className="btn alt" href="/#/procure">{t('New requests and approvals detail in classic version')}</a></p>
         </div>
       )}</Screen>
     </div>
