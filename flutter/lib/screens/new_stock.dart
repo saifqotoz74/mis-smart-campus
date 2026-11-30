@@ -100,7 +100,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
             const SizedBox(width: 12),
             Expanded(child: TextField(controller: reorder, keyboardType: TextInputType.number, decoration: _deco('Reorder level'))),
           ])),
-          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: InlineError(err!)),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save item')))),
         ]),
       );
@@ -160,7 +160,7 @@ class _NewSupplierScreenState extends State<NewSupplierScreen> {
           gap(TextField(controller: contact, maxLength: 100, decoration: _deco('Contact person'))),
           gap(TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 30, decoration: _deco('Phone'))),
           gap(TextField(controller: email, keyboardType: TextInputType.emailAddress, maxLength: 100, decoration: _deco('Email'))),
-          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: InlineError(err!)),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save supplier')))),
         ]),
       );
