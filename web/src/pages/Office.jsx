@@ -1,6 +1,7 @@
 import React from 'react';
 import ApplicationDetail from './ApplicationDetail.jsx';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { money } from '../lib/nav.js';
 
 const cap = (s) => (s ? t(s[0].toUpperCase() + s.slice(1)) : '');
 const STATUSES = ['', 'submitted', 'review', 'interview', 'accepted', 'waitlisted', 'rejected'];
@@ -23,11 +24,74 @@ export function Admissions({ query, parts }) {
   );
 }
 
+function LibDesk({ onDone }) {
+  const [msg, setMsg] = React.useState('');
+  const [k, setK] = React.useState(0);
+  const done = (m) => { setMsg(m); setK((x) => x + 1); onDone(); };
+  return (
+    <Card>
+      <h2>{t('Library desk')}</h2>
+      {msg && <p className="ok" role="status">{msg}</p>}
+      <h3>{t('Check out')}</h3>
+      <Form key={'o' + k} label="Check out" onSubmit={async (v) => {
+        const r = await api('POST', '/loans/checkout', { barcode: v.barcode.trim(), student_no: v.student_no.trim() });
+        done(t('Checked out. Due') + ' ' + r.due_on);
+      }}>
+        <Field label="Book barcode" name="barcode" required />
+        <Field label="Student number" name="student_no" required />
+      </Form>
+      <h3>{t('Return')}</h3>
+      <Form key={'r' + k} label="Return" onSubmit={async (v) => {
+        const r = await api('POST', '/loans/return', { barcode: v.barcode.trim() });
+        done(t('Returned.') + (r.fine_cents ? ' ' + t('Late') + ': ' + r.days_late + ' ' + t('days') + ', ' + t('fine') + ' ' + money(r.fine_cents) : '') + (r.reservation_ready ? ' ' + t('A reservation is now ready.') : ''));
+      }}>
+        <Field label="Book barcode" name="barcode" required />
+      </Form>
+      <h3>{t('Add book')}</h3>
+      <Form key={'b' + k} label="Add book" onSubmit={async (v) => {
+        await api('POST', '/books', { title: v.title, author: v.author, isbn: v.isbn, category: v.category, copies: v.copies });
+        done(t('Book added.'));
+      }}>
+        <Field label="Title" name="title" required />
+        <Field label="Author" name="author" />
+        <Field label="ISBN" name="isbn" />
+        <Field label="Category" name="category" />
+        <Field label="Copies" name="copies" type="number" min="0" max="50" defaultValue="1" />
+      </Form>
+    </Card>
+  );
+}
+
+function Loans({ n, onDone }) {
+  const [status, setStatus] = React.useState('open');
+  const st = useLoad(() => api('GET', '/loans?status=' + status), [status, n]);
+  const [err, setErr] = React.useState('');
+  return (
+    <div><h2>{t('Loans')}</h2>
+      <div className="row">{['open', 'overdue', 'fines'].map((s) => <button key={s} type="button" className={'btn' + (s === status ? '' : ' alt')} onClick={() => setStatus(s)}>{cap(s)}</button>)}</div>
+      {err && <div className="err" role="alert">{err}</div>}
+      <Screen state={st}>{(d) => (
+        <Card>{d.loans.length ? d.loans.map((l) => (
+          <div className="item" key={l.id}><div className="main"><span className="t">{l.title}</span>
+            <div className="muted small">{[l.full_name, l.student_no, l.barcode, t('Due') + ' ' + l.due_on].join(' · ')}</div>
+            {l.fine_cents > 0 && !l.fine_paid && <p><button className="btn alt" type="button" onClick={async () => { setErr(''); try { await api('POST', '/loans/' + l.id + '/fine-paid'); onDone(); } catch (e) { setErr(e.message); } }}>{t('Mark fine paid')} ({money(l.fine_cents)})</button></p>}</div>
+            {l.overdue_days > 0 ? <Badge c="bad">{l.overdue_days + ' ' + t('days late')}</Badge> : null}</div>
+        )) : <p className="muted">{t('Nothing here.')}</p>}</Card>
+      )}</Screen>
+    </div>
+  );
+}
+
 export function Library({ query }) {
   const q = query.get('q') || '';
-  const st = useLoad(() => api('GET', '/books?q=' + encodeURIComponent(q)), [q]);
+  const [n, setN] = React.useState(0);
+  const st = useLoad(() => api('GET', '/books?q=' + encodeURIComponent(q)), [q, n]);
+  const bump = () => setN((x) => x + 1);
   return (
     <div><h1>{t('Library')}</h1>
+      <LibDesk onDone={bump} />
+      <Loans n={n} onDone={bump} />
+      <h2>{t('Books')}</h2>
       <form className="row" onSubmit={(e) => { e.preventDefault(); location.hash = '#/library?q=' + encodeURIComponent(e.target.q.value); }}>
         <div className="field"><input name="q" defaultValue={q} placeholder={t('Search title or author')} aria-label={t('Search')} /></div>
         <button className="btn" type="submit">{t('Search')}</button>
