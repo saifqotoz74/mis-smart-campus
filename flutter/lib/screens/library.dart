@@ -245,7 +245,7 @@ class _DeskState extends State<_Desk> {
         TextField(controller: bar, decoration: InputDecoration(labelText: t('Book barcode'), filled: true, fillColor: cardColor)),
         const SizedBox(height: 12),
         TextField(controller: stu, decoration: InputDecoration(labelText: t('Student number (for check out)'), filled: true, fillColor: cardColor)),
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
         if (done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(done!, style: const TextStyle(color: okColor, fontWeight: FontWeight.w600))),
         const SizedBox(height: 16),
         SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : () => go(true), icon: const Icon(Icons.logout), label: Text(t('Check out')))),
