@@ -115,7 +115,7 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
               gap(TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 30, decoration: deco('Guardian phone'))),
               gap(TextField(controller: email, keyboardType: TextInputType.emailAddress, maxLength: 120, decoration: deco('Guardian email (optional)'))),
               gap(TextField(controller: notes, maxLines: 3, maxLength: 500, decoration: deco('Notes (optional)'))),
-              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: InlineError(err!)),
               SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => save(years), child: Text(t('Save application')))),
             ]);
           },
