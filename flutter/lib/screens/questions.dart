@@ -24,7 +24,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New question'))) : null,
+        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New question'))) : null,
         body: _body(),
       );
 
@@ -32,7 +32,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
-            decoration: InputDecoration(hintText: t('Search questions'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+            decoration: InputDecoration(hintText: t('Search questions'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
         ),
@@ -60,13 +60,13 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Row(children: [
-                            Icon(o == x['correct_index'] ? Icons.check_circle : Icons.circle_outlined, size: 18, color: o == x['correct_index'] ? okColor : Colors.black38),
+                            Icon(o == x['correct_index'] ? Icons.check_circle : Icons.circle_outlined, size: 18, color: o == x['correct_index'] ? okColor : ink3),
                             const SizedBox(width: 8),
                             Expanded(child: Text('${opts[o]}')),
                           ]),
                         ),
                       const SizedBox(height: 6),
-                      Text('${tf('{n} points', {'n': '${x['points']}'})}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                      Text('${tf('{n} points', {'n': '${x['points']}'})}', style: const TextStyle(color: ink2, fontSize: 12)),
                     ]);
                   },
                 ),
