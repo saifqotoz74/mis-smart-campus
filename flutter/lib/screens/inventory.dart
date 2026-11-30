@@ -63,24 +63,37 @@ class _StockState extends State<_Stock> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 24),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (c, i) {
                     final x = l[i];
-                    return RowCard(leading: const Icon(Icons.inventory_2_outlined), margin: EdgeInsets.zero, 
-                        minVerticalPadding: 12,
-                        title: Text('${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${x['sku']}${'${x['location'] ?? ''}'.isEmpty ? '' : ' · ${x['location']}'}'),
-                        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text('${x['qty']} ${x['unit'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                          if (x['low'] == true) Pill(t('Low'), color: badColor),
-                        ]),
+                    final low = x['low'] == true;
+                    return Rise(index: i < 6 ? i : 0, child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(rCard),
                         onTap: () async {
                           await Navigator.push(c, MaterialPageRoute(builder: (_) => ItemScreen(api: widget.api, id: x['id'] as int)));
                           if (mounted) setState(() => version++);
                         },
-                      );
+                        child: Panel(children: [
+                          Row(children: [
+                            Container(width: 44, height: 44, decoration: BoxDecoration(color: low ? badTint : brandTint, borderRadius: BorderRadius.circular(12)), child: Icon(low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined, color: low ? badColor : brandDark)),
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('${x['name']}', style: Theme.of(c).textTheme.titleMedium),
+                              const SizedBox(height: 2),
+                              Text('${x['sku']}${'${x['location'] ?? ''}'.isEmpty ? '' : ' · ${x['location']}'}', style: const TextStyle(color: ink2)),
+                            ])),
+                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                              Text('${x['qty']} ${x['unit'] ?? ''}', style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
+                              if (low) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Low'), icon: Icons.arrow_downward, color: badColor)),
+                            ]),
+                          ]),
+                        ]),
+                      ),
+                    ));
                   },
                 ),
               );
@@ -202,20 +215,28 @@ class _Assets extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(gutter),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
                 final a = l[i];
-                return RowCard(leading: const Icon(Icons.inventory_2_outlined), margin: EdgeInsets.zero, 
-                    title: Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${a['tag']}${'${a['location'] ?? ''}'.isEmpty ? '' : ' · ${a['location']}'}\n${t('Bought')} ${a['purchased_on']} · ${money(a['cost_cents'] as num?)}'),
-                    isThreeLine: true,
-                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(money(a['book_value_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
+                return Rise(index: i < 6 ? i : 0, child: Panel(children: [
+                  Row(children: [
+                    Container(width: 44, height: 44, decoration: BoxDecoration(color: infoTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.devices_other, color: infoColor)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${a['name']}', style: Theme.of(c).textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text('${a['tag']}${'${a['location'] ?? ''}'.isEmpty ? '' : ' · ${a['location']}'}', style: const TextStyle(color: ink2)),
+                    ])),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(money(a['book_value_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
                       Text(t('Book value'), style: const TextStyle(fontSize: 11, color: ink2)),
                     ]),
-                  );
+                  ]),
+                  const Divider(height: 28),
+                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${t('Bought')} ${a['purchased_on']} · ${money(a['cost_cents'] as num?)}', style: const TextStyle(color: ink2)))]),
+                ]));
               },
             ),
           );
