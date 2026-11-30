@@ -53,3 +53,8 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - New shared `RowCard`: icon tile, title, quiet second line, figure or status at the end, mirrored chevron when the row opens something, 22 radius, 68 px minimum height. All 60 Card plus ListTile rows in the remaining screens now use it, each with an icon for its area (HR, library, clinic, exams, events, inventory, procurement, cafeteria, office, admissions, courses, transport, academics, admin, smart ID, teaching, LMS stats, BI).
 - Tab bars, search fields, forms and sheets lose the old outlined style, loaders are skeletons, action buttons are brand colored, titles use the display font.
 - Done per screen so far: login, shell, home, attendance, grades, fees, messages, timetable, homework, account, students, parent and student home, and the list screens above. Next: detail pages, forms and sheets screen by screen.
+
+## R6 (3.5.0+26): forms, results and detail pages
+- New shared `InlineError` and `InlineOk`: icon plus words on a soft ground. 34 error lines across forms, sheets and lists use them instead of bare red text. Smart ID lookup result uses InlineOk.
+- Student detail: avatar tint, display-font figures in the report card, progress bars on the token track, tabular numbers.
+- Remaining spinners in screens are skeleton loaders.
