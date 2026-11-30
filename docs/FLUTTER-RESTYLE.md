@@ -42,3 +42,9 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Timetable: day panels rise in turn, period badges in the display font, today has a filled badge and a Today pill.
 - Homework: student cards with status pill, score in the display font, staff list cards, hand-in and grade sheets use the shared fields.
 - Behavior, routes and test hooks unchanged.
+
+## R4 (3.3.0+24): account, students, parent and student home
+- Account: profile panel with display-font name, 52 px buttons, shared fields, device icon carries a label.
+- Students: search field and cards with avatar, number and class, skeleton loader, mirrored chevron.
+- Parent and student home (portal): name panel in the display font, invoice rows with amount line and status pill with icon, skeleton loaders.
+- Every other screen keeps the v6 colors, cards, buttons, fields, sheets and loaders from the theme and shared widgets (R1). No behavior changes.
