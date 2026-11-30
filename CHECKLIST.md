@@ -156,3 +156,9 @@ Done and tested (test/teacher-plus.test.js, phone check at 390x844): new "Teachi
 - Weekly lesson plans: a teacher writes one per class, subject and week (only for classes and subjects they teach), submits it, and the principal or an administrator approves it or returns it with a note. Submitted and approved plans are locked. Teachers see only their own; reviewers get a notice.
 - One "To mark" queue: homework hand-ins not yet marked, and written quiz answers waiting for marks, for the teacher's own classes (admins see all). Each row opens the existing marking screen.
 Not done: no lesson plan templates, no copy-last-week, no attachments on plans, no link between an approved plan and the timetable period.
+
+## Batch 12: session refresh and bus driver login
+Done and tested (test/session-refresh.test.js, test/driver-plus.test.js, phone check at 390x844):
+- Session refresh: POST /session/refresh swaps the token for a new one and kills the old one. The app does this by itself when under 3 hours are left (every 10 minutes and when the tab comes back). The first sign-in date is kept, so every session still ends 7 days after sign-in. A revoked or expired session cannot be refreshed.
+- Bus driver: the users table only allows 8 roles and cannot be changed safely on a live database, so drivers are a separate small account type, one login per bus route, created by an administrator on the route page ("Driver login"). Own sign-in page at #/driver (link on the login screen), own token (14 hours) that opens nothing else. The driver sees only their own route and students, taps Got on, Dropped off or Absent, and parents get the same notice as before. An administrator can switch the login off and it stops at once.
+Not done: the driver has no GPS tracking (needs a tracker per bus), no offline mode, and no driver password reset by the driver (an administrator sets a new one). Drivers are not in the staff and pay module.
