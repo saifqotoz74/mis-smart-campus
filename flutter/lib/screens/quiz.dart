@@ -131,7 +131,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final qs = (run!['questions'] as List).cast<Map>();
     return ListView(padding: const EdgeInsets.all(gutter), children: [
       for (var i = 0; i < qs.length; i++) _question(i, qs[i]),
-      if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+      if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       const SizedBox(height: 12),
       SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => submit(), child: Text(t('Hand in')))),
     ]);
