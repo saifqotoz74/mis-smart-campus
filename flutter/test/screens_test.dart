@@ -125,6 +125,9 @@ void main() {
   restyle6();
   restyle7();
   restyle8();
+  restyle9();
+  restyle10();
+  restyle11();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2281,5 +2284,64 @@ void restyle8() {
     await tester.pumpAndSettle();
     expect(find.text('Base: 9000.00'), findsOneWidget);
     expect(find.textContaining('Deductions: 1000.00'), findsOneWidget);
+  });
+}
+
+void restyle9() {
+  testWidgets('R9 desk shows a checked-out result in the success block', (tester) async {
+    await bootApp(tester, Scaffold(body: LibraryScreen(api: fake4('teacher', []))));
+    await tester.tap(find.text('Desk'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'B-1');
+    await tester.enterText(find.byType(TextField).at(1), 'S5');
+    await tester.tap(find.widgetWithText(FilledButton, 'Check out'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InlineOk), findsOneWidget);
+    expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
+  });
+  testWidgets('R9 vaccines due show student and vaccine in a card', (tester) async {
+    await bootApp(tester, ClinicScreen(api: fake4('branch_admin', [])));
+    await tester.tap(find.text('Vaccines due'));
+    await tester.pumpAndSettle();
+    expect(find.text('Omar'), findsOneWidget);
+    expect(find.text('MMR'), findsOneWidget);
+    expect(find.byIcon(Icons.vaccines_outlined), findsWidgets);
+  });
+}
+
+void restyle10() {
+  testWidgets('R10 exam card shows subject, question count and start state', (tester) async {
+    await bootApp(tester, Scaffold(body: MyExamsScreen(api: fake6('student', []))));
+    expect(find.text('Math quiz'), findsOneWidget);
+    expect(find.text('Math · 2026-12-01'), findsOneWidget);
+    expect(find.text('2 questions'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+  });
+  testWidgets('R10 event card shows counts and opens the event', (tester) async {
+    await bootApp(tester, Scaffold(body: EventsScreen(api: fake4('teacher', []))));
+    expect(find.text('Science fair'), findsOneWidget);
+    expect(find.text('1 registered / 10'), findsOneWidget);
+    expect(find.text('0 checked in'), findsOneWidget);
+    await tester.tap(find.text('Science fair'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sara'), findsWidgets);
+  });
+}
+
+void restyle11() {
+  testWidgets('R11 stock card shows quantity and a low-stock pill with icon', (tester) async {
+    await bootApp(tester, Scaffold(body: InventoryScreen(api: fake8('branch_admin', []))));
+    expect(find.text('Pens'), findsOneWidget);
+    expect(find.text('2 box'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+  });
+  testWidgets('R11 hidden menu item says Hidden with an icon and keeps allergens', (tester) async {
+    await bootApp(tester, Scaffold(body: CafeteriaScreen(api: fake5('finance', []))));
+    await tester.tap(find.text('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sandwich'), findsOneWidget);
+    expect(find.text('Hidden'), findsOneWidget);
+    expect(find.textContaining('wheat'), findsOneWidget);
   });
 }
