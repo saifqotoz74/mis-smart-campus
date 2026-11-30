@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'new_leave.dart';
 
 /// Staff and pay. Staff list, leave (approve or reject, which asks first) and payroll runs to read.
-/// Hiring, reviews, training, new leave requests and payroll edits are not in the app yet.
+/// Admins can add a leave request. Hiring, reviews, training and payroll edits are not in the app yet.
 bool canDecideLeave(String? role) => role == 'super_admin' || role == 'branch_admin';
 
 class HrScreen extends StatelessWidget {
@@ -76,8 +77,19 @@ class _LeaveState extends State<_Leave> {
     }
   }
 
+  Future<void> add() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewLeaveScreen(api: widget.api)));
+    if (ok == true && mounted) setState(() => v++);
+  }
+
   @override
-  Widget build(BuildContext context) => Loader<Map>(
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New leave request'))) : null,
+        body: _list(),
+      );
+
+  Widget _list() => Loader<Map>(
         reloadKey: v,
         load: () async => (await widget.api.call('GET', '/leave')) as Map,
         builder: (c, d, reload) {
