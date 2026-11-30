@@ -8,7 +8,7 @@ String bookCount(Map b) => tf('{a} of {n} available', {'a': '${b['available'] ??
 Widget _tabs(List<String> names, List<Widget> views) => DefaultTabController(
       length: names.length,
       child: Column(children: [
-        Material(color: Colors.white, child: TabBar(tabs: [for (final n in names) Tab(text: t(n))])),
+        Material(color: cardColor, child: TabBar(tabs: [for (final n in names) Tab(text: t(n))])),
         Expanded(child: TabBarView(children: views)),
       ]),
     );
@@ -35,7 +35,7 @@ class _BooksState extends State<_Books> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
-            decoration: InputDecoration(hintText: t('Search title, author or ISBN'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+            decoration: InputDecoration(hintText: t('Search title, author or ISBN'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             textInputAction: TextInputAction.search,
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
@@ -56,16 +56,13 @@ class _BooksState extends State<_Books> {
                   itemBuilder: (c, i) {
                     final b = l[i];
                     final av = ((b['available'] as num?) ?? 0) > 0;
-                    return Card(
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
+                    return RowCard(leading: const Icon(Icons.menu_book_outlined), margin: EdgeInsets.zero, 
                         minVerticalPadding: 12,
                         title: Text('${b['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text('${b['author'] ?? ''}${(b['category'] ?? '') == '' ? '' : ' · ${b['category']}'}'),
                         trailing: Pill(bookCount(b), color: av ? okColor : warnColor),
                         onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => BookScreen(api: widget.api, id: b['id'] as int))),
-                      ),
-                    );
+                      );
                   },
                 ),
               );
@@ -90,24 +87,22 @@ class BookScreen extends StatelessWidget {
             final res = ((d['reservations'] as List?) ?? []).cast<Map>();
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Panel(children: [
-                  Text('${b['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  if ('${b['author'] ?? ''}'.isNotEmpty) Text('${b['author']}', style: const TextStyle(color: Colors.black54)),
-                  if ('${b['isbn'] ?? ''}'.isNotEmpty) Text('ISBN ${b['isbn']}', style: const TextStyle(color: Colors.black54)),
+                  Text('${b['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
+                  if ('${b['author'] ?? ''}'.isNotEmpty) Text('${b['author']}', style: const TextStyle(color: ink2)),
+                  if ('${b['isbn'] ?? ''}'.isNotEmpty) Text('ISBN ${b['isbn']}', style: const TextStyle(color: ink2)),
                 ]),
                 SectionTitle(t('Copies')),
                 if (copies.isEmpty) Text(t('No copies yet.')),
                 for (final x in copies)
-                  Card(
-                    child: ListTile(
+                  RowCard(leading: const Icon(Icons.menu_book_outlined), 
                       title: Text('${x['barcode']}'),
                       subtitle: x['borrower'] == null ? null : Text('${x['borrower']} · ${t('Due')} ${x['due_on']}'),
                       trailing: Pill(t(x['status'] == 'available' ? 'Available' : x['status'] == 'loaned' ? 'On loan' : 'Not available'), color: x['status'] == 'available' ? okColor : warnColor),
                     ),
-                  ),
                 if (res.isNotEmpty) SectionTitle(t('Reservations')),
-                for (final r in res) Card(child: ListTile(title: Text('${r['full_name']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor))),
+                for (final r in res) RowCard(leading: const Icon(Icons.menu_book_outlined), title: Text('${r['full_name']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor)),
               ]),
             );
           },
@@ -172,7 +167,7 @@ class _LoansState extends State<_Loans> {
                         padding: const EdgeInsets.all(12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          Text('${x['full_name']} · ${x['barcode']}', style: const TextStyle(color: Colors.black54)),
+                          Text('${x['full_name']} · ${x['barcode']}', style: const TextStyle(color: ink2)),
                           const SizedBox(height: 6),
                           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             Text('${t('Due')} ${x['due_on']}'),
@@ -246,10 +241,10 @@ class _DeskState extends State<_Desk> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(controller: bar, decoration: InputDecoration(labelText: t('Book barcode'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(gutter), children: [
+        TextField(controller: bar, decoration: InputDecoration(labelText: t('Book barcode'), filled: true, fillColor: cardColor)),
         const SizedBox(height: 12),
-        TextField(controller: stu, decoration: InputDecoration(labelText: t('Student number (for check out)'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+        TextField(controller: stu, decoration: InputDecoration(labelText: t('Student number (for check out)'), filled: true, fillColor: cardColor)),
         if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
         if (done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(done!, style: const TextStyle(color: okColor, fontWeight: FontWeight.w600))),
         const SizedBox(height: 16),
@@ -297,28 +292,24 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
               SectionTitle(t('My loans')),
               if (loans.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No loans yet.'))),
               for (final l in loans)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.menu_book_outlined), 
                     title: Text('${l['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${t('Due')} ${l['due_on']}'),
                     trailing: l['returned_on'] != null
                         ? Pill(t('Returned'), color: okColor)
                         : ('${l['due_on']}'.compareTo(today) < 0 ? Pill(t('Overdue'), color: badColor) : Pill(t('On loan'), color: infoColor)),
                   ),
-                ),
               if (res.isNotEmpty) SectionTitle(t('Reservations')),
-              for (final r in res) Card(child: ListTile(title: Text('${r['title']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor))),
+              for (final r in res) RowCard(leading: const Icon(Icons.menu_book_outlined), title: Text('${r['title']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor)),
               SectionTitle(t('Catalogue')),
               for (final b in cat)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.menu_book_outlined), 
                     title: Text('${b['title']}'),
                     subtitle: Text('${b['author'] ?? ''}'),
                     trailing: ((b['available'] as num?) ?? 0) > 0
                         ? Pill(t('Available'), color: okColor)
                         : OutlinedButton(onPressed: () => reserve(b), child: Text(t('Reserve'))),
                   ),
-                ),
             ]),
           );
         },
