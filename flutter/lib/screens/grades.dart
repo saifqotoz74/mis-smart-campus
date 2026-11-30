@@ -45,9 +45,9 @@ class _GradesScreenState extends State<GradesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWrite && cls != null ? FloatingActionButton.extended(onPressed: create, icon: const Icon(Icons.add), label: Text(t('New assessment'))) : null,
+        floatingActionButton: canWrite && cls != null ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: create, icon: const Icon(Icons.add), label: Text(t('New assessment'))) : null,
         body: Column(children: [
-          Padding(padding: const EdgeInsets.all(12), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
+          Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
           Expanded(
             child: cls == null
                 ? const SizedBox()
@@ -60,44 +60,44 @@ class _GradesScreenState extends State<GradesScreen> {
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                          padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                           itemCount: l.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (c, i) {
                             final a = l[i] as Map;
                             final enrolled = (cls!['enrolled'] ?? 0) as num;
                             final done = ((a['scored'] ?? 0) as num) >= enrolled && enrolled > 0;
-                            return Material(
+                            return Rise(index: i < 8 ? i : 0, child: Material(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(rCard),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(rCard),
                                 onTap: () async {
                                   await Navigator.push(context, MaterialPageRoute(builder: (_) => ScoresScreen(api: widget.api, assessmentId: a['id'] as int, title: '${a['title']}')));
                                   if (mounted) setState(() => version++);
                                 },
                                 child: Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
                                   child: Row(children: [
                                     Expanded(
                                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                        Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                        Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                                         const SizedBox(height: 2),
-                                        Text('${a['subject_name']} · ${t(_cap('${a['kind']}'))} · ${a['held_on']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                                        Text('${a['subject_name']} · ${t(_cap('${a['kind']}'))} · ${a['held_on']}', style: const TextStyle(fontSize: 12, color: ink2)),
                                         const SizedBox(height: 6),
                                         Row(children: [
                                           Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
                                           const SizedBox(width: 8),
-                                          Text('${t('Max')} ${a['max_score']} · ${t('Weight')} ${a['weight']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                                          Text('${t('Max')} ${a['max_score']} · ${t('Weight')} ${a['weight']}', style: const TextStyle(fontSize: 12, color: ink2)),
                                         ]),
                                       ]),
                                     ),
-                                    Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: Colors.black38),
+                                    Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
                                   ]),
                                 ),
                               ),
-                            );
+                            ));
                           },
                         ),
                       );
@@ -211,21 +211,21 @@ class _ScoresScreenState extends State<ScoresScreen> {
         child: Scaffold(
           appBar: AppBar(title: Text(widget.title)),
           body: loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Skeleton()
               : err != null
                   ? ErrorBox(message: niceError(err!), onRetry: load)
                   : Column(children: [
                       Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(children: [
-                          Expanded(child: Text('${a!['subject_name']} · ${t('Max')} ${_fmt(max)} · ${t('Weight')} ${a!['weight']}', style: const TextStyle(color: Colors.black54))),
+                          Expanded(child: Text('${a!['subject_name']} · ${t('Max')} ${_fmt(max)} · ${t('Weight')} ${a!['weight']}', style: const TextStyle(color: ink2))),
                         ]),
                       ),
                       Expanded(
                         child: roster.isEmpty
                             ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
                             : ListView.separated(
-                                padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                                 itemCount: roster.length,
                                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                                 itemBuilder: (c, i) {
@@ -234,10 +234,10 @@ class _ScoresScreenState extends State<ScoresScreen> {
                                   final ct = ctl[id]!;
                                   final p = scoreProblem(ct.text, max);
                                   return Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
                                     child: Row(children: [
-                                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${r['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)), Text('${r['student_no']}', style: const TextStyle(fontSize: 12, color: Colors.black54))])),
+                                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${r['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)), Text('${r['student_no']}', style: const TextStyle(fontSize: 12, color: ink2))])),
                                       SizedBox(
                                         width: 110,
                                         child: TextField(
@@ -245,8 +245,9 @@ class _ScoresScreenState extends State<ScoresScreen> {
                                           enabled: canWrite,
                                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                           textAlign: TextAlign.center,
+                                          style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600),
                                           onChanged: (_) => setState(() {}),
-                                          decoration: InputDecoration(isDense: true, border: const OutlineInputBorder(), suffixText: '/ ${_fmt(max)}', errorText: p, errorMaxLines: 2),
+                                          decoration: InputDecoration(isDense: true, suffixText: '/ ${_fmt(max)}', errorText: p, errorMaxLines: 2),
                                         ),
                                       ),
                                     ]),
@@ -337,9 +338,9 @@ class _NewAssessmentState extends State<_NewAssessment> {
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text(t('New assessment'), style: Theme.of(context).textTheme.titleLarge),
+              Text(t('New assessment'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
-              TextField(controller: title, maxLength: 80, decoration: InputDecoration(labelText: t('Title'), border: const OutlineInputBorder())),
+              TextField(controller: title, maxLength: 80, decoration: InputDecoration(labelText: t('Title'))),
               Pick<int>(label: t('Subject'), value: subject, items: [for (final x in subjects) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subject = v)),
               const SizedBox(height: 12),
               Pick<int>(label: t('Term'), value: term, items: [for (final x in terms) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => term = v)),
@@ -347,9 +348,9 @@ class _NewAssessmentState extends State<_NewAssessment> {
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in assessmentKinds) DropdownMenuItem(value: k, child: Text(t(_cap(k))))], onChanged: (v) => setState(() => kind = v ?? 'quiz')),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score'), border: const OutlineInputBorder()))),
+                Expanded(child: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score')))),
                 const SizedBox(width: 12),
-                Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight'), border: const OutlineInputBorder()))),
+                Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight')))),
               ]),
               const SizedBox(height: 12),
               OutlinedButton.icon(
