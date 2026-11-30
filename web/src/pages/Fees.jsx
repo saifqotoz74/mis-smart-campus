@@ -1,0 +1,48 @@
+import React from 'react';
+import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { money } from '../lib/nav.js';
+
+const CLS = { paid: 'ok', overdue: 'bad', partial: '', open: '' };
+const STATES = ['', 'open', 'partial', 'overdue', 'paid'];
+
+function InvoiceRow({ i }) {
+  return (
+    <div className="item"><div className="main"><span className="t">{i.title || t('Invoice') + ' ' + i.id}</span>
+      <div className="muted small">{[i.student_name, t('Due') + ' ' + i.due_on, t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ')}</div></div>
+      <Badge c={CLS[i.state] || ''}>{t(i.state[0].toUpperCase() + i.state.slice(1))}</Badge></div>
+  );
+}
+
+export function Fees({ query }) {
+  const state = query.get('state') || '';
+  const st = useLoad(() => api('GET', '/invoices' + (state ? '?state=' + state : '')), [state]);
+  return (
+    <div><h1>{t('Fees')}</h1>
+      <div className="row">
+        {STATES.map((s) => <a key={s} className={'btn' + (s === state ? '' : ' alt')} href={'#/fees' + (s ? '?state=' + s : '')}>{t(s ? s[0].toUpperCase() + s.slice(1) : 'All')}</a>)}
+      </div>
+      <Screen state={st}>{(d) => (
+        <Card>{d.invoices.length ? d.invoices.map((i) => <InvoiceRow key={i.id} i={i} />) : <p className="muted">{t('No invoices.')}</p>}</Card>
+      )}</Screen>
+    </div>
+  );
+}
+
+export function Portal() {
+  const st = useLoad(() => api('GET', '/portal'), []);
+  return (
+    <div><h1>{t('My family')}</h1>
+      <Screen state={st}>{(d) => (d.children.length ? d.children.map((c) => (
+        <div key={c.id}><h2>{c.full_name}</h2>
+          <p className="muted">{c.student_no + ' · ' + (c.grade_name ? c.grade_name + ' ' + c.class_name : t('no class'))}</p>
+          <Card>
+            <p>{t('Present') + ': ' + (c.attendance_30d.present || 0) + ' · ' + t('Absent') + ': ' + (c.attendance_30d.absent || 0) + ' · ' + t('Late') + ': ' + (c.attendance_30d.late || 0)}</p>
+            <p>{t('Balance') + ': ' + money(c.balance_cents)}</p>
+          </Card>
+          <h3>{t('Fees')}</h3>
+          <Card>{c.invoices.length ? c.invoices.map((i) => <InvoiceRow key={i.id} i={{ ...i, student_name: '' }} />) : <p className="muted">{t('No invoices.')}</p>}</Card>
+        </div>
+      )) : <p className="muted">{t('No children linked.')}</p>)}</Screen>
+    </div>
+  );
+}
