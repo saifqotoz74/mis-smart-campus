@@ -4,6 +4,9 @@ import '../i18n.dart';
 import '../nav.dart';
 import '../ui.dart';
 import 'attendance.dart';
+import 'courses.dart';
+import 'homework.dart';
+import 'timetable.dart';
 import 'grades.dart';
 import 'home.dart';
 import 'students.dart';
@@ -30,6 +33,14 @@ class _ShellState extends State<Shell> {
         return AttendanceScreen(api: widget.api);
       case 'grades':
         return GradesScreen(api: widget.api);
+      case 'lms':
+        return CoursesScreen(api: widget.api);
+      case 'myhw':
+        return MyHomeworkScreen(api: widget.api);
+      case 'homework':
+        return HomeworkScreen(api: widget.api);
+      case 'timetable':
+        return TimetableScreen(api: widget.api);
       default:
         return EmptyBox(icon: Icons.construction_outlined, text: '${t('This screen is not in the app yet. Open the website in the browser to use it.')}\n$baseUrl');
     }
