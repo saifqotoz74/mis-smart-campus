@@ -1,5 +1,6 @@
 import React from 'react';
 import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import ChatThread from './ChatThread.jsx';
 import { money } from '../lib/nav.js';
 
 export function Transport() {
@@ -47,13 +48,14 @@ export function Comms() {
   );
 }
 
-export function Chat() {
+export function Chat({ parts }) {
+  if (parts && parts[1]) return <ChatThread id={parts[1]} />;
   const st = useLoad(() => api('GET', '/chat/threads'), []);
   return (
     <div><h1>{t('Messages')}</h1>
       <Screen state={st}>{(d) => (
         <Card>{d.threads.length ? d.threads.map((m) => (
-          <div className="item" key={m.id}><div className="main"><a className="t" href={'/#/chat/' + m.id}>{m.other + ' · ' + m.student}</a>
+          <div className="item" key={m.id}><div className="main"><a className="t" href={'#/chat/' + m.id}>{m.other + ' · ' + m.student}</a>
             <div className="muted small">{m.last || ''}</div></div></div>
         )) : <p className="muted">{t('No conversations yet.')}</p>}</Card>
       )}</Screen>
