@@ -70,7 +70,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.all(gutter), children: [
-            if (err != null) Text(err!, style: const TextStyle(color: badColor)),
+            if (err != null) InlineError(err!),
             SectionTitle(t('Academic years')),
             if (ls('years').isEmpty) none(),
             for (final y in ls('years'))
