@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 // Salary is not shown here on purpose: pay detail stays in the classic Staff and pay screen.
@@ -20,10 +20,24 @@ export function Hr() {
   );
 }
 
+function OrderForm({ r, sup, done }) {
+  return (
+    <Form label="Order" onSubmit={async (v) => {
+      if (!v.supplier_id) throw new Error(t('Pick a supplier'));
+      await api('POST', '/requests/' + r.id + '/order', { supplier_id: Number(v.supplier_id), expected_on: v.expected_on });
+      done();
+    }}>
+      <Field label="Supplier" name="supplier_id" options={[['', t('Pick a supplier')], ...sup.map((x) => [String(x.id), x.name])]} />
+      <Field label="Expected on" name="expected_on" type="date" required />
+    </Form>
+  );
+}
+
 function Buying() {
   const [n, setN] = useState(0), [msg, setMsg] = useState('');
   const rq = useLoad(() => api('GET', '/requests'), [n]);
   const od = useLoad(() => api('GET', '/orders'), [n]);
+  const sup = useLoad(() => api('GET', '/suppliers'), []);
   const act = async (fn, ok) => { setMsg(''); try { await fn(); setMsg(ok); setN(n + 1); } catch (e) { setMsg(e.message); } };
   return (
     <div>
@@ -33,6 +47,7 @@ function Buying() {
         <Card>{d.requests.length ? d.requests.map((r) => (
           <div className="item" key={r.id}><div className="main"><span className="t">{r.title}</span>
             <div className="muted small">{[money(r.total_cents), r.requested_by_name || r.requester].filter(Boolean).join(' · ')}</div>
+            {r.status === 'approved' && <OrderForm r={r} sup={sup.data ? sup.data.suppliers : []} done={() => { setMsg(t('Ordered.')); setN(n + 1); }} />}
             {(r.status === 'pending' || r.status === 'pending_l2') && (
               <div className="row">
                 <button className="btn" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'approved' }), t('Approved.'))}>{t('Approve')}</button>
@@ -41,6 +56,19 @@ function Buying() {
           </div><Badge>{r.status}</Badge></div>
         )) : <p className="muted">{t('No requests.')}</p>}</Card>
       )}</Screen>
+      <h2>{t('New request')}</h2>
+      <Card>
+        <Form label="Send request" onSubmit={async (v) => {
+          await api('POST', '/requests', { title: v.title, reason: v.reason, lines: [{ description: v.description, qty: Number(v.qty), unit_cost: v.unit_cost }] });
+          setMsg(t('Request sent.')); setN(n + 1);
+        }}>
+          <Field label="Title" name="title" required />
+          <Field label="Reason" name="reason" />
+          <Field label="Item" name="description" required />
+          <Field label="Quantity" name="qty" type="number" min="1" defaultValue="1" />
+          <Field label="Unit cost" name="unit_cost" type="number" step="0.01" min="0" />
+        </Form>
+      </Card>
       <h2>{t('Orders')}</h2>
       <Screen state={od}>{(d) => (
         <Card>{d.orders.length ? d.orders.map((o) => (
