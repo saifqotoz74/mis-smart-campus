@@ -19,6 +19,11 @@ import 'package:mis_campus/screens/quiz.dart';
 import 'package:mis_campus/files.dart';
 import 'package:mis_campus/screens/student_find.dart';
 import 'package:mis_campus/screens/new_question.dart';
+import 'package:mis_campus/screens/import_students.dart';
+import 'package:mis_campus/screens/new_leave.dart';
+import 'package:mis_campus/screens/new_application.dart';
+import 'package:mis_campus/screens/students.dart';
+import 'package:mis_campus/screens/hr.dart';
 import 'package:mis_campus/screens/new_stock.dart';
 import 'package:mis_campus/screens/branch_field.dart';
 import 'package:mis_campus/screens/inventory.dart';
@@ -92,6 +97,7 @@ void main() {
   batch12();
   batch13();
   batch14();
+  batch15();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -1368,5 +1374,197 @@ void batch14() {
     await t.tap(find.text('Suppliers'));
     await t.pumpAndSettle();
     expect(find.text('New supplier'), findsOneWidget);
+  });
+}
+
+Api fake15(String role, List<String> log, {List<Map>? importErrors}) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/students/import') {
+      final b = jsonDecode(r.body) as Map;
+      if (b['dry_run'] == true) return j({'dry_run': true, 'rows': 2, 'valid': importErrors == null ? 2 : 1, 'errors': importErrors ?? [], 'imported': 0});
+      return j({'dry_run': false, 'rows': 2, 'valid': 2, 'errors': [], 'imported': 2});
+    }
+    if (p == '/classes') return j({'classes': [{'id': 8, 'name': 'A', 'grade_name': 'KG1', 'grade_id': 1, 'year_id': 1, 'capacity': 20, 'enrolled': 5}, {'id': 9, 'name': 'B', 'grade_name': 'KG1', 'grade_id': 1, 'year_id': 1, 'capacity': 10, 'enrolled': 10}, {'id': 10, 'name': 'C', 'grade_name': 'KG2', 'grade_id': 2, 'year_id': 1, 'capacity': 10, 'enrolled': 1}]});
+    if (p == '/branches') return j({'branches': [{'id': 2, 'name': 'Cairo'}]});
+    if (p == '/students') return j({'students': []});
+    if (p == '/employees') return j({'employees': [{'id': 4, 'full_name': 'Hana', 'job_title': 'Teacher'}]});
+    if (p == '/leave' && r.method == 'POST') return j({'id': 1});
+    if (p == '/leave') return j({'leave': []});
+    if (p == '/years') return j({'years': [{'id': 1, 'name': '2026-27', 'branch_id': 2, 'terms': []}]});
+    if (p == '/grades') return j({'grades': [{'id': 1, 'name': 'KG1', 'branch_id': 2}, {'id': 7, 'name': 'Other', 'branch_id': 9}]});
+    if (p == '/applications' && r.method == 'POST') return j({'id': 1});
+    if (p == '/applications') return j({'applications': []});
+    if (p == '/admissions/funnel') return j({'funnel': {}, 'total': 0});
+    if (p == '/applications/5') return j({'application': {'id': 5, 'applicant_name': 'Lina', 'status': 'accepted', 'grade_name': 'KG1', 'year_name': '2026-27', 'grade_id': 1, 'year_id': 1, 'branch_id': 2}});
+    if (p == '/applications/5/enroll') return j({'student_id': 3, 'student_no': 'S77'});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+void batch15() {
+  test('csv, leave and application checks', () {
+    expect(csvProblem(' '), isNotNull);
+    expect(csvProblem('name,dob\nA,2020-01-01'), isNotNull);
+    expect(csvProblem('Full Name,DOB,Gender\nA,2020-01-01,male'), null);
+    expect(csvFileProblem(500000), isNotNull);
+    expect(csvFileProblem(1000), null);
+    final d = DateTime(2026, 12, 1);
+    expect(leaveProblem(null, d, d), isNotNull);
+    expect(leaveProblem(1, null, d), isNotNull);
+    expect(leaveProblem(1, d, DateTime(2026, 11, 30)), isNotNull);
+    expect(leaveProblem(1, d, d), null);
+    expect(applicationProblem(year: 1, grade: 1, name: 'A', dob: d, gender: 'male', guardian: 'G', phone: '1', email: 'x'), isNotNull);
+    expect(applicationProblem(year: 1, grade: 1, name: 'A', dob: d, gender: 'male', guardian: 'G', phone: '1', email: ''), null);
+    expect(applicationProblem(year: null, grade: 1, name: 'A', dob: d, gender: 'male', guardian: 'G', phone: '1', email: ''), isNotNull);
+    expect(canWriteAdmissions('branch_admin'), true);
+    expect(canWriteAdmissions('principal'), false);
+    expect(canImportStudents('teacher'), false);
+    final app = {'grade_id': 1, 'year_id': 1};
+    final cl = [{'id': 1, 'grade_id': 1, 'year_id': 1, 'capacity': 5, 'enrolled': 5}, {'id': 2, 'grade_id': 1, 'year_id': 1, 'capacity': 5, 'enrolled': 1}, {'id': 3, 'grade_id': 2, 'year_id': 1, 'capacity': 5, 'enrolled': 0}];
+    expect(enrollChoices(cl, app).map((x) => x['id']).toList(), [2]);
+  });
+
+  testWidgets('import: checks first, shows problems, imports only after confirming', (t) async {
+    final log = <String>[];
+    final old = csvPicker;
+    csvPicker = () async => 'full_name,dob,gender\nA,2020-01-01,male\nB,2019-01-01,female';
+    addTearDown(() => csvPicker = old);
+    await boot(t, ImportStudentsScreen(api: fake15('branch_admin', log)), ar: false);
+    await t.tap(find.text('Choose a CSV file'));
+    await t.pumpAndSettle();
+    expect(find.text('Import 2 students'), findsNothing);
+    await t.tap(find.widgetWithText(FilledButton, 'Check the file'));
+    await t.pumpAndSettle();
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    expect(log.where((l) => l.contains('/students/import')).length, 1);
+    expect(log.last, contains('"dry_run":true'));
+    await t.tap(find.widgetWithText(FilledButton, 'Import 2 students'));
+    await t.pumpAndSettle();
+    expect(find.text('Add these students?'), findsOneWidget);
+    expect(log.where((l) => l.contains('/students/import')).length, 1);
+    await t.tap(find.widgetWithText(FilledButton, 'Import').last);
+    await t.pumpAndSettle();
+    final posts = log.where((l) => l.contains('/students/import')).toList();
+    expect(posts.length, 2);
+    expect(posts.last, contains('"dry_run":false'));
+  });
+
+  testWidgets('import: problem rows block the import', (t) async {
+    final old = csvPicker;
+    csvPicker = () async => 'full_name,dob,gender\nA,bad,male';
+    addTearDown(() => csvPicker = old);
+    await boot(t, ImportStudentsScreen(api: fake15('branch_admin', [], importErrors: [{'row': 2, 'error': 'Date of birth is invalid'}])), ar: false);
+    await t.tap(find.text('Choose a CSV file'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Check the file'));
+    await t.pumpAndSettle();
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    expect(find.text('Date of birth is invalid'), findsOneWidget);
+    expect(find.textContaining('Import 1 students'), findsNothing);
+  });
+
+  testWidgets('students: import button for admins only', (t) async {
+    await boot(t, StudentsScreen(api: fake15('branch_admin', [])), ar: false);
+    expect(find.text('Import students'), findsOneWidget);
+    await boot(t, StudentsScreen(api: fake15('teacher', [])), ar: false);
+    expect(find.text('Import students'), findsNothing);
+  });
+
+  testWidgets('leave: new request is sent with dates', (t) async {
+    final log = <String>[];
+    await boot(t, NewLeaveScreen(api: fake15('branch_admin', log)), ar: false);
+    await t.tap(find.widgetWithText(FilledButton, 'Save request'));
+    await t.pumpAndSettle();
+    expect(find.text('Pick a staff member.'), findsOneWidget);
+    await t.tap(find.byType(DropdownButtonFormField<int>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hana').last);
+    await t.pumpAndSettle();
+    for (final label in ['First day', 'Last day']) {
+      await t.tap(find.text(label));
+      await t.pumpAndSettle();
+      await t.tap(find.text('OK'));
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.widgetWithText(FilledButton, 'Save request'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /leave'));
+    expect(post, contains('"employee_id":4'));
+    expect(post, contains('"kind":"annual"'));
+    expect(post, contains('"from_on"'));
+  });
+
+  testWidgets('leave: add button on the HR leave tab for admins only', (t) async {
+    await boot(t, HrScreen(api: fake15('branch_admin', [])), ar: false);
+    await t.tap(find.text('Leave'));
+    await t.pumpAndSettle();
+    expect(find.text('New leave request'), findsOneWidget);
+    await boot(t, HrScreen(api: fake15('principal', [])), ar: false);
+    await t.tap(find.text('Leave'));
+    await t.pumpAndSettle();
+    expect(find.text('New leave request'), findsNothing);
+  });
+
+  testWidgets('application: grades follow the chosen year, branch comes from the year', (t) async {
+    final log = <String>[];
+    await boot(t, NewApplicationScreen(api: fake15('super_admin', log)), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Save application'));
+    await t.pumpAndSettle();
+    expect(find.text('Pick a school year.'), findsOneWidget);
+    await t.tap(find.byType(DropdownButtonFormField<int>).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('2026-27').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byType(DropdownButtonFormField<int>).last);
+    await t.pumpAndSettle();
+    expect(find.text('Other'), findsNothing);
+    await t.tap(find.text('KG1').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Child name'), 'Lina');
+    await t.tap(find.text('Date of birth'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(DropdownButtonFormField<String>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Female').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Guardian name'), 'Mona');
+    await t.enterText(find.widgetWithText(TextField, 'Guardian phone'), '0100');
+    await t.tap(find.widgetWithText(FilledButton, 'Save application'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /applications'));
+    expect(post, contains('"branch_id":2'));
+    expect(post, contains('"grade_id":1'));
+    expect(post, contains('"gender":"female"'));
+  });
+
+  testWidgets('enroll: only classes with a seat of the same grade, asks first', (t) async {
+    final log = <String>[];
+    await boot(t, ApplicationScreen(api: fake15('branch_admin', log), id: 5), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(DropdownButtonFormField<int>));
+    await t.pumpAndSettle();
+    expect(find.textContaining('KG1 B'), findsNothing);
+    expect(find.textContaining('KG2'), findsNothing);
+    await t.tap(find.textContaining('KG1 A').last);
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Enroll'));
+    await t.pumpAndSettle();
+    expect(find.text('Enroll this child?'), findsOneWidget);
+    expect(log.any((l) => l.contains('/enroll')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Enroll').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.contains('/enroll')), contains('"class_id":8'));
   });
 }
