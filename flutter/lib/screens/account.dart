@@ -60,14 +60,14 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final u = widget.api.user ?? {};
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Panel(children: [
+    return ListView(padding: const EdgeInsets.all(gutter), children: [
+      Rise(child: Panel(children: [
         Row(children: [
-          CircleAvatar(radius: 26, backgroundColor: brand, child: Text('${u['name'] ?? '?'}'.isEmpty ? '?' : String.fromCharCode('${u['name']}'.runes.first), style: const TextStyle(color: Colors.white, fontSize: 20))),
+          CircleAvatar(radius: 28, backgroundColor: brandTint, child: Text('${u['name'] ?? '?'}'.isEmpty ? '?' : String.fromCharCode('${u['name']}'.runes.first), style: const TextStyle(color: brandDark, fontSize: 22, fontWeight: FontWeight.w700))),
           const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${u['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), Text(t('${u['role']}'.replaceAll('_', ' ')), style: const TextStyle(color: Colors.black54))])),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${u['name'] ?? ''}', style: const TextStyle(fontFamily: displayFont, fontWeight: FontWeight.w600, fontSize: 19)), Text(t('${u['role']}'.replaceAll('_', ' ')), style: const TextStyle(color: ink2))])),
         ]),
-      ]),
+      ])),
       SectionTitle(t('Language')),
       Panel(children: [
         SegmentedButton<bool>(
@@ -78,14 +78,14 @@ class _AccountScreenState extends State<AccountScreen> {
       ]),
       SectionTitle(t('Change password')),
       Panel(children: [
-        TextField(controller: cur, obscureText: true, decoration: InputDecoration(labelText: t('Current password'), border: const OutlineInputBorder())),
+        TextField(controller: cur, obscureText: true, decoration: InputDecoration(labelText: t('Current password'))),
         const SizedBox(height: 12),
-        TextField(controller: neu, obscureText: true, decoration: InputDecoration(labelText: t('New password'), helperText: t('At least 8 characters'), border: const OutlineInputBorder())),
+        TextField(controller: neu, obscureText: true, decoration: InputDecoration(labelText: t('New password'), helperText: t('At least 8 characters'))),
         const SizedBox(height: 12),
-        TextField(controller: neu2, obscureText: true, decoration: InputDecoration(labelText: t('New password again'), border: const OutlineInputBorder())),
+        TextField(controller: neu2, obscureText: true, decoration: InputDecoration(labelText: t('New password again'))),
         if (pwErr != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(pwErr!, style: const TextStyle(color: badColor))),
         const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : changePw, child: Text(t('Change password')))),
+        SizedBox(width: double.infinity, height: 52, child: FilledButton(onPressed: busy ? null : changePw, child: Text(t('Change password')))),
       ]),
       SectionTitle(t('Devices signed in')),
       Loader<Map>(
@@ -98,7 +98,7 @@ class _AccountScreenState extends State<AccountScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(children: [
-                  Icon(s['current'] == true ? Icons.smartphone : Icons.devices_other, color: s['current'] == true ? okColor : Colors.black45),
+                  Icon(s['current'] == true ? Icons.smartphone : Icons.devices_other, color: s['current'] == true ? okColor : ink3, semanticLabel: s['current'] == true ? t('This device') : null),
                   const SizedBox(width: 10),
                   Expanded(child: Text('${s['device'] ?? t('Device')}${s['current'] == true ? ' · ${t('This device')}' : ''}\n${s['created_at']}', style: const TextStyle(fontSize: 13))),
                 ]),
@@ -108,14 +108,14 @@ class _AccountScreenState extends State<AccountScreen> {
         },
       ),
       const SizedBox(height: 16),
-      OutlinedButton.icon(
+      SizedBox(height: 52, child: OutlinedButton.icon(
         onPressed: () async {
           await widget.api.logout();
           widget.onSignedOut();
         },
         icon: const Icon(Icons.logout),
         label: Text(t('Sign out')),
-      ),
+      )),
       const SizedBox(height: 24),
     ]);
   }
