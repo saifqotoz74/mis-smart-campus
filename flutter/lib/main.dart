@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'i18n.dart';
+import 'theme.dart';
 import 'screens/login.dart';
 import 'screens/shell.dart';
 
@@ -38,12 +39,11 @@ class _MisAppState extends State<MisApp> {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF0F5C4D);
     return MaterialApp(
       title: 'MIS Smart Campus',
       locale: Locale(I18n.i.ar ? 'ar' : 'en'),
       builder: (c, child) => Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: child!),
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: green), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF4F2EE)),
+      theme: buildTheme(I18n.i.ar),
       home: api.token == null ? LoginScreen(api: api, onDone: () => setState(() {})) : Shell(api: api, onSignedOut: () => setState(() {})),
     );
   }
