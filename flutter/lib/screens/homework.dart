@@ -334,16 +334,13 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                 Row(children: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
                 const SizedBox(height: 12),
                 for (final x in l)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
+                  RowCard(margin: const EdgeInsets.only(bottom: 8), 
                       minVerticalPadding: 12,
                       title: Text('${x['full_name']}'),
                       subtitle: Text(x['submitted_at'] == null ? t('Not handed in') : '${t('Handed in')}${x['late'] == 1 || x['late'] == true ? ' · ${t('Late')}' : ''}${x['score'] != null ? ' · ${x['score']} / ${hw['max_score']}' : ''}'),
                       trailing: x['submitted_at'] == null ? const Icon(Icons.hourglass_empty, color: ink3) : (x['graded_at'] != null ? const Icon(Icons.check_circle, color: okColor) : const Icon(Icons.edit_outlined)),
                       onTap: x['submitted_at'] == null ? null : () => grade(hw, x as Map),
                     ),
-                  ),
               ]),
             );
           },
