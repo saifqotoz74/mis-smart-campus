@@ -1,13 +1,15 @@
 import React from 'react';
+import CourseDetail from './CourseDetail.jsx';
 import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 
-export function Courses() {
+export function Courses({ parts }) {
+  if (parts && parts[1] && parts[1] !== 'quiz' && parts[1] !== 'c') return <CourseDetail id={parts[1]} />;
   const st = useLoad(() => api('GET', '/lms/courses'), []);
   return (
     <div><h1>{t('Courses')}</h1>
       <Screen state={st}>{(d) => (
         <Card>{d.courses.length ? d.courses.map((c) => (
-          <div className="item" key={c.id}><div className="main"><a className="t" href={'/#/lms/' + c.id}>{c.title}</a>
+          <div className="item" key={c.id}><div className="main"><a className="t" href={'#/lms/' + c.id}>{c.title}</a>
             <div className="muted small">{[c.subject_name, c.class_name].filter(Boolean).join(' · ')}</div></div>
             {c.status && <Badge>{c.status}</Badge>}</div>
         )) : <p className="muted">{t('No courses yet.')}</p>}</Card>
