@@ -17,14 +17,90 @@ export function Transport() {
   );
 }
 
+async function findStudent(no) {
+  no = String(no || '').trim();
+  const r = await api('GET', '/students?q=' + encodeURIComponent(no));
+  const s = r.students.find((x) => x.student_no === no);
+  if (!s) throw new Error(t('No student with that number'));
+  return s;
+}
+
+function Wallet({ no, onDone }) {
+  const [n, setN] = React.useState(0), [err, setErr] = React.useState('');
+  const st = useLoad(async () => { const s = await findStudent(no); return api('GET', '/cafeteria/students/' + s.id); }, [no, n]);
+  return (
+    <Screen state={st}>{(d) => (
+      <Card>
+        <h3>{d.student.full_name} ({d.student.student_no})</h3>
+        <p><b>{t('Balance')}: {money(d.wallet.balance_cents)}</b> · {t('Spent today')}: {money(d.wallet.spent_today_cents)}{d.wallet.daily_limit_cents ? ' · ' + t('Daily limit') + ': ' + money(d.wallet.daily_limit_cents) : ''}</p>
+        {err && <div className="err" role="alert">{err}</div>}
+        {d.transactions.slice(0, 10).map((x) => (
+          <div className="item" key={x.id}><div className="main"><span className="t">{x.note || x.kind}</span>
+            <div className="muted small">{(x.ts || '').slice(0, 16).replace('T', ' ')} · {x.kind}</div>
+            {x.kind === 'purchase' && <p><button className="btn alt" type="button" onClick={async () => { if (!window.confirm(t('Refund this purchase?'))) return; setErr(''); try { await api('POST', '/cafeteria/refund', { tx_id: x.id }); setN(n + 1); onDone(); } catch (e) { setErr(e.message); } }}>{t('Refund')}</button></p>}</div>
+            <b>{money(x.amount_cents)}</b></div>
+        ))}
+      </Card>
+    )}</Screen>
+  );
+}
+
 export function Cafeteria() {
-  const st = useLoad(() => api('GET', '/cafeteria/menu'), []);
+  const [n, setN] = React.useState(0), [msg, setMsg] = React.useState(''), [no, setNo] = React.useState(''), [err, setErr] = React.useState('');
+  const bump = () => setN((x) => x + 1);
+  const st = useLoad(() => api('GET', '/cafeteria/menu'), [n]);
   return (
     <div><h1>{t('Cafeteria')}</h1>
+      <Card>
+        <h2>{t('Student wallet')}</h2>
+        {msg && <p className="muted" role="status">{msg}</p>}
+        <Form label="Show wallet" onSubmit={async (v) => { await findStudent(v.student_no); setNo(v.student_no.trim()); }}>
+          <Field label="Student number" name="student_no" required />
+        </Form>
+        {no && <Wallet key={no + n} no={no} onDone={bump} />}
+        {no && (
+          <div>
+            <h3>{t('Top up')}</h3>
+            <Form label="Top up" onSubmit={async (v) => {
+              const s = await findStudent(no);
+              const r = await api('POST', '/cafeteria/topup', { student_id: s.id, amount: v.amount });
+              setMsg(t('Balance now') + ' ' + money(r.balance_cents)); bump();
+            }}><Field label="Amount" name="amount" type="number" step="0.01" min="0" required /></Form>
+            <h3>{t('Sell')}</h3>
+            <Form label="Sell" onSubmit={async (v) => {
+              const s = await findStudent(no);
+              const body = { student_id: s.id, items: [{ menu_id: Number(v.menu_id), qty: Number(v.qty) }] };
+              try { var r = await api('POST', '/cafeteria/sale', body); }
+              catch (e) {
+                if (/^Allergy warning/.test(e.message) && window.confirm(e.message + '. ' + t('Sell anyway?'))) r = await api('POST', '/cafeteria/sale', { ...body, override_allergy: true });
+                else throw e;
+              }
+              setMsg(t('Sold') + ' ' + money(r.total_cents) + '. ' + t('Balance now') + ' ' + money(r.balance_cents)); bump();
+            }}>
+              <Field label="Item" name="menu_id" options={(st.data ? st.data.items.filter((m) => m.active) : []).map((m) => [m.id, m.name + ' (' + money(m.price_cents) + ')'])} />
+              <Field label="Quantity" name="qty" type="number" min="1" max="20" defaultValue="1" required />
+            </Form>
+          </div>
+        )}
+      </Card>
+      <h2>{t('Menu')}</h2>
+      <Card>
+        <Form label="Add item" onSubmit={async (v) => {
+          await api('POST', '/cafeteria/menu', { name: v.name, category: v.category, price: v.price, allergens: v.allergens });
+          setMsg(t('Menu item added.')); bump();
+        }}>
+          <Field label="Name" name="name" required />
+          <Field label="Category" name="category" />
+          <Field label="Price" name="price" type="number" step="0.01" min="0" required />
+          <Field label="Allergens (comma separated)" name="allergens" />
+        </Form>
+      </Card>
+      {err && <div className="err" role="alert">{err}</div>}
       <Screen state={st}>{(d) => (
         <Card>{d.items.length ? d.items.map((m) => (
           <div className="item" key={m.id}><div className="main"><span className="t">{m.name}</span>
-            <div className="muted small">{[m.category, m.allergens && t('Allergens') + ': ' + m.allergens].filter(Boolean).join(' · ')}</div></div>
+            <div className="muted small">{[m.category, m.allergens && t('Allergens') + ': ' + m.allergens, !m.active && t('Hidden')].filter(Boolean).join(' · ')}</div>
+            <p><button className="btn alt" type="button" onClick={async () => { setErr(''); try { await api('POST', '/cafeteria/menu/' + m.id + '/active', { active: !m.active }); bump(); } catch (e) { setErr(e.message); } }}>{m.active ? t('Hide') : t('Show')}</button></p></div>
             <b>{money(m.price_cents)}</b></div>
         )) : <p className="muted">{t('No menu items.')}</p>}</Card>
       )}</Screen>
