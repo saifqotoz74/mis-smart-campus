@@ -1,12 +1,10 @@
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'i18n.dart';
+import 'theme.dart';
 
-const brand = Color(0xFF0F5C4D);
-const okColor = Color(0xFF1B7F4B);
-const badColor = Color(0xFFB3261E);
-const warnColor = Color(0xFF8A5A00);
-const infoColor = Color(0xFF1F5FA8);
+export 'theme.dart';
 
 /// Plain-language message for any error. Never blames the user.
 String niceError(Object e) {
@@ -18,10 +16,106 @@ void showMsg(BuildContext c, String text, {bool error = false}) {
   final m = ScaffoldMessenger.of(c);
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
-    content: Row(children: [Icon(error ? Icons.error_outline : Icons.check_circle_outline, color: Colors.white), const SizedBox(width: 12), Expanded(child: Text(text))]),
-    backgroundColor: error ? badColor : okColor,
-    behavior: SnackBarBehavior.floating,
+    content: Row(children: [Icon(error ? Icons.error_outline : Icons.check_circle_outline, color: error ? const Color(0xFFFFB4A2) : const Color(0xFF8FD9AE)), const SizedBox(width: 12), Expanded(child: Text(text))]),
   ));
+}
+
+/// Snackbar with an Undo action. Use after a change that can be reversed.
+void showUndo(BuildContext c, String text, VoidCallback onUndo) {
+  final m = ScaffoldMessenger.of(c);
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(
+    content: Row(children: [const Icon(Icons.check_circle_outline, color: Color(0xFF8FD9AE)), const SizedBox(width: 12), Expanded(child: Text(text))]),
+    action: SnackBarAction(label: t('Undo'), onPressed: onUndo),
+    duration: const Duration(seconds: 6),
+  ));
+}
+
+bool reduceMotion(BuildContext c) => MediaQuery.maybeOf(c)?.disableAnimations ?? false;
+
+/// First paint: rises 600ms with a 70ms stagger by [index]. Skipped when the system asks for reduced motion.
+class Rise extends StatefulWidget {
+  const Rise({super.key, required this.child, this.index = 0});
+  final Widget child;
+  final int index;
+  @override
+  State<Rise> createState() => _RiseState();
+}
+
+class _RiseState extends State<Rise> with SingleTickerProviderStateMixin {
+  late final AnimationController ctl = AnimationController(vsync: this, duration: Duration(milliseconds: 600 + 70 * widget.index.clamp(0, 8)));
+  bool started = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (started) return;
+    started = true;
+    if (reduceMotion(context)) {
+      ctl.value = 1;
+    } else {
+      ctl.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = 600 + 70 * widget.index.clamp(0, 8);
+    final a = CurvedAnimation(parent: ctl, curve: Interval(70 * widget.index.clamp(0, 8) / total, 1, curve: Curves.easeOutCubic));
+    return AnimatedBuilder(animation: a, builder: (c, ch) => Opacity(opacity: a.value, child: Transform.translate(offset: Offset(0, 14 * (1 - a.value)), child: ch)), child: widget.child);
+  }
+}
+
+/// Grey pulsing blocks shown while a list loads.
+class Skeleton extends StatefulWidget {
+  const Skeleton({super.key, this.rows = 4});
+  final int rows;
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  bool started = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (started) return;
+    started = true;
+    if (!reduceMotion(context)) ctl.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  Widget block(double h, {double? w, double r = 12}) => AnimatedBuilder(
+        animation: ctl,
+        builder: (c, _) => Container(height: h, width: w, decoration: BoxDecoration(color: Color.lerp(const Color(0xFFEDE6D6), const Color(0xFFF3EEE1), ctl.value), borderRadius: BorderRadius.circular(r))),
+      );
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: t('Loading…'),
+        child: ListView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(gutter),
+          children: [
+            block(26, w: 160),
+            const SizedBox(height: 14),
+            block(110, r: rHero),
+            for (var i = 0; i < widget.rows; i++) ...[const SizedBox(height: 12), block(68, r: rCard)],
+          ],
+        ),
+      );
 }
 
 String money(num? cents) => cents == null ? '-' : (cents / 100).toStringAsFixed(2);
@@ -65,7 +159,7 @@ class _LoaderState<T> extends State<Loader<T>> {
         future: f,
         builder: (c, s) {
           if (s.connectionState != ConnectionState.done) {
-            return Center(child: Semantics(label: t('Loading…'), child: const CircularProgressIndicator()));
+            return const Skeleton();
           }
           if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: reload);
           return widget.builder(c, s.data as T, reload);
@@ -80,29 +174,37 @@ class ErrorBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.cloud_off_outlined, size: 40, color: badColor),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            if (onRetry != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
-          ]),
+          padding: const EdgeInsets.all(gutter),
+          child: Container(
+            padding: const EdgeInsets.all(gutter),
+            decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 52, height: 52, decoration: BoxDecoration(color: badTint, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_off_outlined, size: 26, color: badColor)),
+              const SizedBox(height: 12),
+              Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+              if (onRetry != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
+            ]),
+          ),
         ),
       );
 }
 
+/// Nothing here yet. One next step at most ([actionLabel] and [onAction]).
 class EmptyBox extends StatelessWidget {
-  const EmptyBox({super.key, required this.icon, required this.text});
+  const EmptyBox({super.key, required this.icon, required this.text, this.actionLabel, this.onAction});
   final IconData icon;
   final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 44, color: Colors.black38),
-            const SizedBox(height: 12),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+            Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
+            const SizedBox(height: 16),
+            Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink2)),
+            if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), FilledButton(onPressed: onAction, child: Text(t(actionLabel!)))],
           ]),
         ),
       );
@@ -114,29 +216,51 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+        padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
         child: Row(children: [
-          Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)))),
+          Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium))),
           if (trailing != null) trailing!,
         ]),
       );
 }
 
-/// A white rounded block. Children are laid out in a column.
+/// A card block. Children are laid out in a column.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.children, this.padding = const EdgeInsets.all(16)});
+  const Panel({super.key, required this.children, this.padding = const EdgeInsets.all(gutter)});
   final List<Widget> children;
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: padding,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+        decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
       );
 }
 
-/// Status chip. Always icon + text, never colour alone.
+/// Big green block with one number. Eyebrow above, the figure in the display face, a line below.
+class HeroCard extends StatelessWidget {
+  const HeroCard({super.key, required this.eyebrow, required this.figure, this.line, this.unit});
+  final String eyebrow, figure;
+  final String? line, unit;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(rHero), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [brand, brandDark])),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.82))),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Flexible(child: Text(figure, style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 44, fontWeight: FontWeight.w600, color: Colors.white, height: 1.1, fontFeatures: [FontFeature.liningFigures()]))),
+            if (unit != null) ...[const SizedBox(width: 8), Text(unit!, style: TextStyle(fontSize: 17, color: Colors.white.withValues(alpha: 0.85)))],
+          ]),
+          if (line != null) ...[const SizedBox(height: 6), Text(line!, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.88)))],
+        ]),
+      );
+}
+
+/// Status chip. A dot or icon plus a word, never colour alone.
 class Pill extends StatelessWidget {
   const Pill(this.text, {super.key, this.color = infoColor, this.icon});
   final String text;
@@ -144,11 +268,12 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
-          Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+          if (icon != null) Icon(icon, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
       );
 }
@@ -162,14 +287,35 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 4),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+          decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
           child: Column(children: [
-            Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54), textAlign: TextAlign.center),
+            Text(value, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.3), textAlign: TextAlign.center),
           ]),
         ),
+      );
+}
+
+/// Shows only when a request just failed because the phone could not reach the server.
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: Api.offline,
+        builder: (c, off, _) => off
+            ? Semantics(
+                liveRegion: true,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(gutter, 0, gutter, 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(color: saffronTint, borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [const Icon(Icons.wifi_off, size: 20, color: warnColor), const SizedBox(width: 10), Expanded(child: Text(t('You are offline. Showing what is on screen.'), style: const TextStyle(color: warnColor, fontWeight: FontWeight.w600, fontSize: 13.5)))]),
+                ),
+              )
+            : const SizedBox.shrink(),
       );
 }
 
@@ -196,7 +342,7 @@ class Pick<V> extends StatelessWidget {
   Widget build(BuildContext context) => DropdownButtonFormField<V>(
         initialValue: value,
         isExpanded: true,
-        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+        decoration: InputDecoration(labelText: label),
         items: items,
         onChanged: onChanged,
       );
