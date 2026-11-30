@@ -17,6 +17,7 @@ import 'hr.dart';
 import 'office.dart';
 import 'academics.dart';
 import 'admin.dart';
+import 'teaching.dart';
 import 'portal.dart';
 import 'comms.dart';
 import 'exams.dart';
@@ -107,6 +108,8 @@ class _ShellState extends State<Shell> {
         return AcademicsScreen(api: widget.api);
       case 'admin':
         return AdminScreen(api: widget.api);
+      case 'teacher':
+        return TeachingScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
