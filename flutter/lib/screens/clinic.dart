@@ -38,11 +38,11 @@ class _ClinicScreenState extends State<ClinicScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: logVisit, icon: const Icon(Icons.add), label: Text(t('Log a visit'))) : null,
+      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: logVisit, icon: const Icon(Icons.add), label: Text(t('Log a visit'))) : null,
       body: DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
+          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(
@@ -69,7 +69,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 Expanded(child: Text('${v['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                                 Pill(t(outcomeText('${v['outcome']}')), color: v['outcome'] == 'returned_to_class' ? okColor : warnColor),
                               ]),
-                              Text('${v['student_no']} · ${'${v['ts']}'.split('T').first}', style: const TextStyle(color: Colors.black54)),
+                              Text('${v['student_no']} · ${'${v['ts']}'.split('T').first}', style: const TextStyle(color: ink2)),
                               const SizedBox(height: 6),
                               Text('${v['complaint']}'),
                               if ('${v['action'] ?? ''}'.isNotEmpty) Text('${t('Action')}: ${v['action']}'),
@@ -93,10 +93,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                       padding: const EdgeInsets.all(12),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (c, i) => Card(
-                        margin: EdgeInsets.zero,
-                        child: ListTile(title: Text('${l[i]['full_name']}'), subtitle: Text('${l[i]['student_no']}'), trailing: Pill('${l[i]['vaccine']}', color: warnColor)),
-                      ),
+                      itemBuilder: (c, i) => RowCard(leading: const Icon(Icons.medical_services_outlined), margin: EdgeInsets.zero, title: Text('${l[i]['full_name']}'), subtitle: Text('${l[i]['student_no']}'), trailing: Pill('${l[i]['vaccine']}', color: warnColor)),
                     ),
                   );
                 },
@@ -168,17 +165,17 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('Log a visit'))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
           if (student == null) ...[
-            TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
-            for (final x in found) Card(child: ListTile(title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x))),
+            TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
+            for (final x in found) RowCard(leading: const Icon(Icons.medical_services_outlined), title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x)),
           ] else
-            Card(child: ListTile(leading: const Icon(Icons.person), title: Text('${student!['full_name']}'), subtitle: Text('${student!['student_no']}'), trailing: TextButton(onPressed: () => setState(() => student = null), child: Text(t('Change'))))),
+            RowCard(leading: const Icon(Icons.person), title: Text('${student!['full_name']}'), subtitle: Text('${student!['student_no']}'), trailing: TextButton(onPressed: () => setState(() => student = null), child: Text(t('Change')))),
           const SizedBox(height: 12),
           TextField(controller: complaint, decoration: deco('Complaint')),
           const SizedBox(height: 12),
