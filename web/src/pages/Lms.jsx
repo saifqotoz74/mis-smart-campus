@@ -1,4 +1,5 @@
 import React from 'react';
+import ExamTake from './ExamTake.jsx';
 import CourseDetail from './CourseDetail.jsx';
 import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 
@@ -60,13 +61,14 @@ export function MyHomework() {
   );
 }
 
-export function MyExams() {
+export function MyExams({ parts }) {
+  if (parts && parts[1]) return <ExamTake id={parts[1]} />;
   const st = useLoad(() => api('GET', '/my/exams'), []);
   return (
     <div><h1>{t('My exams')}</h1>
       <Screen state={st}>{(d) => (
         <Card>{d.exams.length ? d.exams.map((e) => (
-          <div className="item" key={e.id}><div className="main"><a className="t" href={'/#/myexams/' + e.id}>{e.title}</a>
+          <div className="item" key={e.id}><div className="main"><a className="t" href={'#/myexams/' + e.id}>{e.title}</a>
             <div className="muted small">{[e.subject_name, e.held_on, e.questions + ' ' + t('questions'), e.points != null ? e.points + '/' + e.max_score : ''].filter(Boolean).join(' · ')}</div></div></div>
         )) : <p className="muted">{t('No open exams.')}</p>}</Card>
       )}</Screen>
