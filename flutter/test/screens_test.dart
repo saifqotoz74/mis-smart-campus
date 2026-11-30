@@ -24,6 +24,11 @@ import 'package:mis_campus/screens/new_leave.dart';
 import 'package:mis_campus/screens/new_application.dart';
 import 'package:mis_campus/screens/students.dart';
 import 'package:mis_campus/screens/hr.dart';
+import 'package:mis_campus/screens/form_screen.dart';
+import 'package:mis_campus/screens/forms.dart';
+import 'package:mis_campus/screens/academics.dart';
+import 'package:mis_campus/screens/admin.dart';
+import 'package:mis_campus/screens/office.dart';
 import 'package:mis_campus/screens/new_stock.dart';
 import 'package:mis_campus/screens/branch_field.dart';
 import 'package:mis_campus/screens/inventory.dart';
@@ -98,6 +103,7 @@ void main() {
   batch13();
   batch14();
   batch15();
+  batch16();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -1566,5 +1572,195 @@ void batch15() {
     await t.tap(find.widgetWithText(FilledButton, 'Enroll').last);
     await t.pumpAndSettle();
     expect(log.firstWhere((l) => l.contains('/enroll')), contains('"class_id":8'));
+  });
+}
+
+Api fake16(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (r.method != 'GET') return j({'id': 1, 'ok': true});
+    if (p == '/branches') return j({'branches': [{'id': 2, 'name': 'Cairo', 'code': 'CAI', 'city': 'Cairo', 'active': 1}, {'id': 5, 'name': 'Giza', 'code': 'GIZ', 'active': 1}]});
+    if (p == '/years') return j({'years': [{'id': 1, 'name': '2026-27', 'branch_id': 2, 'starts_on': '2026-09-01', 'ends_on': '2027-06-30', 'current': 1, 'terms': []}]});
+    if (p == '/grades') return j({'grades': [{'id': 1, 'name': 'KG1', 'branch_id': 2, 'curriculum': 'national'}, {'id': 7, 'name': 'Other', 'branch_id': 5, 'curriculum': 'ib'}]});
+    if (p == '/subjects') return j({'subjects': []});
+    if (p == '/classes') return j({'classes': []});
+    if (p == '/users') return j({'users': [{'id': 3, 'name': 'Mona', 'username': 'mona', 'role': 'teacher', 'branch_id': 2, 'active': 1}, {'id': 4, 'name': 'Sam', 'username': 'sam', 'role': 'teacher', 'branch_id': 5, 'active': 1}]});
+    if (p == '/alumni') return j({'alumni': [{'id': 9, 'full_name': 'Dina', 'left_year': '2025', 'email': 'd@x.co', 'employer': 'Acme'}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+Future<void> pickDropdown(WidgetTester t, int index, String text) async {
+  await t.tap(find.byType(DropdownButtonFormField<int>).at(index));
+  await t.pumpAndSettle();
+  await t.tap(find.text(text).last);
+  await t.pumpAndSettle();
+}
+
+void batch16() {
+  test('form checks', () {
+    final f = [const FieldSpec('a', 'Name', Kind.text, required: true), const FieldSpec('n', 'Seats', Kind.int, minInt: 1, maxInt: 5), FieldSpec('x', 'Hidden', Kind.text, required: true, visible: (v) => false)];
+    expect(formProblem(f, {'a': ' ', 'n': null}), isNotNull);
+    expect(formProblem(f, {'a': 'x', 'n': 0}), isNotNull);
+    expect(formProblem(f, {'a': 'x', 'n': 6}), isNotNull);
+    expect(formProblem(f, {'a': 'x', 'n': 3}), null);
+    expect(credentialProblem('ab', 'longenough'), isNotNull);
+    expect(credentialProblem('good.user', 'short'), isNotNull);
+    expect(credentialProblem('Good.User', 'longenough'), null);
+    expect(manageableRoles('branch_admin').contains('super_admin'), false);
+    expect(manageableRoles('super_admin').contains('executive'), true);
+  });
+
+  testWidgets('year: end must be after start, then it is sent', (t) async {
+    final log = <String>[];
+    await boot(t, yearForm(fake16('branch_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Name (for example 2026-27)'), '2027-28');
+    await t.tap(find.text('Starts on'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Ends on'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('The year must end after it starts.'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+  });
+
+  testWidgets('class: branch comes from the year, grades of other branches are hidden', (t) async {
+    final log = <String>[];
+    await boot(t, classForm(fake16('super_admin', log)), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    await pickDropdown(t, 0, '2026-27');
+    await t.tap(find.byType(DropdownButtonFormField<int>).at(1));
+    await t.pumpAndSettle();
+    expect(find.text('Other'), findsNothing);
+    await t.tap(find.text('KG1').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Name (for example A)'), 'A');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Seats is required.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Seats'), '25');
+    await pickDropdown(t, 2, 'Mona');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /classes'));
+    expect(post, contains('"branch_id":2'));
+    expect(post, contains('"capacity":25'));
+    expect(post, contains('"homeroom_id":3'));
+  });
+
+  testWidgets('subject: code is upper-cased, super admin must pick a branch', (t) async {
+    final log = <String>[];
+    await boot(t, subjectForm(fake16('super_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Code (for example MATH)'), 'math');
+    await t.enterText(find.widgetWithText(TextField, 'Name'), 'Mathematics');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Branch is required.'), findsOneWidget);
+    await pickDropdown(t, 0, 'Giza');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /subjects'));
+    expect(post, contains('"code":"MATH"'));
+    expect(post, contains('"branch_id":5'));
+  });
+
+  testWidgets('user: short password stops, global roles send no branch', (t) async {
+    final log = <String>[];
+    await boot(t, userForm(fake16('super_admin', log)), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Full name'), 'Nora');
+    await t.enterText(find.widgetWithText(TextField, 'Username'), 'Nora.K');
+    await t.enterText(find.widgetWithText(TextField, 'Password (8 or more characters)'), 'short');
+    await t.tap(find.byType(DropdownButtonFormField<String>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Executive').last);
+    await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Password must be at least 8 characters.'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.widgetWithText(TextField, 'Password (8 or more characters)'), 'longenough1');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /users'));
+    expect(post, contains('"username":"nora.k"'));
+    expect(post, contains('"role":"executive"'));
+    expect(post, isNot(contains('branch_id')));
+  });
+
+  testWidgets('user: a branch role needs a branch for a super admin, a branch admin has none to pick', (t) async {
+    await boot(t, userForm(fake16('branch_admin', [])), ar: false);
+    await t.tap(find.byType(DropdownButtonFormField<String>));
+    await t.pumpAndSettle();
+    expect(find.text('Super admin'), findsNothing);
+    expect(find.text('Teacher'), findsWidgets);
+    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+  });
+
+  testWidgets('branch: code is checked, then sent upper-case', (t) async {
+    final log = <String>[];
+    await boot(t, branchForm(fake16('super_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Code (2 to 10 letters or numbers)'), 'a');
+    await t.enterText(find.widgetWithText(TextField, 'Name'), 'Alex');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Branch code: 2 to 10 letters or numbers.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Code (2 to 10 letters or numbers)'), 'alx');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /branches')), contains('"code":"ALX"'));
+  });
+
+  testWidgets('alumni: edit keeps the current values and sends the change', (t) async {
+    final log = <String>[];
+    await boot(t, alumniForm(fake16('branch_admin', log), {'id': 9, 'email': 'd@x.co', 'employer': 'Acme'}), ar: false);
+    expect(find.text('d@x.co'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Employer'), 'Globex');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    final put = log.firstWhere((l) => l.startsWith('PUT /alumni/9'));
+    expect(put, contains('"employer":"Globex"'));
+    expect(put, contains('"email":"d@x.co"'));
+  });
+
+  testWidgets('add buttons: admins only, and the sheet lists what can be added', (t) async {
+    await boot(t, AcademicsScreen(api: fake16('branch_admin', [])), ar: false);
+    await t.tap(find.text('Add'));
+    await t.pumpAndSettle();
+    for (final x in ['School year', 'Term', 'Grade', 'Subject', 'Class']) {
+      expect(find.text(x), findsWidgets);
+    }
+  });
+
+  testWidgets('add buttons: principal sees none', (t) async {
+    await boot(t, AcademicsScreen(api: fake16('principal', [])), ar: false);
+    expect(find.text('Add'), findsNothing);
+  });
+
+  testWidgets('admin add sheet: new branch for super admin only', (t) async {
+    await boot(t, AdminScreen(api: fake16('super_admin', [])), ar: false);
+    await t.tap(find.text('Add'));
+    await t.pumpAndSettle();
+    expect(find.text('New branch'), findsOneWidget);
+  });
+
+  testWidgets('admin add sheet: branch admin', (t) async {
+    await boot(t, AdminScreen(api: fake16('branch_admin', [])), ar: false);
+    await t.tap(find.text('Add'));
+    await t.pumpAndSettle();
+    expect(find.text('New branch'), findsNothing);
+    expect(find.text('New user'), findsOneWidget);
   });
 }
