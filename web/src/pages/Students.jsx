@@ -10,7 +10,7 @@ export default function Students({ query, parts }) {
     <div><h1>{t('Students')}</h1>
       <p><a className="btn alt" href="#/students/new">{t('Add student')}</a></p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); location.hash = '#/students?q=' + encodeURIComponent(e.target.q.value); }}>
-        <div className="field"><input name="q" defaultValue={q} placeholder={t('Search name, number or national ID')} aria-label={t('Search')} /></div>
+        <div className="field"><input name="q" defaultValue={q} placeholder={t('Search name or number')} aria-label={t('Search')} /></div>
         <button className="btn" type="submit">{t('Search')}</button>
       </form>
       <Screen state={st}>{(d) => (
