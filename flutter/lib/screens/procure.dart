@@ -163,7 +163,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           ]),
           const SizedBox(height: 12),
           TextField(controller: reason, decoration: deco('Reason')),
-          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : submit, child: Text(t('Send request')))),
         ]),
@@ -277,7 +277,7 @@ class _RequestScreenState extends State<RequestScreen> {
               if (apps.isNotEmpty) SectionTitle(t('Decisions')),
               for (final a in apps) Text('${t('Level')} ${a['level']}: ${t('${a['decision']}')} · ${a['by']}${'${a['note'] ?? ''}'.isEmpty ? '' : ' (${a['note']})'}'),
               if (o != null) ...[SectionTitle(t('Order')), Text('${o['supplier']} · ${t('Expected on')} ${o['expected_on']} · ${t('${o['status']}')}')],
-              if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
               if (adm && (st == 'pending' || st == 'pending_l2')) Row(children: [
                 Expanded(child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => approve(p), child: Text(t('Approve'))))),
@@ -326,7 +326,7 @@ class _OrdersState extends State<_Orders> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.all(gutter), children: [
-              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               for (final o in l)
                 RowCard(leading: const Icon(Icons.shopping_cart_outlined), 
                     minVerticalPadding: 12,
