@@ -98,3 +98,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Suppliers: admins add a supplier on the Suppliers tab.
 - A super_admin picks a branch for items and suppliers; everyone else sends none. Questions use the subject's branch.
 - Tests: all pass. Not run on a phone.
+
+## Batch 15 (v2.15.0+17): student CSV import, new leave request, new application and enroll
+
+- Students: admins import students from a CSV (pick a file or paste). It always checks first (dry run), lists problem rows, and only imports after a confirm. All or nothing, as on the server. Optional class. Super admin picks a branch.
+- HR: admins add a leave request (staff member, type, first and last day, reason). The server rejects overlaps and shows its message.
+- Admissions: admins add an application (year, grade, child, birth date, gender, guardian). The branch comes from the chosen year. An accepted application can be enrolled into a class of the same year and grade that has a free seat, after a confirm that says it creates the student and guardian records.
+- lib/files.dart now also has a CSV picker (same file_picker dependency as batch 12, extensions csv and txt).
+- Tests: all pass. Not run on a phone.
