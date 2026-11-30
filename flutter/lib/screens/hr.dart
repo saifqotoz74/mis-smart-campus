@@ -4,6 +4,8 @@ import '../i18n.dart';
 import '../ui.dart';
 import 'new_leave.dart';
 import 'hr_plus.dart';
+import 'payroll_edit.dart';
+export 'payroll_edit.dart' show PayrollRunScreen;
 
 /// Staff and pay. Staff list, leave (approve or reject, which asks first) and payroll runs to read.
 /// Admins can add a leave request. Hiring, reviews and training are in hr_plus.dart. Payroll edits are not in the app yet.
@@ -17,7 +19,7 @@ class HrScreen extends StatelessWidget {
         length: 5,
         child: Column(children: [
           Material(color: Colors.white, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
-          Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), _Payroll(api: api), HiringTab(api: api), TrainingTab(api: api)])),
+          Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), PayrollTab(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );
 }
@@ -129,62 +131,3 @@ class _LeaveState extends State<_Leave> {
         },
       );
 }
-
-class _Payroll extends StatelessWidget {
-  const _Payroll({required this.api});
-  final Api api;
-  @override
-  Widget build(BuildContext context) => Loader<Map>(
-        load: () async => (await api.call('GET', '/payroll')) as Map,
-        builder: (c, d, reload) {
-          final l = ((d['runs'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.payments_outlined, text: t('No payroll runs yet.'));
-          return RefreshIndicator(
-            onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
-              for (final r in l)
-                Card(
-                  child: ListTile(
-                    minVerticalPadding: 12,
-                    title: Text('${r['month']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${tf('{n} payslips', {'n': '${r['slips'] ?? 0}'})} · ${t('Net')} ${money(r['total_net_cents'] as num?)}'),
-                    trailing: Pill(t('${r['status']}'), color: r['status'] == 'final' ? okColor : warnColor),
-                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => PayrollRunScreen(api: api, id: r['id'] as int))),
-                  ),
-                ),
-            ]),
-          );
-        },
-      );
-}
-
-class PayrollRunScreen extends StatelessWidget {
-  const PayrollRunScreen({super.key, required this.api, required this.id});
-  final Api api;
-  final int id;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('Payroll'))),
-        body: Loader<Map>(
-          load: () async => (await api.call('GET', '/payroll/$id')) as Map,
-          builder: (c, d, reload) {
-            final run = d['run'] as Map;
-            final l = ((d['payslips'] as List?) ?? []).cast<Map>();
-            return ListView(padding: const EdgeInsets.all(12), children: [
-              Panel(children: [
-                Row(children: [Expanded(child: Text('${run['month']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))), Pill(t('${run['status']}'), color: run['status'] == 'final' ? okColor : warnColor)]),
-              ]),
-              const SizedBox(height: 8),
-              for (final p in l)
-                Card(
-                  child: ListTile(
-                    title: Text('${p['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${t('Base')} ${money(p['base_cents'] as num?)} + ${money(p['allowances_cents'] as num?)} - ${money(p['deductions_cents'] as num?)}${((p['unpaid_days'] as num?) ?? 0) > 0 ? ' · ${tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})}' : ''}'),
-                    trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ),
-            ]);
-          },
-        ),
-      );
-                    }
