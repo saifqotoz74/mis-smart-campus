@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 
 export function Courses() {
   const st = useLoad(() => api('GET', '/lms/courses'), []);
@@ -17,16 +17,42 @@ export function Courses() {
 }
 
 const STATE_CLS = { overdue: 'bad', graded: 'ok', submitted: 'ok' };
+
+function HwItem({ h, onDone }) {
+  const [open, setOpen] = React.useState(false);
+  const [msg, setMsg] = React.useState('');
+  const editable = h.state !== 'graded';
+  return (
+    <div className="item"><div className="main">
+      <span className="t">{h.title}</span>
+      <div className="muted small">{[h.subject_name, t('Due') + ' ' + h.due_on, h.score != null ? h.score + '/' + h.max_score : ''].filter(Boolean).join(' · ')}</div>
+      {h.details && <div className="small">{h.details}</div>}
+      {h.rubric && <div className="small muted">{t('How it is marked') + ' (' + h.max_score + '): ' + h.rubric}</div>}
+      {h.feedback && <div className="small">{t('Feedback') + ': ' + h.feedback}</div>}
+      {msg && <div className="small" role="status">{msg}</div>}
+      {editable && !open && <p><button className="btn alt" type="button" onClick={() => setOpen(true)}>{t(h.submitted_at ? 'Change answer' : 'Hand in')}</button></p>}
+      {editable && open && (
+        <Form label="Hand in" onSubmit={async (v) => {
+          if (!String(v.body || '').trim()) throw new Error(t('Write an answer'));
+          const r = await api('POST', '/my/homework/' + h.id + '/submit', { body: v.body });
+          setMsg(r.late ? t('Handed in late.') : t('Handed in.')); setOpen(false); onDone();
+        }}>
+          <Field label="Your answer" name="body" area defaultValue={h.body || ''} />
+          <p className="muted small">{t('To attach a photo or file, use the classic version.')} <a href="/#/myhw">{t('Open classic')}</a></p>
+        </Form>
+      )}
+    </div>
+      <Badge c={STATE_CLS[h.state] || ''}>{t(h.state[0].toUpperCase() + h.state.slice(1))}</Badge></div>
+  );
+}
+
 export function MyHomework() {
-  const st = useLoad(() => api('GET', '/my/homework'), []);
+  const [n, setN] = React.useState(0);
+  const st = useLoad(() => api('GET', '/my/homework'), [n]);
   return (
     <div><h1>{t('My homework')}</h1>
       <Screen state={st}>{(d) => (
-        <Card>{d.homework.length ? d.homework.map((h) => (
-          <div className="item" key={h.id}><div className="main"><a className="t" href={'/#/myhw/' + h.id}>{h.title}</a>
-            <div className="muted small">{[h.subject_name, t('Due') + ' ' + h.due_on, h.score != null ? h.score + '/' + h.max_score : ''].filter(Boolean).join(' · ')}</div></div>
-            <Badge c={STATE_CLS[h.state] || ''}>{t(h.state[0].toUpperCase() + h.state.slice(1))}</Badge></div>
-        )) : <p className="muted">{t('No homework.')}</p>}</Card>
+        <Card>{d.homework.length ? d.homework.map((h) => <HwItem key={h.id} h={h} onDone={() => setN(n + 1)} />) : <p className="muted">{t('No homework.')}</p>}</Card>
       )}</Screen>
     </div>
   );
