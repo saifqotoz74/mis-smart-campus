@@ -1,19 +1,21 @@
 import React from 'react';
 import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import InvoiceDetail from './InvoiceDetail.jsx';
 import { money } from '../lib/nav.js';
 
 const CLS = { paid: 'ok', overdue: 'bad', partial: '', open: '' };
 const STATES = ['', 'open', 'partial', 'overdue', 'paid'];
 
-function InvoiceRow({ i }) {
+function InvoiceRow({ i, link }) {
   return (
-    <div className="item"><div className="main"><span className="t">{i.title || t('Invoice') + ' ' + i.id}</span>
+    <div className="item"><div className="main">{link ? <a className="t" href={'#/fees/' + i.id}>{i.description || t('Invoice') + ' ' + i.id}</a> : <span className="t">{i.description || t('Invoice') + ' ' + i.id}</span>}
       <div className="muted small">{[i.student_name, t('Due') + ' ' + i.due_on, t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ')}</div></div>
       <Badge c={CLS[i.state] || ''}>{t(i.state[0].toUpperCase() + i.state.slice(1))}</Badge></div>
   );
 }
 
-export function Fees({ query }) {
+export function Fees({ query, parts }) {
+  if (parts && parts[1]) return <InvoiceDetail id={parts[1]} />;
   const state = query.get('state') || '';
   const st = useLoad(() => api('GET', '/invoices' + (state ? '?state=' + state : '')), [state]);
   return (
@@ -22,7 +24,7 @@ export function Fees({ query }) {
         {STATES.map((s) => <a key={s} className={'btn' + (s === state ? '' : ' alt')} href={'#/fees' + (s ? '?state=' + s : '')}>{t(s ? s[0].toUpperCase() + s.slice(1) : 'All')}</a>)}
       </div>
       <Screen state={st}>{(d) => (
-        <Card>{d.invoices.length ? d.invoices.map((i) => <InvoiceRow key={i.id} i={i} />) : <p className="muted">{t('No invoices.')}</p>}</Card>
+        <Card>{d.invoices.length ? d.invoices.map((i) => <InvoiceRow key={i.id} i={i} link />) : <p className="muted">{t('No invoices.')}</p>}</Card>
       )}</Screen>
     </div>
   );
