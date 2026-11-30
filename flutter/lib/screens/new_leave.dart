@@ -67,8 +67,8 @@ class _NewLeaveScreenState extends State<NewLeaveScreen> {
           future: staff,
           builder: (c, s) {
             if (s.hasError) return Center(child: Text(niceError(s.error!), style: const TextStyle(color: badColor)));
-            if (!s.hasData) return const Center(child: CircularProgressIndicator());
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            if (!s.hasData) return const Skeleton();
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Pick<int>(label: t('Staff member'), value: emp, items: [for (final x in s.data!) DropdownMenuItem(value: x['id'] as int, child: Text('${x['full_name']}'))], onChanged: (v) => setState(() => emp = v)),
               const SizedBox(height: 12),
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in const ['annual', 'sick', 'unpaid']) DropdownMenuItem(value: k, child: Text(t(k)))], onChanged: (v) => setState(() => kind = v ?? 'annual')),
@@ -79,7 +79,7 @@ class _NewLeaveScreenState extends State<NewLeaveScreen> {
                 Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(false), icon: const Icon(Icons.event, size: 18), label: Text(to == null ? t('Last day') : ymd(to!)))),
               ]),
               const SizedBox(height: 12),
-              TextField(controller: reason, maxLength: 200, decoration: InputDecoration(labelText: t('Reason (optional)'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+              TextField(controller: reason, maxLength: 200, decoration: InputDecoration(labelText: t('Reason (optional)'), filled: true, fillColor: cardColor)),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
               const SizedBox(height: 12),
               SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save request')))),
