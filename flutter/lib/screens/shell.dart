@@ -3,7 +3,10 @@ import '../api.dart';
 import '../i18n.dart';
 import '../nav.dart';
 import '../ui.dart';
+import 'account.dart';
 import 'attendance.dart';
+import 'chat.dart';
+import 'fees.dart';
 import 'courses.dart';
 import 'homework.dart';
 import 'timetable.dart';
@@ -41,6 +44,12 @@ class _ShellState extends State<Shell> {
         return HomeworkScreen(api: widget.api);
       case 'timetable':
         return TimetableScreen(api: widget.api);
+      case 'fees':
+        return FeesScreen(api: widget.api);
+      case 'chat':
+        return ChatScreen(api: widget.api);
+      case 'account':
+        return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
         return EmptyBox(icon: Icons.construction_outlined, text: '${t('This screen is not in the app yet. Open the website in the browser to use it.')}\n$baseUrl');
     }
