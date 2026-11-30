@@ -69,3 +69,9 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - 57 tests pass. Not run on a real phone.
 - Not in the app: student CSV import, alumni edit, add year, term, grade, subject or class, add branch or user, CSV export.
 - Still without a Flutter screen: teacher ("Teaching").
+
+## Batch 11 (v2.11.0+13): teaching
+- To mark: homework hand-ins open the marking screen. Written quiz answers are listed (marked on the website).
+- Lesson plans: teachers create, edit, submit (asks first) and delete (asks first). Principals and admins approve (asks first) or return with a note.
+- 61 tests pass. Not run on a real phone.
+- Every menu item now has a Flutter screen. What is left are write actions listed under each batch as "Not in the app".
