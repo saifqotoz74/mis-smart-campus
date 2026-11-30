@@ -30,3 +30,9 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Home: greeting, hero figure, rows with icon tiles.
 - Offline banner appears after a request fails to reach the server.
 - Every other screen gets the new colors, cards, buttons, fields, sheets and loaders through the theme and shared widgets. Per screen layout work follows in the next batches: attendance, grades, fees, messages, timetable, homework, then the rest.
+
+## R2 (3.1.0+22): attendance, grades, fees
+- Fees: balance hero with a display figure, collected and overdue tiles, invoice rows with amount and a status pill (dot or icon plus word). Invoice page: name, hero balance, status pill, billed, discount and paid tiles. Amount box in the pay sheet uses the display font. Confirm before recording is unchanged.
+- Attendance: 22 radius cards, 48 px mark buttons that show a check when chosen, skeleton loader, staggered rise.
+- Grades: assessment cards and score rows restyled, display-font score box, skeleton loader, saffron-free brand action button.
+- Behavior, routes and test hooks unchanged.
