@@ -20,7 +20,7 @@ export default function Home({ user }) {
             {d.fees_overdue_cents ? <Stat n={money(d.fees_overdue_cents)} label="Overdue" cls="neg" /> : null}
           </div>
           {d.my_classes ? <Card><h2>{t('My classes')}</h2>{d.my_classes.length ? d.my_classes.map((k) => <div className="item" key={k.id}><div className="main"><b>{k.grade_name + ' ' + k.name}</b></div></div>) : <p className="muted">{t('No classes yet.')}</p>}</Card> : null}
-          {risk.data ? <Card><h2>{t('Attendance watch (rule based)')}</h2><p className="muted small">{risk.data.rules}</p>
+          {risk.data ? <Card><h2>{t('Attendance watch (rule based)')}</h2><p className="muted small">{t(risk.data.rules)}</p>
             {risk.data.students.length ? risk.data.students.slice(0, 8).map((x) => <div className="item" key={x.id}><div className="main"><a className="t" href={'#/student/' + x.id}>{x.full_name}</a><div className="muted small">{x.class_name + ' · ' + x.absent_14d + ' ' + t('absent in 14 days') + ' · ' + x.rate + '% ' + t('in 30 days')}</div></div></div>) : <p className="muted">{t('No students flagged.')}</p>}</Card> : null}
         </div>
       );
