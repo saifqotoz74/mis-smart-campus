@@ -6,6 +6,9 @@ import 'package:http/testing.dart';
 import 'package:mis_campus/api.dart';
 import 'package:mis_campus/i18n.dart';
 import 'package:mis_campus/screens/attendance.dart';
+import 'package:mis_campus/screens/courses.dart';
+import 'package:mis_campus/screens/homework.dart';
+import 'package:mis_campus/screens/timetable.dart';
 import 'package:mis_campus/screens/grades.dart';
 import 'package:mis_campus/screens/student_detail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,6 +47,7 @@ Future<void> boot(WidgetTester t, Widget w, {bool ar = true}) async {
 }
 
 void main() {
+  batch2();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -126,3 +130,75 @@ void main() {
 }
 
 FilledButton tester(WidgetTester t, String label) => t.widget<FilledButton>(find.ancestor(of: find.textContaining(label), matching: find.byType(FilledButton)).first);
+
+Api fake2() {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    if (p == '/lms/courses') return j({'courses': [{'id': 3, 'title': 'Algebra', 'subject_name': 'Math', 'class_name': 'A', 'progress': {'percent': 50}}]});
+    if (p == '/lms/courses/3') return j({'course': {'id': 3, 'title': 'Algebra', 'subject_name': 'Math', 'class_name': 'A'}, 'lessons': [{'id': 1, 'title': 'L1', 'kind': 'text', 'body': 'hi', 'done': false}], 'quizzes': [], 'progress': {'percent': 50}});
+    if (p == '/lms/lessons/1/complete') return j({'progress': {'percent': 100}});
+    if (p == '/my/homework') return j({'homework': [{'id': 4, 'title': 'HW1', 'subject_name': 'Math', 'due_on': '2026-12-01', 'state': 'todo', 'max_score': 10}]});
+    if (p == '/my/homework/4/submit') return j({'late': false});
+    if (p == '/my/timetable') return j({'slots': [{'weekday': 1, 'period': 2, 'subject_name': 'Math', 'class_name': 'A', 'grade_name': 'G1', 'room': '5'}, {'weekday': 1, 'period': 1, 'subject_name': 'Art', 'class_name': 'A', 'grade_name': 'G1'}]});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': 'student', 'name': 'S'};
+  return api;
+}
+
+void batch2() {
+  test('timetable groups by day and sorts by period', () {
+    final m = byDay([{'weekday': 2, 'period': 3}, {'weekday': 2, 'period': 1}, {'weekday': 0, 'period': 5}]);
+    expect(m.keys.toSet(), {0, 2});
+    expect(m[2]!.map((e) => e['period']), [1, 3]);
+  });
+
+  test('every t() text in the app has Arabic', () {
+    final dict = (jsonDecode(File('assets/ar.json').readAsStringSync()) as Map).keys.toSet();
+    final extra = File('lib/ar_extra.dart').readAsStringSync();
+    final missing = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart') && !f.path.contains('ar_extra'))) {
+      for (final m in RegExp(r"\bt[f]?\('((?:[^'\\]|\\.)*)'").allMatches(f.readAsStringSync())) {
+        final k = m.group(1)!;
+        if (k.contains(r'$')) continue;
+        if (!dict.contains(k) && !extra.contains('"$k"')) missing.add(k);
+      }
+    }
+    expect(missing, isEmpty);
+  });
+
+  testWidgets('student: course list, open, mark lesson done', (t) async {
+    await boot(t, CoursesScreen(api: fake2()), ar: false);
+    expect(find.text('Algebra'), findsOneWidget);
+    await t.tap(find.text('Algebra'));
+    await t.pumpAndSettle();
+    expect(find.text('L1'), findsOneWidget);
+    await t.tap(find.text('L1'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Mark as done'));
+    await t.pumpAndSettle();
+    expect(find.text('Lesson marked as done.'), findsOneWidget);
+  });
+
+  testWidgets('student: homework hand-in needs an answer, then sends it', (t) async {
+    await boot(t, MyHomeworkScreen(api: fake2()), ar: false);
+    expect(find.text('HW1'), findsOneWidget);
+    await t.tap(find.text('HW1'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hand in'));
+    await t.pumpAndSettle();
+    expect(find.text('Write an answer first.'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'my answer');
+    await t.tap(find.text('Hand in'));
+    await t.pumpAndSettle();
+    expect(find.text('Handed in.'), findsOneWidget);
+  });
+
+  testWidgets('teacher timetable: my schedule in day and period order', (t) async {
+    final api = fake2()..user = {'role': 'teacher', 'name': 'T'};
+    await boot(t, TimetableScreen(api: api), ar: true);
+    expect(find.text('الاثنين'), findsWidgets);
+    expect(t.getTopLeft(find.text('Art')).dy < t.getTopLeft(find.text('Math')).dy, true);
+  });
+}
