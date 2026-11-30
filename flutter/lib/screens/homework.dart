@@ -32,33 +32,33 @@ class _MyHomeworkScreenState extends State<MyHomeworkScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(gutter),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (c, i) {
                 final h = l[i] as Map;
                 final st = hwState('${h['state']}');
-                return Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
+                return Rise(index: i < 8 ? i : 0, child: Material(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(rCard),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(rCard),
                     onTap: () async {
                       final ok = await Navigator.push<bool>(c, MaterialPageRoute(builder: (_) => _HandIn(api: widget.api, hw: h)));
                       if (ok == true && mounted) setState(() => version++);
                     },
                     child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [Expanded(child: Text('${h['title']}', style: const TextStyle(fontWeight: FontWeight.w700))), Pill(t(st.$1), color: st.$2, icon: st.$3)]),
+                        Row(children: [Expanded(child: Text('${h['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))), Pill(t(st.$1), color: st.$2, icon: st.$3)]),
                         const SizedBox(height: 4),
-                        Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(fontSize: 13, color: ink2)),
                         if (h['score'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${t('Score')}: ${h['score']} / ${h['max_score']}', style: const TextStyle(fontWeight: FontWeight.w700, color: okColor))),
                       ]),
                     ),
                   ),
-                );
+                ));
               },
             ),
           );
@@ -113,22 +113,22 @@ class _HandInState extends State<_HandIn> {
     final h = widget.hw;
     return Scaffold(
       appBar: AppBar(title: Text('${h['title']}')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(gutter), children: [
         Panel(children: [
-          Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(color: Colors.black54)),
+          Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(color: ink2)),
           if ('${h['details'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${h['details']}')),
           if ('${h['rubric'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${t('Rubric')}: ${h['rubric']}')),
         ]),
         if (h['score'] != null) ...[
           SectionTitle(t('Result')),
           Panel(children: [
-            Text('${h['score']} / ${h['max_score']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: okColor)),
+            Text('${h['score']} / ${h['max_score']}', style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600, color: okColor)),
             if ('${h['feedback'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${h['feedback']}')),
           ]),
         ],
         SectionTitle(t('Your answer')),
-        TextField(controller: ctl, enabled: !graded, maxLines: 8, maxLength: 3000, decoration: InputDecoration(border: const OutlineInputBorder(), filled: true, fillColor: Colors.white, hintText: t('Write your answer here'))),
-        if (graded) Text(t('This was graded, so it cannot be changed.'), style: const TextStyle(color: Colors.black54)),
+        TextField(controller: ctl, enabled: !graded, maxLines: 8, maxLength: 3000, decoration: InputDecoration(filled: true, fillColor: cardColor, hintText: t('Write your answer here'))),
+        if (graded) Text(t('This was graded, so it cannot be changed.'), style: const TextStyle(color: ink2)),
         if (!graded) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: busy ? null : attach, icon: const Icon(Icons.attach_file), label: Text(file == null ? t('Attach a file') : '${file!['file_name']}')),
@@ -136,7 +136,7 @@ class _HandInState extends State<_HandIn> {
           const SizedBox(height: 8),
           SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send), label: Text(h['submitted_at'] != null ? t('Hand in again') : t('Hand in')))),
           const SizedBox(height: 8),
-          Text(t('JPG, PNG, PDF or text, up to 300 KB.'), style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          Text(t('JPG, PNG, PDF or text, up to 300 KB.'), style: const TextStyle(fontSize: 12, color: ink2)),
         ],
       ]),
     );
@@ -171,9 +171,9 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: cls != null ? FloatingActionButton.extended(onPressed: create, icon: const Icon(Icons.add), label: Text(t('New homework'))) : null,
+        floatingActionButton: cls != null ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: create, icon: const Icon(Icons.add), label: Text(t('New homework'))) : null,
         body: Column(children: [
-          Padding(padding: const EdgeInsets.all(12), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
+          Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
           Expanded(
             child: cls == null
                 ? const SizedBox()
@@ -186,19 +186,34 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                          padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                           itemCount: l.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (c, i) {
                             final h = l[i] as Map;
-                            return Card(
-                              margin: EdgeInsets.zero,
-                              child: ListTile(
-                                minVerticalPadding: 12,
-                                title: Text('${h['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                                subtitle: Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}'),
-                                trailing: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
-                                onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => SubmissionsScreen(api: widget.api, id: h['id'] as int, title: '${h['title']}'))),
+                            return Rise(
+                              index: i < 8 ? i : 0,
+                              child: Material(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(rCard),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(rCard),
+                                  onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => SubmissionsScreen(api: widget.api, id: h['id'] as int, title: '${h['title']}'))),
+                                  child: Container(
+                                    constraints: const BoxConstraints(minHeight: 72),
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
+                                    child: Row(children: [
+                                      Expanded(
+                                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                          Text('${h['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                                          Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(fontSize: 13, color: ink2)),
+                                        ]),
+                                      ),
+                                      Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                                    ]),
+                                  ),
+                                ),
                               ),
                             );
                           },
@@ -249,18 +264,18 @@ class _NewHomeworkState extends State<_NewHomework> {
   Widget build(BuildContext context) => FutureBuilder<Map>(
         future: f,
         builder: (c, s) {
-          if (s.connectionState != ConnectionState.done) return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
+          if (s.connectionState != ConnectionState.done) return const SizedBox(height: 200, child: Skeleton());
           if (s.hasError) return SizedBox(height: 220, child: ErrorBox(message: niceError(s.error!)));
           final subs = (s.data!['subjects'] as List);
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text(t('New homework'), style: Theme.of(context).textTheme.titleLarge),
+              Text(t('New homework'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
-              TextField(controller: title, maxLength: 80, decoration: InputDecoration(labelText: t('Title'), border: const OutlineInputBorder())),
+              TextField(controller: title, maxLength: 80, decoration: InputDecoration(labelText: t('Title'))),
               Pick<int>(label: t('Subject'), value: subject, items: [for (final x in subs) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subject = v)),
               const SizedBox(height: 12),
-              TextField(controller: details, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: t('Details'), border: const OutlineInputBorder())),
+              TextField(controller: details, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: t('Details'))),
               OutlinedButton.icon(
                 onPressed: () async {
                   final d = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)));
@@ -315,7 +330,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
             final done = l.where((x) => x['submitted_at'] != null).length;
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(12), children: [
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Row(children: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
                 const SizedBox(height: 12),
                 for (final x in l)
@@ -325,7 +340,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                       minVerticalPadding: 12,
                       title: Text('${x['full_name']}'),
                       subtitle: Text(x['submitted_at'] == null ? t('Not handed in') : '${t('Handed in')}${x['late'] == 1 || x['late'] == true ? ' · ${t('Late')}' : ''}${x['score'] != null ? ' · ${x['score']} / ${hw['max_score']}' : ''}'),
-                      trailing: x['submitted_at'] == null ? const Icon(Icons.hourglass_empty, color: Colors.black38) : (x['graded_at'] != null ? const Icon(Icons.check_circle, color: okColor) : const Icon(Icons.edit_outlined)),
+                      trailing: x['submitted_at'] == null ? const Icon(Icons.hourglass_empty, color: ink3) : (x['graded_at'] != null ? const Icon(Icons.check_circle, color: okColor) : const Icon(Icons.edit_outlined)),
                       onTap: x['submitted_at'] == null ? null : () => grade(hw, x as Map),
                     ),
                   ),
@@ -374,14 +389,14 @@ class _GradeState extends State<_Grade> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text('${widget.s['full_name']}', style: Theme.of(context).textTheme.titleLarge),
+          Text('${widget.s['full_name']}', style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          if ('${widget.s['body'] ?? ''}'.isNotEmpty) Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFF4F2EE), borderRadius: BorderRadius.circular(10)), child: SelectableText('${widget.s['body']}')),
-          if ('${widget.s['file_name'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${t('File')}: ${widget.s['file_name']} (${t('open it on the website')})', style: const TextStyle(color: Colors.black54))),
+          if ('${widget.s['body'] ?? ''}'.isNotEmpty) Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(10)), child: SelectableText('${widget.s['body']}')),
+          if ('${widget.s['file_name'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${t('File')}: ${widget.s['file_name']} (${t('open it on the website')})', style: const TextStyle(color: ink2))),
           const SizedBox(height: 12),
-          TextField(controller: score, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('Score'), suffixText: '/ ${widget.max}', border: const OutlineInputBorder())),
+          TextField(controller: score, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('Score'), suffixText: '/ ${widget.max}')),
           const SizedBox(height: 12),
-          TextField(controller: fb, maxLines: 3, maxLength: 500, decoration: InputDecoration(labelText: t('Feedback'), border: const OutlineInputBorder())),
+          TextField(controller: fb, maxLines: 3, maxLength: 500, decoration: InputDecoration(labelText: t('Feedback'))),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
           FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
         ]),
