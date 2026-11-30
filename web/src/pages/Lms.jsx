@@ -1,9 +1,11 @@
+import LmsQuiz from './LmsQuiz.jsx';
 import React from 'react';
 import ExamTake from './ExamTake.jsx';
 import CourseDetail from './CourseDetail.jsx';
 import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 
 export function Courses({ parts }) {
+  if (parts && parts[1] === 'quiz' && parts[2]) return <LmsQuiz id={parts[2]} />;
   if (parts && parts[1] && parts[1] !== 'quiz' && parts[1] !== 'c') return <CourseDetail id={parts[1]} />;
   const st = useLoad(() => api('GET', '/lms/courses'), []);
   return (
