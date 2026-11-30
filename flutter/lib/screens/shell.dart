@@ -8,6 +8,9 @@ import 'attendance.dart';
 import 'admissions.dart';
 import 'cafeteria.dart';
 import 'chat.dart';
+import 'comms.dart';
+import 'exams.dart';
+import 'questions.dart';
 import 'transport.dart';
 import 'clinic.dart';
 import 'events.dart';
@@ -68,6 +71,12 @@ class _ShellState extends State<Shell> {
         return CafeteriaScreen(api: widget.api);
       case 'transport':
         return TransportScreen(api: widget.api);
+      case 'myexams':
+        return MyExamsScreen(api: widget.api);
+      case 'questions':
+        return QuestionsScreen(api: widget.api);
+      case 'comms':
+        return CommsScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
