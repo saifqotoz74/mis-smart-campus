@@ -5,7 +5,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mis_campus/api.dart';
 import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/screens/account.dart';
 import 'package:mis_campus/screens/attendance.dart';
+import 'package:mis_campus/screens/chat.dart';
+import 'package:mis_campus/screens/fees.dart';
 import 'package:mis_campus/screens/courses.dart';
 import 'package:mis_campus/screens/homework.dart';
 import 'package:mis_campus/screens/timetable.dart';
@@ -48,6 +51,7 @@ Future<void> boot(WidgetTester t, Widget w, {bool ar = true}) async {
 
 void main() {
   batch2();
+  batch3();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -200,5 +204,90 @@ void batch2() {
     await boot(t, TimetableScreen(api: api), ar: true);
     expect(find.text('الاثنين'), findsWidgets);
     expect(t.getTopLeft(find.text('Art')).dy < t.getTopLeft(find.text('Math')).dy, true);
+  });
+}
+
+Api fake3(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p${r.url.hasQuery ? '?${r.url.query}' : ''} ${r.body}');
+    if (p == '/finance/summary') return j({'billed_cents': 100000, 'collected_cents': 40000, 'outstanding_cents': 60000, 'overdue_cents': 10000});
+    if (p == '/invoices') return j({'invoices': [{'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 60000, 'state': 'partial'}]});
+    if (p == '/invoices/8' && r.method == 'GET') return j({'invoice': {'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'amount_cents': 100000, 'discount_cents': 0, 'paid_cents': 40000, 'balance_cents': 60000, 'state': 'partial'}, 'payments': []});
+    if (p == '/invoices/8/payments') return j({'payment_id': 1, 'balance_cents': 10000});
+    if (p == '/chat/threads' && r.method == 'GET') return j({'threads': [{'id': 2, 'student': 'Sara', 'other': 'Mr Omar', 'last': 'Hello'}]});
+    if (p == '/chat/unread') return j({'total': 1, 'threads': [{'thread_id': 2, 'unread': 1}]});
+    if (p == '/chat/threads/2' && r.method == 'GET') return j({'thread': {'id': 2}, 'messages': [{'id': 1, 'sender_id': 9, 'sender': 'Mr Omar', 'body': 'Hello', 'status': 'approved'}], 'me': 5});
+    if (p == '/chat/threads/2/messages') return j({'id': 2, 'status': 'approved'});
+    if (p == '/chat/threads/2/read') return j({'ok': true});
+    if (p == '/sessions') return j({'sessions': [{'id': 1, 'device': 'Phone', 'created_at': 'x', 'current': true}]});
+    if (p == '/password') return j({'error': 'Current password is wrong'}, 403);
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch3() {
+  test('payment amount check', () {
+    expect(paymentProblem('10', 6000), null);
+    expect(paymentProblem('60', 6000), null);
+    expect(paymentProblem('60.01', 6000), isNotNull);
+    expect(paymentProblem('0', 6000), isNotNull);
+    expect(paymentProblem('x', 6000), isNotNull);
+  });
+
+  testWidgets('fees: summary, list, record payment only after confirming', (t) async {
+    final log = <String>[];
+    await boot(t, FeesScreen(api: fake3('finance', log)), ar: false);
+    expect(find.text('Sara'), findsOneWidget);
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Record a payment'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, '999');
+    await t.tap(find.widgetWithText(FilledButton, 'Record a payment').last);
+    await t.pumpAndSettle();
+    expect(find.textContaining('More than the balance'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.byType(TextField).first, '500');
+    await t.tap(find.widgetWithText(FilledButton, 'Record a payment').last);
+    await t.pumpAndSettle();
+    expect(find.text('Record this payment?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false, reason: 'nothing sent before the user confirms');
+    await t.tap(find.text('Record'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /invoices/8/payments')), contains('"amount":500'));
+  });
+
+  testWidgets('fees: read-only role gets no payment button', (t) async {
+    await boot(t, FeesScreen(api: fake3('principal', [])), ar: false);
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    expect(find.text('Record a payment'), findsNothing);
+  });
+
+  testWidgets('chat: list with unread, open thread, send', (t) async {
+    final log = <String>[];
+    await boot(t, ChatScreen(api: fake3('parent', log)), ar: false);
+    expect(find.text('Mr Omar'), findsOneWidget);
+    await t.tap(find.text('Mr Omar'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Thanks');
+    await t.tap(find.byTooltip('Send'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.contains('/messages')), contains('Thanks'));
+  });
+
+  testWidgets('account: wrong current password shows the server message', (t) async {
+    await boot(t, AccountScreen(api: fake3('teacher', []), onSignedOut: () {}), ar: false);
+    final f = find.byType(TextField);
+    await t.enterText(f.at(0), 'old');
+    await t.enterText(f.at(1), 'newpassword1');
+    await t.enterText(f.at(2), 'newpassword1');
+    await t.tap(find.widgetWithText(FilledButton, 'Change password'));
+    await t.pumpAndSettle();
+    expect(find.text('Current password is wrong'), findsOneWidget);
   });
 }
