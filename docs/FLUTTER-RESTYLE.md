@@ -36,3 +36,9 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Attendance: 22 radius cards, 48 px mark buttons that show a check when chosen, skeleton loader, staggered rise.
 - Grades: assessment cards and score rows restyled, display-font score box, skeleton loader, saffron-free brand action button.
 - Behavior, routes and test hooks unchanged.
+
+## R3 (3.2.0+23): messages, timetable, homework
+- Messages: conversation cards with avatar, name, student, last line and an unread badge plus a brand border (not colour alone). Thread bubbles use the v6 radii mirrored for RTL, 1.6 line height, held notes carry an hourglass and words. Send icon flips in RTL.
+- Timetable: day panels rise in turn, period badges in the display font, today has a filled badge and a Today pill.
+- Homework: student cards with status pill, score in the display font, staff list cards, hand-in and grade sheets use the shared fields.
+- Behavior, routes and test hooks unchanged.
