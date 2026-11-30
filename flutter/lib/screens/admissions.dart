@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'new_application.dart';
 
 const admissionFlow = <String, List<String>>{
   'submitted': ['review', 'rejected'],
@@ -24,7 +25,7 @@ const decisions = ['accepted', 'rejected', 'waitlisted'];
       _ => ('Enrolled', okColor),
     };
 
-/// Staff view of applications: funnel, filter, search, and moving an application along. Enrolling is not in the app yet.
+/// Staff view of applications: funnel, filter, search, new application, moving an application along and enrolling an accepted one.
 class AdmissionsScreen extends StatefulWidget {
   const AdmissionsScreen({super.key, required this.api});
   final Api api;
@@ -36,8 +37,19 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   String st = '', q = '';
   int version = 0;
 
+  Future<void> add() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewApplicationScreen(api: widget.api)));
+    if (ok == true && mounted) setState(() => version++);
+  }
+
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canWriteAdmissions(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New application'))) : null,
+        body: _body(),
+      );
+
+  Widget _body() => Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Loader<Map>(
@@ -181,9 +193,71 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                   for (final n in next) FilledButton.tonal(onPressed: busy ? null : () => move(a, n), child: Text(t(appState(n).$1))),
                 ]),
               ],
-              if (a['status'] == 'accepted') Padding(padding: const EdgeInsets.only(top: 16), child: Text(t('Enrolling into a class is done on the website for now.'), style: const TextStyle(color: Colors.black54))),
+              if (a['status'] == 'accepted' && canWriteAdmissions(widget.api.user?['role'] as String?)) ...[
+                SectionTitle(t('Enroll')),
+                EnrollBox(api: widget.api, app: a, onDone: () => setState(() => version++)),
+              ],
             ]);
           },
         ),
+      );
+}
+
+/// Classes of the same year and grade as the application that still have a seat.
+List<Map> enrollChoices(List<Map> classes, Map app) => classes.where((c) => c['grade_id'] == app['grade_id'] && c['year_id'] == app['year_id'] && ((c['enrolled'] as num?) ?? 0) < ((c['capacity'] as num?) ?? 0)).toList();
+
+/// Enroll an accepted application into a class. Creates the student and a guardian record, so it asks first.
+class EnrollBox extends StatefulWidget {
+  const EnrollBox({super.key, required this.api, required this.app, required this.onDone});
+  final Api api;
+  final Map app;
+  final VoidCallback onDone;
+  @override
+  State<EnrollBox> createState() => _EnrollBoxState();
+}
+
+class _EnrollBoxState extends State<EnrollBox> {
+  late final Future<List<Map>> f = widget.api.call('GET', '/classes?year_id=${widget.app['year_id']}&branch_id=${widget.app['branch_id']}').then((r) => (((r as Map)['classes'] as List?) ?? []).cast<Map>());
+  int? cls;
+  String? err;
+  bool busy = false;
+
+  Future<void> enroll(List<Map> opts) async {
+    final c = opts.firstWhere((x) => x['id'] == cls);
+    final ok = await confirm(context, 'Enroll this child?', '${widget.app['applicant_name']} · ${c['grade_name']} ${c['name']}. ${t('This creates the student record and a guardian record.')}', ok: 'Enroll');
+    if (!ok) return;
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      final r = await widget.api.call('POST', '/applications/${widget.app['id']}/enroll', body: {'class_id': cls}) as Map;
+      if (mounted) {
+        showMsg(context, '${t('Enrolled')}: ${r['student_no']}');
+        widget.onDone();
+      }
+    } catch (e) {
+      if (mounted) setState(() {
+        busy = false;
+        err = niceError(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map>>(
+        future: f,
+        builder: (c, s) {
+          if (s.hasError) return Text(niceError(s.error!), style: const TextStyle(color: badColor));
+          if (!s.hasData) return const LinearProgressIndicator();
+          final opts = enrollChoices(s.data!, widget.app);
+          if (opts.isEmpty) return Text(t('No class of this grade and year has a free seat.'), style: const TextStyle(color: Colors.black54));
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+            const SizedBox(height: 12),
+            SizedBox(height: 52, child: FilledButton(onPressed: busy || cls == null ? null : () => enroll(opts), child: Text(t('Enroll')))),
+          ]);
+        },
       );
 }
