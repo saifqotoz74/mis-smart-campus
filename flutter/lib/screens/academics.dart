@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../i18n.dart';
+import '../ui.dart';
+
+/// Academic years, grade levels, subjects and classes to read. Making a year current asks first.
+/// Adding years, terms, grades, subjects and classes is not in the app yet.
+class AcademicsScreen extends StatefulWidget {
+  const AcademicsScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<AcademicsScreen> createState() => _AcademicsScreenState();
+}
+
+class _AcademicsScreenState extends State<AcademicsScreen> {
+  int v = 0;
+  String? err;
+
+  Future<Map> load() async {
+    final r = await Future.wait([widget.api.call('GET', '/years'), widget.api.call('GET', '/grades'), widget.api.call('GET', '/subjects'), widget.api.call('GET', '/classes')]);
+    return {'years': (r[0] as Map)['years'], 'grades': (r[1] as Map)['grades'], 'subjects': (r[2] as Map)['subjects'], 'classes': (r[3] as Map)['classes']};
+  }
+
+  Future<void> makeCurrent(Map y) async {
+    if (!await confirm(context, 'Make this the current year?', '${y['name']}', ok: 'Make current')) return;
+    try {
+      await widget.api.call('POST', '/years/${y['id']}/current', body: {});
+      if (mounted) {
+        showMsg(context, t('Saved.'));
+        setState(() {
+          err = null;
+          v++;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => err = niceError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']);
+    return Loader<Map>(
+      reloadKey: v,
+      load: load,
+      builder: (c, d, reload) {
+        List<Map> ls(String k) => ((d[k] as List?) ?? []).cast<Map>();
+        Widget none() => Padding(padding: const EdgeInsets.all(8), child: Text(t('None yet.')));
+        return RefreshIndicator(
+          onRefresh: reload,
+          child: ListView(padding: const EdgeInsets.all(12), children: [
+            if (err != null) Text(err!, style: const TextStyle(color: badColor)),
+            SectionTitle(t('Academic years')),
+            if (ls('years').isEmpty) none(),
+            for (final y in ls('years'))
+              Card(
+                child: ListTile(
+                  title: Text('${y['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('${y['starts_on']} - ${y['ends_on']}${((y['terms'] as List?) ?? []).isEmpty ? '' : '\n${((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')}'}'),
+                  trailing: y['current'] == true || y['current'] == 1 ? Pill(t('Current'), color: okColor) : w ? OutlinedButton(onPressed: () => makeCurrent(y), child: Text(t('Make current'))) : null,
+                ),
+              ),
+            SectionTitle(t('Grade levels')),
+            if (ls('grades').isEmpty) none(),
+            for (final g in ls('grades')) Card(child: ListTile(title: Text('${g['name']}'), trailing: Pill('${g['curriculum']}'))),
+            SectionTitle(t('Subjects')),
+            if (ls('subjects').isEmpty) none(),
+            for (final s in ls('subjects')) Card(child: ListTile(title: Text('${s['name']}'), trailing: Pill('${s['code']}'))),
+            SectionTitle(t('Classes')),
+            if (ls('classes').isEmpty) none(),
+            for (final k in ls('classes'))
+              Card(child: ListTile(title: Text('${k['grade_name']} ${k['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}'))),
+          ]),
+        );
+      },
+    );
+  }
+}
