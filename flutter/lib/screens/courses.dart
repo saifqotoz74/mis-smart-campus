@@ -1,3 +1,4 @@
+import 'grading.dart';
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
@@ -159,11 +160,11 @@ class _CourseScreenState extends State<CourseScreen> {
                       leading: const Icon(Icons.quiz_outlined),
                       title: Text('${z['title']}'),
                       subtitle: Text('${z['questions']} ${t('questions')} · ${t('Pass mark')} ${z['pass_pct']}%${z['best'] != null ? ' · ${t('Best')} ${z['best']}%' : ''}'),
-                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent ? const Icon(Icons.chevron_right) : null),
+                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent || canGradeQuiz(widget.api.user?['role'] as String?) ? const Icon(Icons.chevron_right) : null),
                       onTap: isStudent ? () async {
                         await Navigator.push(c, MaterialPageRoute(builder: (_) => QuizScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}')));
                         if (mounted) setState(() => version++);
-                      } : null,
+                      } : (canGradeQuiz(widget.api.user?['role'] as String?) ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => GradingScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}'))) : null),
                     ),
                   ),
                 const SizedBox(height: 24),
