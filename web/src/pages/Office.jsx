@@ -12,12 +12,12 @@ export function Admissions({ query, parts }) {
   const st = useLoad(() => api('GET', '/applications' + (status ? '?status=' + status : '')), [status]);
   return (
     <div><h1>{t('Admissions')}</h1>
-      <div className="row">{STATUSES.map((s) => <a key={s} className={'btn' + (s === status ? '' : ' alt')} href={'#/admissions' + (s ? '?status=' + s : '')}>{s ? cap(s) : t('All')}</a>)}</div>
+      <div className="row">{STATUSES.map((s) => <a key={s} className={'btn' + (s === status ? '' : ' alt')} href={'#/admissions' + (s ? '?status=' + s : '')}>{s ? t(cap(s)) : t('All')}</a>)}</div>
       <Screen state={st}>{(d) => (
         <Card>{d.applications.length ? d.applications.map((a) => (
           <div className="item" key={a.id}><div className="main"><a className="t" href={'#/admissions/' + a.id}>{a.applicant_name}</a>
             <div className="muted small">{[a.grade_name, a.year_name, a.guardian_phone].filter(Boolean).join(' · ')}</div></div>
-            <Badge>{cap(a.status)}</Badge></div>
+            <Badge>{t(cap(a.status))}</Badge></div>
         )) : <p className="muted">{t('No applications.')}</p>}</Card>
       )}</Screen>
     </div>
@@ -68,7 +68,7 @@ function Loans({ n, onDone }) {
   const [err, setErr] = React.useState('');
   return (
     <div><h2>{t('Loans')}</h2>
-      <div className="row">{['open', 'overdue', 'fines'].map((s) => <button key={s} type="button" className={'btn' + (s === status ? '' : ' alt')} onClick={() => setStatus(s)}>{cap(s)}</button>)}</div>
+      <div className="row">{['open', 'overdue', 'fines'].map((s) => <button key={s} type="button" className={'btn' + (s === status ? '' : ' alt')} onClick={() => setStatus(s)}>{t(cap(s))}</button>)}</div>
       {err && <div className="err" role="alert">{err}</div>}
       <Screen state={st}>{(d) => (
         <Card>{d.loans.length ? d.loans.map((l) => (
