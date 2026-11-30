@@ -132,3 +132,9 @@ Done and tested (test/hr-plus.test.js):
 - Performance reviews: one per employee per period (2026, 2026-Q4, 2026-H2), four scores 1 to 5, goals, comments, history and staff summary. Administrator writes, HR readers read.
 - Training: sessions with hours and certificate validity, enrol staff, mark completed or absent, per-employee hours, list of certificates expired or expiring within 60 days.
 Not done: no candidate CV upload or career page, no interview scheduling or email to candidates, no 360 or self reviews, no training budget or cost, no automatic renewal reminders to staff.
+
+## Batch 8: live chat by polling and public admissions form
+Done and tested (test/portal-plus.test.js):
+- Chat: unread counts per conversation and in the menu ("Messages (2)"), messages open as read, an open conversation asks for new messages every 5 seconds (only while the page is visible), badge refresh every 20 seconds. Moderation and the held-message rules from before are unchanged.
+- Public admissions form at #/apply (no login): picks the school and grade, child and parent details, honeypot field, 3 applications per phone per day, 200 per school per day, branch admins get a notice, a reference like APP-12, and a status check (#/apply/status) that needs the reference and the same phone number.
+Not done: chat is polling, not websockets or push (free hosting has no long connections), no typing or "seen" marks, no file or voice in chat. The public form has no captcha (honeypot and caps only), no document upload, no email or SMS confirmation to the parent.
