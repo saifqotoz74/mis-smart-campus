@@ -75,7 +75,7 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
   Widget gap(Widget w) => Padding(padding: const EdgeInsets.only(bottom: 12), child: w);
 
   @override
@@ -85,12 +85,12 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
           future: f,
           builder: (c, s) {
             if (s.hasError) return Center(child: Text(niceError(s.error!), style: const TextStyle(color: badColor)));
-            if (!s.hasData) return const Center(child: CircularProgressIndicator());
+            if (!s.hasData) return const Skeleton();
             final years = (((s.data![0] as Map)['years'] as List?) ?? []).cast<Map>();
             final all = (((s.data![1] as Map)['grades'] as List?) ?? []).cast<Map>();
             final yb = year == null ? null : years.firstWhere((x) => x['id'] == year)['branch_id'];
             final grades = all.where((g) => yb == null || g['branch_id'] == yb).toList();
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               gap(Pick<int>(label: t('School year'), value: year, items: [for (final y in years) DropdownMenuItem(value: y['id'] as int, child: Text('${y['name']}'))], onChanged: (v) => setState(() {
                     year = v;
                     grade = null;
