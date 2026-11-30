@@ -15,6 +15,9 @@ import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/procure.dart';
+import 'package:mis_campus/screens/lmsstats.dart';
+import 'package:mis_campus/screens/hr.dart';
 import 'package:mis_campus/screens/inventory.dart';
 import 'package:mis_campus/screens/smartid.dart';
 import 'package:mis_campus/screens/chat.dart';
@@ -70,6 +73,7 @@ void main() {
   batch6();
   batch7();
   batch8();
+  batch9();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -569,9 +573,6 @@ void batch7() {
   });
 
   testWidgets('my family: shows the first child, switching child changes every section', (t) async {
-    t.view.physicalSize = const Size(800, 4000);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
     await boot(t, PortalScreen(api: fake7('parent')), ar: false);
     await t.pumpAndSettle();
     expect(find.text('Sara'), findsWidgets);
@@ -669,5 +670,93 @@ void batch8() {
     await t.tap(find.text('Look up'));
     await t.pumpAndSettle();
     expect(find.textContaining('S5'), findsOneWidget);
+  });
+}
+
+Api fake9(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/requests' && r.method == 'GET') return j({'level2_over': '5000.00', 'requests': [{'id': 7, 'title': 'Markers', 'requester': 'Mona', 'total_cents': 25000, 'status': 'pending'}]});
+    if (p == '/requests/7') return j({'request': {'id': 7, 'title': 'Markers', 'requester': 'Mona', 'total_cents': 25000, 'status': 'pending', 'reason': ''}, 'lines': [{'description': 'Box of markers', 'qty': 5, 'unit_cost_cents': 5000}], 'approvals': [], 'order': null});
+    if (p == '/requests/7/decide') return j({'status': 'approved'});
+    if (p == '/orders') return j({'orders': []});
+    if (p == '/suppliers') return j({'suppliers': []});
+    if (p == '/leave' && r.method == 'GET') return j({'leave': [{'id': 3, 'full_name': 'Hana', 'kind': 'sick', 'from_on': '2026-12-01', 'to_on': '2026-12-02', 'reason': '', 'status': 'pending'}]});
+    if (p == '/leave/3/decide') return j({'ok': true});
+    if (p == '/employees') return j({'employees': [{'id': 1, 'full_name': 'Hana', 'job_title': 'Teacher', 'department': 'Math', 'base_salary_cents': 900000}]});
+    if (p == '/payroll') return j({'runs': []});
+    if (p == '/lms/stats') return j({'content': {'courses_published': 4}, 'learners': {'active_7d_rate': 62}, 'completion': {'avg_progress': 40}, 'at_risk': [{'full_name': 'Omar', 'class_name': '1A', 'progress': 10, 'reasons': ['No activity in 14 days']}], 'teachers': []});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch9() {
+  test('who can approve and request', () {
+    expect(canApprove('branch_admin'), true);
+    expect(canApprove('teacher'), false);
+    expect(canRequest('teacher'), true);
+    expect(canRequest('student'), false);
+    expect(canDecideLeave('principal'), false);
+  });
+
+  test('new request check', () {
+    expect(requestProblem('', 'x', '1', '2'), isNotNull);
+    expect(requestProblem('a', 'b', '0', '2'), isNotNull);
+    expect(requestProblem('a', 'b', '2', '-1'), isNotNull);
+    expect(requestProblem('a', 'b', '2', '1.5'), null);
+    expect(validDay('2026-12-15'), true);
+    expect(validDay('15/12/2026'), false);
+  });
+
+  testWidgets('purchasing: approving asks first, then sends', (t) async {
+    final log = <String>[];
+    await boot(t, ProcureScreen(api: fake9('branch_admin', log)), ar: false);
+    await t.tap(find.text('Markers'));
+    await t.pumpAndSettle();
+    expect(find.text('Box of markers'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await t.pumpAndSettle();
+    expect(find.text('Approve this request?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /requests/7/decide')), contains('"decision":"approved"'));
+  });
+
+  testWidgets('purchasing: a teacher can request but not approve', (t) async {
+    await boot(t, ProcureScreen(api: fake9('teacher', [])), ar: false);
+    expect(find.text('New request'), findsOneWidget);
+    await t.tap(find.text('Markers'));
+    await t.pumpAndSettle();
+    expect(find.text('Approve'), findsNothing);
+  });
+
+  testWidgets('staff and pay: leave decision asks first', (t) async {
+    final log = <String>[];
+    await boot(t, HrScreen(api: fake9('branch_admin', log)), ar: false);
+    expect(find.text('Teacher · Math'), findsOneWidget);
+    await t.tap(find.text('Leave'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await t.pumpAndSettle();
+    expect(find.text('Approve this leave?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /leave/3/decide')), contains('"status":"approved"'));
+  });
+
+  testWidgets('LMS statistics render in Arabic too', (t) async {
+    await boot(t, LmsStatsScreen(api: fake9('principal', [])));
+    await t.binding.setSurfaceSize(const Size(420, 4000));
+    await t.pumpAndSettle();
+    expect(find.text('Omar'), findsOneWidget);
+    expect(find.text('62%'), findsOneWidget);
+    expect(find.text('المنشور'), findsNothing);
+    expect(find.text('منشور'), findsOneWidget);
   });
 }
