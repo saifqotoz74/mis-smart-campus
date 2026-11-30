@@ -137,7 +137,7 @@ class _FormScreenState extends State<FormScreen> {
 
   Widget field(FieldSpec f) {
     final label = t(f.label) + (f.required ? '' : '');
-    final deco = InputDecoration(labelText: label, hintText: f.hint == null ? null : t(f.hint!), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+    final deco = InputDecoration(labelText: label, hintText: f.hint == null ? null : t(f.hint!), filled: true, fillColor: cardColor);
     switch (f.kind) {
       case Kind.text:
         return TextField(controller: ctl[f.key], maxLength: f.max, textCapitalization: f.upper ? TextCapitalization.characters : TextCapitalization.none, decoration: deco);
@@ -184,7 +184,7 @@ class _FormScreenState extends State<FormScreen> {
     final cur = values();
     return Scaffold(
       appBar: AppBar(title: Text(t(widget.title))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(gutter), children: [
         for (final f in widget.fields)
           if (f.visible == null || f.visible!(cur)) Padding(padding: const EdgeInsets.only(bottom: 12), child: field(f)),
         if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(err!, style: const TextStyle(color: badColor))),
