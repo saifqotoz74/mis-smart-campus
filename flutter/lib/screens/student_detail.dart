@@ -1,3 +1,4 @@
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
@@ -28,7 +29,7 @@ class StudentDetailScreen extends StatelessWidget {
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Panel(children: [
                   Row(children: [
-                    CircleAvatar(radius: 28, backgroundColor: brand, child: Text(_initial('${s['full_name']}'), style: const TextStyle(color: Colors.white, fontSize: 22))),
+                    CircleAvatar(radius: 28, backgroundColor: brandTint, child: Text(_initial('${s['full_name']}'), style: const TextStyle(color: brandDark, fontSize: 22, fontWeight: FontWeight.w700))),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,8 +135,8 @@ class _ReportCardState extends State<ReportCard> {
       );
 
   Widget _kv(String k, String v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(k, style: const TextStyle(fontSize: 12, color: ink2)),
-        Text(v, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        Text(k, style: const TextStyle(fontSize: 13, color: ink2)),
+        Text(v, style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontWeight: FontWeight.w600, fontSize: 19)),
       ]);
 
   Widget _subject(Map x) {
@@ -146,10 +147,10 @@ class _ReportCardState extends State<ReportCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('${x['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-          Text('$pct%  ${x['letter'] ?? ''}', style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+          Text('$pct%  ${x['letter'] ?? ''}', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
         const SizedBox(height: 6),
-        ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1), minHeight: 8, color: color, backgroundColor: const Color(0xFFEAE6DD))),
+        ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1), minHeight: 8, color: color, backgroundColor: lineColor)),
         if (x['class_average'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Class average')}: ${x['class_average']}%', style: const TextStyle(fontSize: 12, color: ink2))),
       ]),
     );
@@ -276,7 +277,7 @@ class _AddNoteState extends State<_AddNote> {
           TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'))),
           TextField(controller: details, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: t('Details'))),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(t('Visible to parent')), value: visible, onChanged: (v) => setState(() => visible = v)),
-          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
           FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
         ]),
       );
