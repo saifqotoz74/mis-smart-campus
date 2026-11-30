@@ -1,17 +1,49 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+
+function StockRow({ i, onDone }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="item"><div className="main"><span className="t">{i.name}</span>
+      <div className="muted small">{[i.sku, t('In stock') + ': ' + i.qty, t('Reorder at') + ': ' + i.reorder_level, i.location].filter(Boolean).join(' · ')}</div>
+      {!open && <p><button className="btn alt" type="button" onClick={() => setOpen(true)}>{t('Change stock')}</button></p>}
+      {open && (
+        <Form label="Save" onSubmit={async (v) => {
+          await api('POST', '/inventory/items/' + i.id + '/move', { delta: Number(v.delta), reason: v.reason });
+          setOpen(false); onDone();
+        }}>
+          <Field label="Change (use a minus to take stock out)" name="delta" type="number" step="1" required />
+          <Field label="Reason" name="reason" required />
+        </Form>
+      )}
+    </div>
+      {i.low ? <Badge c="bad">{t('Low')}</Badge> : null}</div>
+  );
+}
 
 export function Inventory() {
-  const st = useLoad(() => api('GET', '/inventory/items'), []);
+  const [n, setN] = React.useState(0);
+  const st = useLoad(() => api('GET', '/inventory/items'), [n]);
   return (
     <div><h1>{t('Inventory')}</h1>
       <Screen state={st}>{(d) => (
-        <Card>{d.items.length ? d.items.map((i) => (
-          <div className="item" key={i.id}><div className="main"><span className="t">{i.name}</span>
-            <div className="muted small">{[i.sku, t('In stock') + ': ' + i.qty, t('Reorder at') + ': ' + i.reorder_level].filter(Boolean).join(' · ')}</div></div>
-            {i.low ? <Badge c="bad">{t('Low')}</Badge> : null}</div>
-        )) : <p className="muted">{t('No items.')}</p>}</Card>
+        <Card>{d.items.length ? d.items.map((i) => <StockRow key={i.id} i={i} onDone={() => setN(n + 1)} />) : <p className="muted">{t('No items.')}</p>}</Card>
       )}</Screen>
+      <h2>{t('Add item')}</h2>
+      <Card>
+        <Form label="Add item" onSubmit={async (v) => {
+          await api('POST', '/inventory/items', { sku: v.sku, name: v.name, category: v.category, unit: v.unit, qty: v.qty, reorder_level: v.reorder_level, location: v.location });
+          setN(n + 1);
+        }}>
+          <Field label="SKU" name="sku" required />
+          <Field label="Name" name="name" required />
+          <Field label="Category" name="category" />
+          <Field label="Unit (pcs, box)" name="unit" />
+          <Field label="Opening quantity" name="qty" type="number" min="0" defaultValue="0" />
+          <Field label="Reorder at" name="reorder_level" type="number" min="0" defaultValue="0" />
+          <Field label="Location" name="location" />
+        </Form>
+      </Card>
     </div>
   );
 }
