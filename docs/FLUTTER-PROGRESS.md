@@ -34,5 +34,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Transport (read only): routes, stops, riders and who boarded today.
 - Tests: 31 pass. Not run on a real phone, no pixel check.
 
+## Batch 6 (v2.6.0+8): my exams, question bank, announcements
+- My exams (student): open exams, sit one question by question, hand in once (asks first, says how many are unanswered, warns before leaving), score shown after.
+- Question bank (staff, read only): questions with the correct answer marked and search. Adding questions is not in the app yet.
+- Announcements: sent messages with read and confirmed counts; admins can send a new one to everyone, parents, staff or students, or as an emergency alert (asks first, in-app only; SMS, WhatsApp and email queues are not in the app).
+- Tests: 36 pass. Not run on a real phone, no pixel check.
+
 ## Next
  the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
