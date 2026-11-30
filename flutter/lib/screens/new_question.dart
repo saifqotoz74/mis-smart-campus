@@ -77,7 +77,7 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -86,13 +86,13 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
           future: subjects,
           builder: (c, s) {
             if (s.hasError) return Center(child: Text(niceError(s.error!), style: const TextStyle(color: badColor)));
-            if (!s.hasData) return const Center(child: CircularProgressIndicator());
+            if (!s.hasData) return const Skeleton();
             final subs = s.data!;
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Pick<int>(label: t('Subject'), value: subject, items: [for (final x in subs) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subject = v)),
               const SizedBox(height: 12),
               TextField(controller: text, maxLines: 3, maxLength: 500, decoration: deco('Question')),
-              Text(t('Answer options. Tap the circle next to the right one.'), style: const TextStyle(color: Colors.black54)),
+              Text(t('Answer options. Tap the circle next to the right one.'), style: const TextStyle(color: ink2)),
               RadioGroup<int>(
                 groupValue: correct,
                 onChanged: (v) => setState(() => correct = v),
@@ -102,7 +102,7 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
                       padding: const EdgeInsets.only(top: 8),
                       child: Row(children: [
                         Radio<int>(value: i),
-                        Expanded(child: TextField(controller: opts[i], maxLength: 200, decoration: InputDecoration(labelText: '${t('Option')} ${i + 1}', border: const OutlineInputBorder(), filled: true, fillColor: Colors.white, counterText: ''))),
+                        Expanded(child: TextField(controller: opts[i], maxLength: 200, decoration: InputDecoration(labelText: '${t('Option')} ${i + 1}', filled: true, fillColor: cardColor, counterText: ''))),
                         if (opts.length > 2)
                           IconButton(
                             tooltip: t('Remove'),
