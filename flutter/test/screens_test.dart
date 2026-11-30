@@ -15,6 +15,9 @@ import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/office.dart';
+import 'package:mis_campus/screens/academics.dart';
+import 'package:mis_campus/screens/admin.dart';
 import 'package:mis_campus/screens/procure.dart';
 import 'package:mis_campus/screens/lmsstats.dart';
 import 'package:mis_campus/screens/hr.dart';
@@ -74,6 +77,7 @@ void main() {
   batch7();
   batch8();
   batch9();
+  batch10();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -758,5 +762,100 @@ void batch9() {
     expect(find.text('62%'), findsOneWidget);
     expect(find.text('المنشور'), findsNothing);
     expect(find.text('منشور'), findsOneWidget);
+  });
+}
+
+Api fake10(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/approvals' && r.method == 'GET') return j({'requests': [{'id': 9, 'kind': 'refund', 'amount': 50, 'student': 'Sara', 'reason': 'Double charge', 'requested_name': 'Fady', 'status': 'pending'}]});
+    if (p == '/approvals/9/decide') return j({'ok': true});
+    if (p == '/visitors') return j({'inside': 1, 'visitors': [{'id': 1, 'full_name': 'Mr Lotfy', 'purpose': 'Meeting', 'host': 'Principal', 'out_at': null}]});
+    if (p == '/alumni') return j({'alumni': []});
+    if (p == '/years') return j({'years': [{'id': 1, 'name': '2026-27', 'starts_on': '2026-09-01', 'ends_on': '2027-06-30', 'current': 0, 'terms': [{'name': 'Term 1'}]}]});
+    if (p == '/years/1/current') return j({'ok': true});
+    if (p == '/grades') return j({'grades': [{'id': 1, 'name': 'Grade 1', 'curriculum': 'national'}]});
+    if (p == '/subjects') return j({'subjects': []});
+    if (p == '/classes') return j({'classes': []});
+    if (p == '/branches') return j({'branches': [{'id': 1, 'code': 'CAI', 'name': 'Cairo', 'city': 'Cairo', 'active': 1}]});
+    if (p == '/users' && r.method == 'GET') return j({'users': [{'id': 2, 'name': 'Mona', 'username': 'mona', 'role': 'teacher', 'active': 1}]});
+    if (p == '/users/2') return j({'ok': true});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1};
+  return api;
+}
+
+void batch10() {
+  test('office roles and request checks', () {
+    expect(seesOrg('principal'), true);
+    expect(seesOrg('teacher'), false);
+    expect(isAdmin('principal'), false);
+    expect(approvalProblem('refund', '0', '5', 'x'), isNotNull);
+    expect(approvalProblem('refund', '3', '5', ' '), isNotNull);
+    expect(approvalProblem('refund', '3', '5.5', 'dup'), null);
+    expect(approvalProblem('grade_change', '3', '4', 'typo'), null);
+  });
+
+  testWidgets('office: approving a refund asks first, then sends', (t) async {
+    final log = <String>[];
+    await boot(t, OfficeScreen(api: fake10('branch_admin', log)), ar: false);
+    expect(find.textContaining('Refund 50.00'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await t.pumpAndSettle();
+    expect(find.text('Approve this request?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Approve').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /approvals/9/decide')), contains('"decision":"approved"'));
+  });
+
+  testWidgets('office: a teacher only sees approvals, and no approve button', (t) async {
+    await boot(t, OfficeScreen(api: fake10('teacher', [])), ar: false);
+    expect(find.text('Visitors'), findsNothing);
+    expect(find.text('Approve'), findsNothing);
+    expect(find.text('Ask for grade change'), findsOneWidget);
+  });
+
+  testWidgets('office: visitors list', (t) async {
+    await boot(t, OfficeScreen(api: fake10('principal', [])), ar: false);
+    await t.tap(find.text('Visitors'));
+    await t.pumpAndSettle();
+    expect(find.text('Mr Lotfy'), findsOneWidget);
+    expect(find.text('Today: 1 inside'), findsOneWidget);
+  });
+
+  testWidgets('academics: making a year current asks first', (t) async {
+    final log = <String>[];
+    await boot(t, AcademicsScreen(api: fake10('branch_admin', log)), ar: false);
+    expect(find.text('2026-27'), findsOneWidget);
+    await t.tap(find.text('Make current'));
+    await t.pumpAndSettle();
+    expect(find.text('Make this the current year?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Make current'));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('POST /years/1/current')), true);
+  });
+
+  testWidgets('admin: disabling a user asks first and sends active 0', (t) async {
+    final log = <String>[];
+    await boot(t, AdminScreen(api: fake10('branch_admin', log)), ar: false);
+    expect(find.text('Branches'), findsNothing);
+    await t.tap(find.widgetWithText(OutlinedButton, 'Disable'));
+    await t.pumpAndSettle();
+    expect(find.text('Disable this user?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('PATCH')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Disable'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('PATCH /users/2')), contains('"active":0'));
+  });
+
+  testWidgets('admin: an executive sees branches only', (t) async {
+    await boot(t, AdminScreen(api: fake10('executive', [])));
+    expect(find.text('CAI Cairo'), findsOneWidget);
+    expect(find.text('Mona'), findsNothing);
   });
 }
