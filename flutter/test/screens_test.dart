@@ -122,6 +122,7 @@ void main() {
   restyle3();
   restyle4();
   restyle5();
+  restyle6();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2233,5 +2234,14 @@ void restyle5() {
   testWidgets('restyle R5: RowCard that opens something shows a chevron, mirrored in Arabic', (t) async {
     await bootApp(t, Scaffold(body: RowCard(title: const Text('X'), onTap: () {})), ar: true);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+  });
+}
+
+void restyle6() {
+  testWidgets('restyle R6: errors and results carry an icon as well as colour', (t) async {
+    await bootApp(t, const Scaffold(body: Column(children: [InlineError('Wrong code'), InlineOk('Sara · 1042 (Student)')])));
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    expect(find.text('Wrong code'), findsOneWidget);
   });
 }
