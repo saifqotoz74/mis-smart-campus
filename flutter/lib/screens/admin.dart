@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../i18n.dart';
+import '../ui.dart';
+
+/// Admin: branches to read, and users who can be disabled or enabled (disabling asks first).
+/// Adding branches or users and CSV export are not in the app yet.
+class AdminScreen extends StatefulWidget {
+  const AdminScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<AdminScreen> createState() => _AdminScreenState();
+}
+
+class _AdminScreenState extends State<AdminScreen> {
+  int v = 0;
+  String? err;
+
+  Future<Map> load() async {
+    final role = widget.api.user?['role'];
+    final org = role == 'super_admin' || role == 'executive';
+    final adm = role == 'super_admin' || role == 'branch_admin';
+    return {
+      'branches': org ? (await widget.api.call('GET', '/branches') as Map)['branches'] : [],
+      'users': adm ? (await widget.api.call('GET', '/users') as Map)['users'] : [],
+    };
+  }
+
+  Future<void> toggle(Map u) async {
+    final on = u['active'] == 1 || u['active'] == true;
+    if (on && !await confirm(context, 'Disable this user?', '${u['name']}: ${t('They will be signed out and cannot sign in until you enable them again.')}', ok: 'Disable')) return;
+    try {
+      await widget.api.call('PATCH', '/users/${u['id']}', body: {'active': on ? 0 : 1});
+      if (mounted) {
+        showMsg(context, t(on ? 'Disabled.' : 'Enabled.'));
+        setState(() {
+          err = null;
+          v++;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => err = niceError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Loader<Map>(
+        reloadKey: v,
+        load: load,
+        builder: (c, d, reload) {
+          final b = ((d['branches'] as List?) ?? []).cast<Map>();
+          final u = ((d['users'] as List?) ?? []).cast<Map>();
+          final me = widget.api.user?['id'];
+          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('Nothing to show for your role.'));
+          return RefreshIndicator(
+            onRefresh: reload,
+            child: ListView(padding: const EdgeInsets.all(12), children: [
+              if (err != null) Text(err!, style: const TextStyle(color: badColor)),
+              if (b.isNotEmpty) SectionTitle(t('Branches')),
+              for (final x in b) Card(child: ListTile(title: Text('${x['code']} ${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${x['city'] ?? ''}'), trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor) : Pill(t('Closed'), color: badColor))),
+              if (u.isNotEmpty) SectionTitle(t('Users')),
+              for (final x in u)
+                Card(
+                  child: ListTile(
+                    title: Text('${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${x['username']} · ${t('${x['role']}'.replaceAll('_', ' '))}${'${x['branch_code'] ?? ''}'.isEmpty ? '' : ' · ${x['branch_code']}'}'),
+                    trailing: x['id'] == me
+                        ? null
+                        : (x['active'] == 1 || x['active'] == true)
+                            ? OutlinedButton(onPressed: () => toggle(x), child: Text(t('Disable')))
+                            : FilledButton(onPressed: () => toggle(x), child: Text(t('Enable'))),
+                  ),
+                ),
+            ]),
+          );
+        },
+      );
+}
