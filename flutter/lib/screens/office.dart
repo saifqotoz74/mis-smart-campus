@@ -31,7 +31,7 @@ class OfficeScreen extends StatelessWidget {
     return DefaultTabController(
       length: org ? 3 : 1,
       child: Column(children: [
-        if (org) Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('Approvals')), Tab(text: t('Visitors')), Tab(text: t('Alumni'))])),
+        if (org) Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Approvals')), Tab(text: t('Visitors')), Tab(text: t('Alumni'))])),
         Expanded(child: org ? TabBarView(children: [_Approvals(api: api), _Visitors(api: api), _Alumni(api: api)]) : _Approvals(api: api)),
       ]),
     );
@@ -97,8 +97,8 @@ class _ApprovalsState extends State<_Approvals> {
         final l = ((d['requests'] as List?) ?? []).cast<Map>();
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(12), children: [
-            Text(t('A second person must approve a score change or a refund. You cannot approve your own request.'), style: const TextStyle(color: Colors.black54, fontSize: 13)),
+          child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            Text(t('A second person must approve a score change or a refund. You cannot approve your own request.'), style: const TextStyle(color: ink2, fontSize: 13)),
             Wrap(spacing: 8, children: [
               if (role == 'teacher' || adm) OutlinedButton(onPressed: () => ask('grade_change'), child: Text(t('Ask for grade change'))),
               if (role == 'finance' || adm) OutlinedButton(onPressed: () => ask('refund'), child: Text(t('Ask for refund'))),
@@ -114,7 +114,7 @@ class _ApprovalsState extends State<_Approvals> {
                       Expanded(child: Text(_title(r), style: const TextStyle(fontWeight: FontWeight.w700))),
                       Pill(t('${r['status']}'), color: r['status'] == 'approved' ? okColor : r['status'] == 'rejected' ? badColor : warnColor),
                     ]),
-                    Text('${r['reason'] ?? ''} · ${r['requested_name'] ?? ''}${r['decided_name'] == null ? '' : ' · ${r['decided_name']}'}', style: const TextStyle(color: Colors.black54)),
+                    Text('${r['reason'] ?? ''} · ${r['requested_name'] ?? ''}${r['decided_name'] == null ? '' : ' · ${r['decided_name']}'}', style: const TextStyle(color: ink2)),
                     if (adm && r['status'] == 'pending')
                       Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [FilledButton(onPressed: () => decide(r, 'approved'), child: Text(t('Approve'))), const SizedBox(width: 8), OutlinedButton(onPressed: () => decide(r, 'rejected'), child: Text(t('Reject')))])),
                   ]),
@@ -174,14 +174,14 @@ class _AskScreenState extends State<AskScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: cardColor);
 
   @override
   Widget build(BuildContext context) {
     final refund = widget.kind == 'refund';
     return Scaffold(
       appBar: AppBar(title: Text(t(refund ? 'Ask for refund' : 'Ask for grade change'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(gutter), children: [
         TextField(controller: a, keyboardType: TextInputType.number, decoration: deco(refund ? 'Invoice number' : 'Assessment number')),
         const SizedBox(height: 12),
         TextField(controller: b, keyboardType: TextInputType.number, decoration: deco(refund ? 'Amount to refund' : 'Student number')),
@@ -256,7 +256,7 @@ class _VisitorsState extends State<_Visitors> {
         final l = ((d['visitors'] as List?) ?? []).cast<Map>();
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(12), children: [
+          child: ListView(padding: const EdgeInsets.all(gutter), children: [
             Row(children: [
               Expanded(child: Text(tf('Today: {n} inside', {'n': '${d['inside'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700))),
               if (adm) FilledButton.icon(onPressed: checkIn, icon: const Icon(Icons.login), label: Text(t('Check in a visitor'))),
@@ -264,13 +264,11 @@ class _VisitorsState extends State<_Visitors> {
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.groups_outlined, text: t('No visitors today.'))),
             for (final x in l)
-              Card(
-                child: ListTile(
+              RowCard(leading: const Icon(Icons.folder_outlined), 
                   title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${x['purpose'] ?? ''}${'${x['host'] ?? ''}'.isEmpty ? '' : ' · ${x['host']}'}'),
-                  trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: Colors.black54) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('Check out'))) : Pill(t('inside'), color: warnColor),
+                  trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: ink2) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('Check out'))) : Pill(t('inside'), color: warnColor),
                 ),
-              ),
           ]),
         );
       },
@@ -298,7 +296,7 @@ class _AlumniState extends State<_Alumni> {
   Widget build(BuildContext context) => Column(children: [
         Padding(
           padding: const EdgeInsets.all(12),
-          child: TextField(decoration: InputDecoration(hintText: t('Search name, employer or studies'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white), textInputAction: TextInputAction.search, onSubmitted: (v) => setState(() => q = v.trim())),
+          child: TextField(decoration: InputDecoration(hintText: t('Search name, employer or studies'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), textInputAction: TextInputAction.search, onSubmitted: (v) => setState(() => q = v.trim())),
         ),
         Expanded(
           child: Loader<Map>(
@@ -311,14 +309,12 @@ class _AlumniState extends State<_Alumni> {
                 onRefresh: reload,
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
                   for (final a in l)
-                    Card(
-                      child: ListTile(
+                    RowCard(leading: const Icon(Icons.folder_outlined), 
                         title: Text('${a['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text([if (a['left_year'] != null) '${t('Left')} ${a['left_year']}', a['study'], a['employer'], a['email'], a['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')),
                         trailing: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? const Icon(Icons.edit_outlined) : null,
                         onTap: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? () => edit(a) : null,
                       ),
-                    ),
                 ]),
               );
             },
