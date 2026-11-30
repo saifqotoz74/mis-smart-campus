@@ -10,6 +10,9 @@ import 'package:mis_campus/screens/attendance.dart';
 import 'package:mis_campus/screens/admissions.dart';
 import 'package:mis_campus/screens/cafeteria.dart';
 import 'package:mis_campus/screens/transport.dart';
+import 'package:mis_campus/screens/comms.dart';
+import 'package:mis_campus/screens/exams.dart';
+import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/chat.dart';
 import 'package:mis_campus/screens/clinic.dart';
 import 'package:mis_campus/screens/events.dart';
@@ -60,6 +63,7 @@ void main() {
   batch3();
   batch4();
   batch5();
+  batch6();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -456,5 +460,79 @@ void batch5() {
     await t.pumpAndSettle();
     expect(find.text('Gate'), findsWidgets);
     expect(find.text('Boarded today'), findsOneWidget);
+  });
+}
+
+Api fake6(String role, List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/my/exams') return j({'exams': [{'id': 9, 'title': 'Math quiz', 'held_on': '2026-12-01', 'subject_name': 'Math', 'questions': 2, 'points': null}]});
+    if (p == '/my/exams/9' && r.method == 'GET') return j({'title': 'Math quiz', 'submitted': false, 'result': null, 'questions': [
+      {'id': 11, 'text': '1+1?', 'options': ['1', '2', '3']}, {'id': 12, 'text': '2+2?', 'options': ['3', '4']}]});
+    if (p == '/my/exams/9/submit') return j({'points': 1, 'total': 2, 'score': 5, 'max_score': 10});
+    if (p == '/questions') return j({'questions': [{'id': 1, 'text': 'Capital of Egypt?', 'options': ['Cairo', 'Giza'], 'correct_index': 0, 'points': 2}]});
+    if (p == '/comms/messages') return j({'messages': [{'id': 1, 'kind': 'announcement', 'title': 'Holiday', 'body': 'School closed Sunday', 'audience': 'parents', 'by': 'Admin', 'created_at': '2026-11-29T10:00:00Z', 'stats': {'in_app_read': 3, 'acknowledged': 0}}]});
+    if (p == '/comms/send') return j({'id': 2, 'recipients': 40});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+void batch6() {
+  test('unanswered counts questions without an answer', () {
+    expect(unanswered([{'id': 1}, {'id': 2}, {'id': 3}], {1: 0}), 2);
+    expect(unanswered([], {}), 0);
+  });
+
+  testWidgets('exam: sends 0-based answers keyed by question id, only after confirming', (t) async {
+    final log = <String>[];
+    await boot(t, MyExamsScreen(api: fake6('student', log)), ar: false);
+    await t.tap(find.text('Math quiz'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('2'));
+    await t.pumpAndSettle();
+    expect(find.text('1 of 2 answered'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'Hand in'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('1 questions have no answer'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.text('Hand in').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /my/exams/9/submit')), contains('"11":1'));
+    expect(find.textContaining('Score 5 of 10'), findsOneWidget);
+  });
+
+  testWidgets('question bank marks the correct answer', (t) async {
+    await boot(t, QuestionsScreen(api: fake6('teacher', [])), ar: false);
+    expect(find.text('Capital of Egypt?'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+  });
+
+  testWidgets('announcements: list, compose needs text, send asks first', (t) async {
+    final log = <String>[];
+    await boot(t, CommsScreen(api: fake6('branch_admin', log)), ar: false);
+    expect(find.text('Holiday'), findsOneWidget);
+    await t.tap(find.text('New announcement'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Send'));
+    await t.pumpAndSettle();
+    expect(find.text('Write a title and a message.'), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(0), 'Hi');
+    await t.enterText(find.byType(TextField).at(1), 'Body');
+    await t.tap(find.widgetWithText(FilledButton, 'Send'));
+    await t.pumpAndSettle();
+    expect(find.text('Send this announcement?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.text('Send').last);
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /comms/send')), allOf(contains('"audience":"all"'), contains('"kind":"announcement"')));
+  });
+
+  testWidgets('announcements: teachers cannot compose', (t) async {
+    await boot(t, CommsScreen(api: fake6('principal', [])), ar: false);
+    expect(find.text('New announcement'), findsNothing);
   });
 }
