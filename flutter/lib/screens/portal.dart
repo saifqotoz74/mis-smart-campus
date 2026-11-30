@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'cafeteria.dart' show askLimit;
 import 'fees.dart' show invState;
 
 /// Child for [id] from a "children" list shaped like {student: {id}} or {id}.
@@ -14,7 +15,7 @@ Map? childById(List kids, int id) {
   return null;
 }
 
-/// Parent and student home: attendance, fees, wallet, bus and health for each child. Read only.
+/// Parent and student home: attendance, fees, wallet, bus and health for each child. A parent can set the wallet daily limit.
 class PortalScreen extends StatefulWidget {
   const PortalScreen({super.key, required this.api});
   final Api api;
@@ -25,6 +26,20 @@ class PortalScreen extends StatefulWidget {
 class _PortalScreenState extends State<PortalScreen> {
   int? sel;
   int version = 0;
+  int walletRev = 0;
+
+  Future<void> setLimit(int id, Map k) async {
+    final v = await askLimit(context, (((k['wallet'] as Map?) ?? {})['daily_limit_cents'] as num?) ?? 0);
+    if (v == null || !mounted) return;
+    try {
+      await widget.api.call('POST', '/my/wallet/limit', body: {'student_id': id, 'daily_limit': v});
+      if (!mounted) return;
+      showMsg(context, t('Limit saved.'));
+      setState(() => walletRev++);
+    } catch (e) {
+      if (mounted) showMsg(context, niceError(e), error: true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Loader<Map>(
@@ -86,7 +101,7 @@ class _PortalScreenState extends State<PortalScreen> {
                   ),
                 ),
               SectionTitle(t('Cafeteria wallet')),
-              _Section(api: widget.api, path: '/my/wallet', id: id, show: _wallet),
+              _Section(api: widget.api, path: '/my/wallet', id: id, rev: walletRev, show: (k) => _wallet(k, onLimit: widget.api.user?['role'] == 'parent' ? () => setLimit(id, k) : null)),
               SectionTitle(t('School bus')),
               _Section(api: widget.api, path: '/my/transport', id: id, show: _bus),
               SectionTitle(t('Health')),
@@ -98,14 +113,15 @@ class _PortalScreenState extends State<PortalScreen> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.api, required this.path, required this.id, required this.show});
+  const _Section({required this.api, required this.path, required this.id, required this.show, this.rev = 0});
   final Api api;
   final String path;
   final int id;
+  final int rev;
   final Widget Function(Map child) show;
   @override
   Widget build(BuildContext context) => FutureBuilder<dynamic>(
-        key: ValueKey('$path-$id'),
+        key: ValueKey('$path-$id-$rev'),
         future: api.call('GET', path),
         builder: (c, s) {
           if (s.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
@@ -116,7 +132,7 @@ class _Section extends StatelessWidget {
       );
 }
 
-Widget _wallet(Map k) {
+Widget _wallet(Map k, {VoidCallback? onLimit}) {
   final w = (k['wallet'] as Map?) ?? {};
   final tx = ((k['transactions'] as List?) ?? []).cast<Map>();
   final limit = (w['daily_limit_cents'] as num?) ?? 0;
@@ -126,6 +142,7 @@ Widget _wallet(Map k) {
       StatTile(money(w['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
       StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),
     ]),
+    if (onLimit != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: onLimit, icon: const Icon(Icons.speed), label: Text(t('Set daily limit')))),
     if (tx.isNotEmpty)
       Panel(children: [
         for (final x in tx.take(8))
