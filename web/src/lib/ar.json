@@ -730,5 +730,7 @@
  "Unanswered over 2 days": "بلا رد لأكثر من يومين",
  "Unit (pcs, box)": "الوحدة (قطعة، علبة)",
  "Unit cost": "تكلفة الوحدة",
- "Update": "تحديث"
+ "Update": "تحديث",
+ "3 or more absences in 14 days, or presence under 90% over 30 days (at least 5 marked days)": "3 غيابات أو أكثر في 14 يوماً، أو حضور أقل من 90% خلال 30 يوماً (5 أيام رصد على الأقل)",
+ "active students plus the average of the last 6 months of new students times 12 (straight line, not machine learning)": "الطلاب النشطون زائد متوسط الطلاب الجدد في آخر 6 أشهر مضروباً في 12 (خط مستقيم، ليس تعلماً آلياً)"
 }
