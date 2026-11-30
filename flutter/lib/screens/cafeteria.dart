@@ -264,7 +264,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 ),
           ],
         ],
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       ]),
       bottomNavigationBar: student != null && wallet != null
           ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : charge, child: Text('${t('Charge')} ${money(total)}')))))
