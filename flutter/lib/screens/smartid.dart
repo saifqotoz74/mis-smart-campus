@@ -108,8 +108,8 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
                 const SizedBox(width: 8),
                 SizedBox(height: 56, child: FilledButton(onPressed: busy ? null : lookup, child: Text(t('Look up')))),
               ]),
-              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
-              if (found != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(found!, style: const TextStyle(color: okColor, fontWeight: FontWeight.w700))),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
+              if (found != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineOk(found!)),
               SectionTitle(t('Cards')),
               if (canIssueCard(widget.api.user?['role'] as String?)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t('Tap an active card to deactivate it.'), style: const TextStyle(color: ink2))),
               if (l.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t('No cards yet.'))),
@@ -195,10 +195,10 @@ class _IssueCardScreenState extends State<IssueCardScreen> {
           StudentFinder(api: widget.api, onPick: (s) => busy ? null : issue('${s['full_name']}', {'student_id': s['id']}))
         else ...[
           TextField(controller: q, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('Search name'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
-          if (users == null && err == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+          if (users == null && err == null) const Skeleton(),
           for (final u in list) RowCard(leading: const Icon(Icons.badge_outlined), title: Text('${u['name']}'), subtitle: Text('${u['username']}'), onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']})),
         ],
-        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       ]),
     );
   }
