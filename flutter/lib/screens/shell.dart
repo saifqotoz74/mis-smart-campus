@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
+import '../i18n.dart';
 import '../nav.dart';
+import '../ui.dart';
+import 'attendance.dart';
+import 'grades.dart';
 import 'home.dart';
 import 'students.dart';
 
@@ -15,14 +19,19 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   String route = '';
 
+  /// Screens that exist in the app. The rest of the menu shows the "not in the app yet" page.
   Widget page(String r) {
     switch (r) {
       case '':
         return HomeScreen(api: widget.api);
       case 'students':
         return StudentsScreen(api: widget.api);
+      case 'attendance':
+        return AttendanceScreen(api: widget.api);
+      case 'grades':
+        return GradesScreen(api: widget.api);
       default:
-        return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('This screen is not in the app yet. Open $baseUrl in the browser to use it.', textAlign: TextAlign.center)));
+        return EmptyBox(icon: Icons.construction_outlined, text: '${t('This screen is not in the app yet. Open the website in the browser to use it.')}\n$baseUrl');
     }
   }
 
@@ -32,15 +41,31 @@ class _ShellState extends State<Shell> {
     final items = navFor(role);
     if (!items.any((n) => n[0] == route)) route = items.first[0] as String;
     return Scaffold(
-      appBar: AppBar(title: Text(items.firstWhere((n) => n[0] == route)[1] as String)),
+      appBar: AppBar(title: Text(t(items.firstWhere((n) => n[0] == route)[1] as String))),
       drawer: Drawer(
         child: SafeArea(
           child: ListView(children: [
-            ListTile(title: Text(widget.api.user!['name'] ?? ''), subtitle: Text(role.replaceAll('_', ' '))),
+            ListTile(title: Text(widget.api.user!['name'] ?? ''), subtitle: Text(t(role.replaceAll('_', ' ')))),
             const Divider(),
-            for (final n in items) ListTile(title: Text(n[1] as String), selected: n[0] == route, onTap: () { setState(() => route = n[0] as String); Navigator.pop(context); }),
+            for (final n in items)
+              ListTile(
+                title: Text(t(n[1] as String)),
+                selected: n[0] == route,
+                onTap: () {
+                  setState(() => route = n[0] as String);
+                  Navigator.pop(context);
+                },
+              ),
             const Divider(),
-            ListTile(title: const Text('Sign out'), onTap: () async { await widget.api.logout(); widget.onSignedOut(); }),
+            ListTile(leading: const Icon(Icons.language), title: Text(I18n.i.ar ? 'English' : 'العربية'), onTap: () { I18n.i.setArabic(!I18n.i.ar); Navigator.pop(context); }),
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: Text(t('Sign out')),
+              onTap: () async {
+                await widget.api.logout();
+                widget.onSignedOut();
+              },
+            ),
           ]),
         ),
       ),
