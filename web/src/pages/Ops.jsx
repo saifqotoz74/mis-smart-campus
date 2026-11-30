@@ -1,4 +1,5 @@
 import React from 'react';
+import EventDetail from './EventDetail.jsx';
 import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 
 function StockRow({ i, onDone }) {
@@ -48,17 +49,27 @@ export function Inventory() {
   );
 }
 
-export function Events() {
-  const st = useLoad(() => api('GET', '/events'), []);
+export function Events({ parts }) {
+  if (parts && parts[1]) return <EventDetail id={parts[1]} />;
+  const [n, setN] = React.useState(0);
+  const st = useLoad(() => api('GET', '/events'), [n]);
   return (
     <div><h1>{t('Events')}</h1>
       <Screen state={st}>{(d) => (
         <Card>{d.events.length ? d.events.map((e) => (
-          <div className="item" key={e.id}><div className="main"><a className="t" href={'/#/events/' + e.id}>{e.title}</a>
+          <div className="item" key={e.id}><div className="main"><a className="t" href={'#/events/' + e.id}>{e.title}</a>
             <div className="muted small">{[e.held_on, e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in].filter(Boolean).join(' · ')}</div></div>
             {e.status && <Badge>{e.status}</Badge>}</div>
         )) : <p className="muted">{t('No events.')}</p>}</Card>
       )}</Screen>
+      <h2>{t('New event')}</h2>
+      <Card><Form label="Create event" onSubmit={async (v) => { await api('POST', '/events', { title: v.title, description: v.description, held_on: v.held_on, location: v.location, capacity: v.capacity }); setN(n + 1); }}>
+        <Field label="Title" name="title" required />
+        <Field label="Description" name="description" area />
+        <Field label="Date" name="held_on" type="date" required />
+        <Field label="Location" name="location" />
+        <Field label="Capacity (empty for no limit)" name="capacity" type="number" min="1" />
+      </Form></Card>
     </div>
   );
 }
