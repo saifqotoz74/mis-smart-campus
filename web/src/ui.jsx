@@ -1,0 +1,39 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { api } from './lib/api.js';
+import { t } from './lib/i18n.js';
+
+// Load data for a screen. Returns { data, error, loading, reload }.
+export function useLoad(fn, deps = []) {
+  const [st, setSt] = useState({ data: null, error: '', loading: true });
+  const run = useCallback(() => { setSt((s) => ({ ...s, loading: true, error: '' })); fn().then((data) => setSt({ data, error: '', loading: false }), (e) => setSt({ data: null, error: e.message, loading: false })); }, deps); // eslint-disable-line
+  useEffect(run, [run]);
+  return { ...st, reload: run };
+}
+export const Card = ({ children, className = '' }) => <div className={'card ' + className}>{children}</div>;
+export const Stat = ({ n, label, cls = '' }) => <div className="stat"><b className={cls}>{n}</b><span>{t(label)}</span></div>;
+export const Badge = ({ children, c = '' }) => <span className={'badge ' + c}>{children}</span>;
+export const Err = ({ children }) => (children ? <div className="err" role="alert">{children}</div> : null);
+export function Screen({ state, children }) {
+  if (state.loading && !state.data) return <p className="muted" aria-live="polite">{t('Loading')}...</p>;
+  if (state.error) return <div><Err>{state.error}</Err><button className="btn alt" onClick={state.reload}>{t('Try again')}</button></div>;
+  return children(state.data);
+}
+export function Field({ label, name, type = 'text', options, area, ...rest }) {
+  const id = 'f-' + name;
+  return (
+    <div className="field"><label htmlFor={id}>{t(label)}</label>
+      {options ? <select id={id} name={name} {...rest}>{options.map(([v, tx]) => <option key={v} value={v}>{tx}</option>)}</select>
+        : area ? <textarea id={id} name={name} {...rest} /> : <input id={id} name={name} type={type} autoComplete="off" {...rest} />}
+    </div>
+  );
+}
+// Form that posts values to onSubmit and shows errors in place.
+export function Form({ children, onSubmit, label = 'Save' }) {
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  return (
+    <form noValidate onSubmit={async (e) => { e.preventDefault(); setErr(''); setBusy(true); try { await onSubmit(Object.fromEntries(new FormData(e.target).entries())); } catch (x) { setErr(x.message); } finally { setBusy(false); } }}>
+      {children}<Err>{err}</Err><button className="btn" type="submit" disabled={busy}>{t(label)}</button>
+    </form>
+  );
+}
+export { api, t };
