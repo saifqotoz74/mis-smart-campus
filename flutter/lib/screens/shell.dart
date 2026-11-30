@@ -14,6 +14,9 @@ import 'smartid.dart';
 import 'procure.dart';
 import 'lmsstats.dart';
 import 'hr.dart';
+import 'office.dart';
+import 'academics.dart';
+import 'admin.dart';
 import 'portal.dart';
 import 'comms.dart';
 import 'exams.dart';
@@ -98,6 +101,12 @@ class _ShellState extends State<Shell> {
         return LmsStatsScreen(api: widget.api);
       case 'hr':
         return HrScreen(api: widget.api);
+      case 'office':
+        return OfficeScreen(api: widget.api);
+      case 'academics':
+        return AcademicsScreen(api: widget.api);
+      case 'admin':
+        return AdminScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
