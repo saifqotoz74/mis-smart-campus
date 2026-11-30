@@ -2,10 +2,12 @@ import React from 'react';
 import { t } from '../ui.jsx';
 import Home from './Home.jsx';
 import Students from './Students.jsx';
+import StudentDetail from './StudentDetail.jsx';
+import Attendance from './Attendance.jsx';
 
 // A screen that is not ported yet opens in the classic version, so nothing is lost while the React app grows.
 function Classic({ parts }) {
   const hash = '#/' + parts.join('/');
   return <div><h1>{t('Not in the new version yet')}</h1><p className="muted">{t('This screen still works in the classic version.')}</p><p><a className="btn" href={'/' + hash}>{t('Open in classic version')}</a></p></div>;
 }
-export const PAGES = { '': Home, students: Students, __classic: Classic };
+export const PAGES = { '': Home, students: Students, student: StudentDetail, attendance: Attendance, __classic: Classic };
