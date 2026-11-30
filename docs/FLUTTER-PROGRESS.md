@@ -15,5 +15,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Timetable: by class for staff, "My schedule" for teachers, grouped by weekday (Sunday first, as in the web).
 - Tests: 16 pass, including a test that every t() text has an Arabic translation. Not run on a real phone.
 
+## Batch 3 (v2.3.0+5): fees, messages, account
+- Fees: totals, state filter, search, invoice detail with payments, record a payment (finance role only, asks to confirm, refuses more than the balance).
+- Messages: threads with unread counts, new chat (from /chat/teachers), thread view refreshing every 8 s, send, note when a message is held for a moderator.
+- Account: profile, language, change password, signed-in devices, sign out other devices, sign out.
+- Tests: 21 pass. Not run on a real phone, no pixel check.
+
 ## Next
-Fees, messages, then the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
+ the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
