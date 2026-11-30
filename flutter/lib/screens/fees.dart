@@ -255,7 +255,7 @@ class _PaySheetState extends State<_PaySheet> {
             icon: const Icon(Icons.event, size: 18),
             label: Text(ymd(on)),
           ),
-          if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
           const SizedBox(height: 12),
           FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Record a payment'))),
         ]),
