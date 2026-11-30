@@ -53,3 +53,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Smart ID: card list and code lookup.
 - 44 tests pass. Not run on a real phone.
 - Not in the app: issue or deactivate cards, add inventory items.
+
+## Batch 9 (v2.9.0+11): purchasing, LMS statistics, staff and pay
+- Purchasing: requests (new request, detail, approve or reject, place order), orders (receive), suppliers to read. Approve, order and receive ask first.
+- LMS statistics: read-only. Courses, learners, quizzes, homework, forum, progress by class, students to check on, teacher workload.
+- Staff and pay: staff list, leave (approve or reject asks first), payroll runs and payslips to read.
+- 50 tests pass. Not run on a real phone.
+- Not in the app: add supplier, hiring, reviews, training, new leave request, new employee, payroll create, edit or finalize.
+- Still without a Flutter screen: office, academics, admin, teacher ("Teaching").
