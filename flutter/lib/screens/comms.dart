@@ -33,7 +33,7 @@ class _CommsScreenState extends State<CommsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWrite ? FloatingActionButton.extended(onPressed: compose, icon: const Icon(Icons.campaign_outlined), label: Text(t('New announcement'))) : null,
+        floatingActionButton: canWrite ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: compose, icon: const Icon(Icons.campaign_outlined), label: Text(t('New announcement'))) : null,
         body: Loader<Map>(
           reloadKey: version,
           load: () async => (await widget.api.call('GET', '/comms/messages')) as Map,
@@ -58,8 +58,8 @@ class _CommsScreenState extends State<CommsScreen> {
                     const SizedBox(height: 4),
                     Text('${m['body']}'),
                     const SizedBox(height: 8),
-                    Text('${t(audienceText('${m['audience']}'))} · ${m['by']} · ${'${m['created_at']}'.split('T').first}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
-                    Text('${tf('{n} read', {'n': '${st['in_app_read'] ?? 0}'})} · ${tf('{n} confirmed', {'n': '${st['acknowledged'] ?? 0}'})}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                    Text('${t(audienceText('${m['audience']}'))} · ${m['by']} · ${'${m['created_at']}'.split('T').first}', style: const TextStyle(color: ink2, fontSize: 12)),
+                    Text('${tf('{n} read', {'n': '${st['in_app_read'] ?? 0}'})} · ${tf('{n} confirmed', {'n': '${st['acknowledged'] ?? 0}'})}', style: const TextStyle(color: ink2, fontSize: 12)),
                   ]);
                 },
               ),
@@ -114,12 +114,12 @@ class _ComposeScreenState extends State<ComposeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('New announcement'))),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: ListView(padding: const EdgeInsets.all(gutter), children: [
           Pick<String>(label: t('To'), value: audience, items: [for (final a in audiences) DropdownMenuItem(value: a, child: Text(t(audienceText(a))))], onChanged: (v) => setState(() => audience = v ?? 'all')),
           const SizedBox(height: 12),
-          TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+          TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'), filled: true, fillColor: cardColor)),
           const SizedBox(height: 4),
-          TextField(controller: body, maxLines: 6, maxLength: 2000, decoration: InputDecoration(labelText: t('Message'), alignLabelWithHint: true, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+          TextField(controller: body, maxLines: 6, maxLength: 2000, decoration: InputDecoration(labelText: t('Message'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),
           SwitchListTile(value: emergency, onChanged: (v) => setState(() => emergency = v), title: Text(t('Emergency alert')), contentPadding: EdgeInsets.zero),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
           SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : send, child: Text(t('Send')))),
