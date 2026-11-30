@@ -34,7 +34,7 @@ class RateRow extends StatelessWidget {
       );
 }
 
-Color rateColor(num? v) => v == null ? Colors.black38 : (v >= 90 ? okColor : (v >= 75 ? warnColor : badColor));
+Color rateColor(num? v) => v == null ? ink3 : (v >= 90 ? okColor : (v >= 75 ? warnColor : badColor));
 
 /// Read-only dashboards, one per role. Numbers come from the server as they are.
 class BiScreen extends StatelessWidget {
@@ -48,7 +48,7 @@ class BiScreen extends StatelessWidget {
       load: () async => (await api.call('GET', path)) as Map,
       builder: (c, d, reload) => RefreshIndicator(
         onRefresh: reload,
-        child: ListView(padding: const EdgeInsets.all(16), children: switch (path) {
+        child: ListView(padding: const EdgeInsets.all(gutter), children: switch (path) {
           '/bi/executive' => _executive(d),
           '/bi/principal' => _principal(d),
           '/bi/teacher' => _teacher(d),
@@ -75,7 +75,7 @@ List<Widget> _executive(Map d) {
     for (final b in branches)
       Panel(children: [
         Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        Text('${tf('{n} students', {'n': '${b['students']}'})} · ${tf('{n} staff', {'n': '${b['staff']}'})}', style: const TextStyle(color: Colors.black54)),
+        Text('${tf('{n} students', {'n': '${b['students']}'})} · ${tf('{n} staff', {'n': '${b['staff']}'})}', style: const TextStyle(color: ink2)),
         RateRow(t('Attendance, 30 days'), b['attendance_rate'] as num?, color: rateColor(b['attendance_rate'] as num?)),
         RateRow(t('Fees collected'), b['collection_rate'] as num?, color: rateColor(b['collection_rate'] as num?)),
       ]),
@@ -86,7 +86,7 @@ List<Widget> _executive(Map d) {
       Text('${t('Students next year')}: ${fc['enrollment_next_year'] ?? '-'}'),
       Text('${t('Collections next month')}: ${money(fc['collections_next_month_cents'] as num?)}'),
       const SizedBox(height: 6),
-      Text('${fc['method'] ?? ''}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+      Text('${fc['method'] ?? ''}', style: const TextStyle(color: ink2, fontSize: 12)),
     ]),
   ];
 }
@@ -101,7 +101,7 @@ List<Widget> _principal(Map d) {
     SectionTitle(t('Average score by subject')),
     Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),
-    for (final w in work) Card(child: ListTile(dense: true, title: Text('${w['name']}'), trailing: Text(tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'})))),
+    for (final w in work) RowCard(leading: const Icon(Icons.insights_outlined), dense: true, title: Text('${w['name']}'), trailing: Text(tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'}))),
   ];
 }
 
@@ -123,14 +123,12 @@ List<Widget> _teacher(Map d) {
     SectionTitle(t('Students to check on')),
     if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('Nobody is flagged right now.'))),
     for (final r in risk)
-      Card(
-        child: ListTile(
+      RowCard(leading: const Icon(Icons.insights_outlined), 
           title: Text('${r['full_name']}'),
           subtitle: Text('${r['class_name'] ?? ''}\n${((r['reasons'] as List?) ?? []).join(', ')}'),
           isThreeLine: true,
           trailing: Pill(t(r['level'] == 'high' ? 'High' : r['level'] == 'medium' ? 'Medium' : 'Low'), color: r['level'] == 'high' ? badColor : warnColor),
         ),
-      ),
   ];
 }
 
