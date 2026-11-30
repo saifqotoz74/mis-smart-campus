@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'quiz.dart';
 
 num pct(Object? p) => p is Map ? ((p['percent'] ?? 0) as num) : (p is num ? p : 0);
 
@@ -158,10 +159,13 @@ class _CourseScreenState extends State<CourseScreen> {
                       leading: const Icon(Icons.quiz_outlined),
                       title: Text('${z['title']}'),
                       subtitle: Text('${z['questions']} ${t('questions')} · ${t('Pass mark')} ${z['pass_pct']}%${z['best'] != null ? ' · ${t('Best')} ${z['best']}%' : ''}'),
-                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : null,
+                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent ? const Icon(Icons.chevron_right) : null),
+                      onTap: isStudent ? () async {
+                        await Navigator.push(c, MaterialPageRoute(builder: (_) => QuizScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}')));
+                        if (mounted) setState(() => version++);
+                      } : null,
                     ),
                   ),
-                if (isStudent && quizzes.isNotEmpty) Padding(padding: const EdgeInsets.all(4), child: Text(t('Taking quizzes is not in the app yet. Open the website to take a quiz.'), style: const TextStyle(fontSize: 12, color: Colors.black54))),
                 const SizedBox(height: 24),
               ]),
             );
