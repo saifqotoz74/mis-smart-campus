@@ -101,7 +101,7 @@ class _LeaveState extends State<_Leave> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.all(gutter), children: [
-              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               for (final x in l)
                 Card(
                   child: Padding(
