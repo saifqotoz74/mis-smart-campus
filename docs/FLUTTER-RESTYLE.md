@@ -48,3 +48,8 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Students: search field and cards with avatar, number and class, skeleton loader, mirrored chevron.
 - Parent and student home (portal): name panel in the display font, invoice rows with amount line and status pill with icon, skeleton loaders.
 - Every other screen keeps the v6 colors, cards, buttons, fields, sheets and loaders from the theme and shared widgets (R1). No behavior changes.
+
+## R5 (3.4.0+25): per-screen redesign of every remaining list screen
+- New shared `RowCard`: icon tile, title, quiet second line, figure or status at the end, mirrored chevron when the row opens something, 22 radius, 68 px minimum height. All 60 Card plus ListTile rows in the remaining screens now use it, each with an icon for its area (HR, library, clinic, exams, events, inventory, procurement, cafeteria, office, admissions, courses, transport, academics, admin, smart ID, teaching, LMS stats, BI).
+- Tab bars, search fields, forms and sheets lose the old outlined style, loaders are skeletons, action buttons are brand colored, titles use the display font.
+- Done per screen so far: login, shell, home, attendance, grades, fees, messages, timetable, homework, account, students, parent and student home, and the list screens above. Next: detail pages, forms and sheets screen by screen.
