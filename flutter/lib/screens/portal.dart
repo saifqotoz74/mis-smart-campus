@@ -58,7 +58,7 @@ class _PortalScreenState extends State<PortalScreen> {
             onRefresh: () async {
               setState(() => version++);
             },
-            child: ListView(padding: const EdgeInsets.all(16), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               if (kids.length > 1)
                 SizedBox(
                   height: 48,
@@ -67,10 +67,13 @@ class _PortalScreenState extends State<PortalScreen> {
                       Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text('${k['full_name']}'), selected: k['id'] == id, onSelected: (_) => setState(() => sel = k['id'] as int))),
                   ]),
                 ),
-              Panel(children: [
-                Text('${cur['full_name']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                Text('${cur['grade_name'] ?? ''} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: Colors.black54)),
-              ]),
+              Rise(
+                child: Panel(children: [
+                  Text('${cur['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
+                  Text('${cur['grade_name'] ?? ''} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: ink2)),
+                ]),
+              ),
+              const SizedBox(height: 4),
               SectionTitle(t('Attendance, last 30 days')),
               Row(children: [
                 StatTile('${att['present'] ?? 0}', t('Present'), color: okColor),
@@ -93,11 +96,20 @@ class _PortalScreenState extends State<PortalScreen> {
               SectionTitle(t('Fees'), trailing: Pill('${t('Balance')}: ${money(bal)}', color: bal > 0 ? badColor : okColor)),
               if (inv.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No invoices.'))),
               for (final x in inv)
-                Card(
-                  child: ListTile(
-                    title: Text('${x['description']}'),
-                    subtitle: Text('${t('Due')} ${x['due_on']} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}'),
-                    trailing: Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${x['description']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                          Text('${t('Due')} ${x['due_on']} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                        ]),
+                      ),
+                      Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),
+                    ]),
                   ),
                 ),
               SectionTitle(t('Cafeteria wallet')),
@@ -124,7 +136,7 @@ class _Section extends StatelessWidget {
         key: ValueKey('$path-$id-$rev'),
         future: api.call('GET', path),
         builder: (c, s) {
-          if (s.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+          if (s.connectionState != ConnectionState.done) return const Skeleton();
           if (s.hasError) return Panel(children: [Text(niceError(s.error!), style: const TextStyle(color: badColor))]);
           final m = childById(((s.data as Map)['children'] as List?) ?? [], id);
           return m == null ? Panel(children: [Text(t('Nothing to show.'))]) : show(m);
