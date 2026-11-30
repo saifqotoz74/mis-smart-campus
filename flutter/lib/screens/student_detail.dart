@@ -25,16 +25,16 @@ class StudentDetailScreen extends StatelessWidget {
             final active = s['status'] == 'active';
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Panel(children: [
                   Row(children: [
                     CircleAvatar(radius: 28, backgroundColor: brand, child: Text(_initial('${s['full_name']}'), style: const TextStyle(color: Colors.white, fontSize: 22))),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${s['full_name']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                        Text('${s['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 4),
-                        Text('${s['student_no']} · ${s['grade_name'] != null ? '${s['grade_name']} ${s['class_name']}' : t('no class')}', style: const TextStyle(color: Colors.black54)),
+                        Text('${s['student_no']} · ${s['grade_name'] != null ? '${s['grade_name']} ${s['class_name']}' : t('no class')}', style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Pill(t('${s['status']}'.isEmpty ? 'active' : '${s['status']}'), color: active ? okColor : warnColor, icon: active ? Icons.check_circle : Icons.info_outline),
                       ]),
@@ -50,13 +50,13 @@ class StudentDetailScreen extends StatelessWidget {
                 ]),
                 SectionTitle(t('Guardians')),
                 Panel(children: [
-                  if (guardians.isEmpty) Text(t('No guardians.'), style: const TextStyle(color: Colors.black54)),
+                  if (guardians.isEmpty) Text(t('No guardians.'), style: const TextStyle(color: ink2)),
                   for (final g in guardians)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${g['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text([g['relation'], g['phone'], g['email']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: Colors.black54)),
+                        Text([g['relation'], g['phone'], g['email']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
                       ]),
                     ),
                 ]),
@@ -74,7 +74,7 @@ class StudentDetailScreen extends StatelessWidget {
                 BehaviourList(api: api, studentId: id),
                 SectionTitle(t('Enrollment history')),
                 Panel(children: [
-                  if (enr.isEmpty) Text(t('No enrollments yet.'), style: const TextStyle(color: Colors.black54)),
+                  if (enr.isEmpty) Text(t('No enrollments yet.'), style: const TextStyle(color: ink2)),
                   for (final e in enr) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text('${e['year_name']} · ${e['class_name']}')),
                 ]),
                 const SizedBox(height: 24),
@@ -106,7 +106,7 @@ class _ReportCardState extends State<ReportCard> {
           builder: (c, d, _) {
             final rep = d['report'] as Map?;
             final terms = (d['terms'] as List?) ?? [];
-            if (rep == null) return Panel(children: [Text(t('No grades yet.'), style: const TextStyle(color: Colors.black54))]);
+            if (rep == null) return Panel(children: [Text(t('No grades yet.'), style: const TextStyle(color: ink2))]);
             final subjects = (rep['subjects'] as List?) ?? [];
             final term = d['term'] as Map?;
             return Panel(children: [
@@ -126,7 +126,7 @@ class _ReportCardState extends State<ReportCard> {
                 Expanded(child: _kv(t('Rank'), rep['class_rank'] == null ? '-' : '${rep['class_rank']} / ${rep['ranked_of']}')),
               ]),
               const Divider(height: 24),
-              if (subjects.isEmpty) Text(t('No grades yet.'), style: const TextStyle(color: Colors.black54)),
+              if (subjects.isEmpty) Text(t('No grades yet.'), style: const TextStyle(color: ink2)),
               for (final x in subjects) _subject(x as Map),
             ]);
           },
@@ -134,7 +134,7 @@ class _ReportCardState extends State<ReportCard> {
       );
 
   Widget _kv(String k, String v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(k, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(k, style: const TextStyle(fontSize: 12, color: ink2)),
         Text(v, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       ]);
 
@@ -150,7 +150,7 @@ class _ReportCardState extends State<ReportCard> {
         ]),
         const SizedBox(height: 6),
         ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1), minHeight: 8, color: color, backgroundColor: const Color(0xFFEAE6DD))),
-        if (x['class_average'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Class average')}: ${x['class_average']}%', style: const TextStyle(fontSize: 12, color: Colors.black54))),
+        if (x['class_average'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Class average')}: ${x['class_average']}%', style: const TextStyle(fontSize: 12, color: ink2))),
       ]),
     );
   }
@@ -200,7 +200,7 @@ class _BehaviourListState extends State<BehaviourList> {
                 Expanded(child: Text('${t('Points')}: ${d['total_points'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w700))),
                 if (canWrite) TextButton.icon(onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add note'))),
               ]),
-              if (notes.isEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t('No notes yet.'), style: const TextStyle(color: Colors.black54))),
+              if (notes.isEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t('No notes yet.'), style: const TextStyle(color: ink2))),
               for (final n in notes.take(20))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -210,7 +210,7 @@ class _BehaviourListState extends State<BehaviourList> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${n['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${_style('${n['kind']}').$3} · ${n['points']} · ${n['happened_on']}${n['by_name'] != null ? ' · ${n['by_name']}' : ''}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        Text('${_style('${n['kind']}').$3} · ${n['points']} · ${n['happened_on']}${n['by_name'] != null ? ' · ${n['by_name']}' : ''}', style: const TextStyle(fontSize: 12, color: ink2)),
                         if ('${n['details'] ?? ''}'.isNotEmpty) Text('${n['details']}'),
                       ]),
                     ),
@@ -261,7 +261,7 @@ class _AddNoteState extends State<_AddNote> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(t('Add note'), style: Theme.of(context).textTheme.titleLarge),
+          Text(t('Add note'), style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           SegmentedButton<String>(
             segments: [
@@ -273,8 +273,8 @@ class _AddNoteState extends State<_AddNote> {
             onSelectionChanged: (v) => setState(() => kind = v.first),
           ),
           const SizedBox(height: 12),
-          TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'), border: const OutlineInputBorder())),
-          TextField(controller: details, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: t('Details'), border: const OutlineInputBorder())),
+          TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'))),
+          TextField(controller: details, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: t('Details'))),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(t('Visible to parent')), value: visible, onChanged: (v) => setState(() => visible = v)),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err!, style: const TextStyle(color: badColor))),
           FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
