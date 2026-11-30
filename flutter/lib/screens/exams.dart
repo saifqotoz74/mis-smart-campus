@@ -26,23 +26,40 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(gutter),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
                 final e = l[i];
                 final done = e['points'] != null;
-                return RowCard(leading: const Icon(Icons.quiz_outlined), margin: EdgeInsets.zero, 
-                    minVerticalPadding: 12,
-                    title: Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${e['subject_name']} · ${e['held_on']}\n${tf('{n} questions', {'n': '${e['questions']}'})}'),
-                    isThreeLine: true,
-                    trailing: done ? Pill(t('Done'), color: okColor, icon: Icons.check_circle) : Pill(t('Start'), color: infoColor),
+                return Rise(index: i < 6 ? i : 0, child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(rCard),
                     onTap: () async {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => ExamScreen(api: widget.api, id: e['id'] as int)));
                       if (mounted) setState(() => version++);
                     },
-                  );
+                    child: Panel(children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(width: 44, height: 44, decoration: BoxDecoration(color: done ? okTint : infoTint, borderRadius: BorderRadius.circular(12)), child: Icon(done ? Icons.fact_check_outlined : Icons.quiz_outlined, color: done ? okColor : infoColor)),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
+                          const SizedBox(height: 2),
+                          Text('${e['subject_name']} · ${e['held_on']}', style: const TextStyle(color: ink2)),
+                        ])),
+                      ]),
+                      const Divider(height: 28),
+                      Row(children: [
+                        const Icon(Icons.help_outline, size: 16, color: ink3),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(tf('{n} questions', {'n': '${e['questions']}'}), style: const TextStyle(fontWeight: FontWeight.w600))),
+                        done ? Pill(t('Done'), color: okColor, icon: Icons.check_circle) : Pill(t('Start'), color: infoColor, icon: Icons.play_arrow_rounded),
+                      ]),
+                    ]),
+                  ),
+                ));
               },
             ),
           );
