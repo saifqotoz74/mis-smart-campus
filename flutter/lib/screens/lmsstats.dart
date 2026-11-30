@@ -21,7 +21,7 @@ class LmsStatsScreen extends StatelessWidget {
           Widget row(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(t(label))), Text(value, style: const TextStyle(fontWeight: FontWeight.w700))]));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(12), children: [
+            child: ListView(padding: const EdgeInsets.all(gutter), children: [
               Row(children: [StatTile(pctText(learners['active_7d_rate']), t('Active this week')), StatTile(pctText(comp['avg_progress']), t('Average progress')), StatTile(pctText(comp['completion_rate']), t('Courses completed'))]),
               SectionTitle(t('Courses')),
               Panel(children: [
@@ -56,13 +56,13 @@ class LmsStatsScreen extends StatelessWidget {
               SectionTitle(t('Forum')),
               Panel(children: [row('Threads', '${forum['threads'] ?? 0}'), row('Replies', '${forum['replies'] ?? 0}'), row('Unanswered for 2 days', '${forum['unanswered_2d'] ?? 0}')]),
               if (byClass.isNotEmpty) SectionTitle(t('Progress by class')),
-              for (final k in byClass) Card(child: ListTile(dense: true, title: Text('${k['class_name']}'), subtitle: LinearProgressIndicator(value: ((k['avg_progress'] as num?) ?? 0) / 100), trailing: Text('${k['avg_progress']}%', style: const TextStyle(fontWeight: FontWeight.w800)))),
+              for (final k in byClass) RowCard(leading: const Icon(Icons.insights_outlined), dense: true, title: Text('${k['class_name']}'), subtitle: LinearProgressIndicator(value: ((k['avg_progress'] as num?) ?? 0) / 100), trailing: Text('${k['avg_progress']}%', style: const TextStyle(fontWeight: FontWeight.w800))),
               if (noCourse.isNotEmpty) ...[SectionTitle(t('Classes without a course')), Text(noCourse.join(', '))],
               SectionTitle(t('Students to check on')),
               if (risk.isEmpty) Text(t('Nobody is flagged right now.')),
-              for (final r in risk) Card(child: ListTile(title: Text('${r['full_name'] ?? r['name'] ?? ''}'), subtitle: Text('${r['class_name'] ?? ''} · ${((r['reasons'] as List?) ?? []).join(', ')}'), trailing: Text('${r['progress'] ?? 0}%'))),
+              for (final r in risk) RowCard(leading: const Icon(Icons.insights_outlined), title: Text('${r['full_name'] ?? r['name'] ?? ''}'), subtitle: Text('${r['class_name'] ?? ''} · ${((r['reasons'] as List?) ?? []).join(', ')}'), trailing: Text('${r['progress'] ?? 0}%')),
               if (teachers.isNotEmpty) SectionTitle(t('Teacher workload')),
-              for (final k in teachers) Card(child: ListTile(title: Text('${k['teacher']}'), subtitle: Text(tf('{p} published, {b} waiting to be graded', {'p': '${k['published'] ?? 0}', 'b': '${k['backlog'] ?? 0}'})))),
+              for (final k in teachers) RowCard(leading: const Icon(Icons.insights_outlined), title: Text('${k['teacher']}'), subtitle: Text(tf('{p} published, {b} waiting to be graded', {'p': '${k['published'] ?? 0}', 'b': '${k['backlog'] ?? 0}'}))),
             ]),
           );
         },
