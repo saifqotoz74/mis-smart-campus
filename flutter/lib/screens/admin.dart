@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'forms.dart';
 
 /// Admin: branches to read, and users who can be disabled or enabled (disabling asks first).
-/// Adding branches or users and CSV export are not in the app yet.
+/// Admins can add users, a super admin can add branches. CSV export is not in the app yet.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key, required this.api});
   final Api api;
@@ -43,8 +44,23 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  Future<void> add() async {
+    final a = widget.api;
+    final ok = await pickAndAdd(context, [
+      ('New user', Icons.person_add, () => userForm(a)),
+      if (a.user?['role'] == 'super_admin') ('New branch', Icons.apartment, () => branchForm(a)),
+    ]);
+    if (ok && mounted) setState(() => v++);
+  }
+
   @override
-  Widget build(BuildContext context) => Loader<Map>(
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+        body: _body(),
+      );
+
+  Widget _body() => Loader<Map>(
         reloadKey: v,
         load: load,
         builder: (c, d, reload) {
