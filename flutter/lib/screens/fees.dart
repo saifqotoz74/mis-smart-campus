@@ -33,22 +33,21 @@ class _FeesScreenState extends State<FeesScreen> {
   @override
   Widget build(BuildContext context) => Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
           child: Loader<Map>(
             reloadKey: version,
             load: () async => (await widget.api.call('GET', '/finance/summary')) as Map,
-            builder: (c, d, _) => Row(children: [
-              StatTile(money(d['billed_cents'] as num?), t('Billed')),
-              StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor),
-              StatTile(money(d['outstanding_cents'] as num?), t('Outstanding'), color: warnColor),
-              StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor),
+            builder: (c, d, _) => Column(children: [
+              Rise(child: HeroCard(eyebrow: t('Outstanding'), figure: money(d['outstanding_cents'] as num?), line: '${t('Billed')} ${money(d['billed_cents'] as num?)}')),
+              const SizedBox(height: 12),
+              Rise(index: 1, child: Row(children: [StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor), StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor)])),
             ]),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
           child: TextField(
-            decoration: InputDecoration(hintText: t('Search student name or number'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+            decoration: InputDecoration(hintText: t('Search student name or number'), prefixIcon: const Icon(Icons.search)),
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
         ),
@@ -58,7 +57,7 @@ class _FeesScreenState extends State<FeesScreen> {
             for (final s in const ['', 'open', 'partial', 'overdue', 'paid'])
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8),
-                child: ChoiceChip(label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
+                child: ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
               ),
           ]),
         ),
@@ -73,24 +72,43 @@ class _FeesScreenState extends State<FeesScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (c, i) {
                     final x = l[i];
                     final st = invState('${x['state']}');
-                    return Card(
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
-                        minVerticalPadding: 12,
-                        title: Text('${x['student_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${x['description']} · ${t('Due')} ${x['due_on']}\n${t('Balance')}: ${money(x['balance_cents'] as num?)}'),
-                        isThreeLine: true,
-                        trailing: Pill(t(st.$1), color: st.$2, icon: st.$3),
-                        onTap: () async {
-                          await Navigator.push(c, MaterialPageRoute(builder: (_) => InvoiceScreen(api: widget.api, id: x['id'] as int)));
-                          if (mounted) setState(() => version++);
-                        },
+                    return Rise(
+                      index: i,
+                      child: Material(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(rCard),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(rCard),
+                          onTap: () async {
+                            await Navigator.push(c, MaterialPageRoute(builder: (_) => InvoiceScreen(api: widget.api, id: x['id'] as int)));
+                            if (mounted) setState(() => version++);
+                          },
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 72),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
+                            child: Row(children: [
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('${x['student_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                                  Text('${x['description']} · ${t('Due')} ${x['due_on']}', style: const TextStyle(color: ink2, fontSize: 13.5)),
+                                ]),
+                              ),
+                              const SizedBox(width: 12),
+                              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                Text(money(x['balance_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, fontFeatures: [FontFeature.tabularFigures()])),
+                                const SizedBox(height: 4),
+                                Pill(t(st.$1), color: st.$2, icon: st.$3),
+                              ]),
+                            ]),
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -139,27 +157,28 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             final st = invState('${i['state']}');
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                Panel(children: [
-                  Text('${i['student_name']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  Text('${i['student_no']} · ${i['description']}', style: const TextStyle(color: Colors.black54)),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [Pill(t(st.$1), color: st.$2, icon: st.$3), Text('${t('Due')} ${i['due_on']}')]),
-                ]),
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
+                Rise(child: Text('${i['student_name']}', style: Theme.of(c).textTheme.headlineSmall)),
+                Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: Text('${i['student_no']} · ${i['description']}', style: const TextStyle(color: ink2)))),
+                Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${i['due_on']}')),
+                const SizedBox(height: 8),
+                Align(alignment: AlignmentDirectional.centerStart, child: Pill(t(st.$1), color: st.$2, icon: st.$3)),
                 const SizedBox(height: 12),
-                Row(children: [
-                  StatTile(money(i['amount_cents'] as num?), t('Billed')),
-                  StatTile(money(i['discount_cents'] as num?), t('Discount')),
-                  StatTile(money(i['paid_cents'] as num?), t('Paid'), color: okColor),
-                  StatTile(money(i['balance_cents'] as num?), t('Balance'), color: ((i['balance_cents'] as num?) ?? 0) > 0 ? badColor : null),
-                ]),
+                Rise(
+                  index: 2,
+                  child: Row(children: [
+                    StatTile(money(i['amount_cents'] as num?), t('Billed')),
+                    StatTile(money(i['discount_cents'] as num?), t('Discount')),
+                    StatTile(money(i['paid_cents'] as num?), t('Paid'), color: okColor),
+                  ]),
+                ),
                 if (canPay && ((i['balance_cents'] as num?) ?? 0) > 0) ...[
                   const SizedBox(height: 16),
                   SizedBox(height: 52, child: FilledButton.icon(onPressed: () => pay(i), icon: const Icon(Icons.payments_outlined), label: Text(t('Record a payment')))),
                 ],
                 SectionTitle(t('Payments')),
                 Panel(children: [
-                  if (pays.isEmpty) Text(t('No payments yet.'), style: const TextStyle(color: Colors.black54)),
+                  if (pays.isEmpty) Text(t('No payments yet.'), style: const TextStyle(color: ink2)),
                   for (final p in pays)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -220,7 +239,7 @@ class _PaySheetState extends State<_PaySheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text(t('Record a payment'), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
-          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance')}: ${money(widget.inv['balance_cents'] as num?)}', border: const OutlineInputBorder())),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance')}: ${money(widget.inv['balance_cents'] as num?)}')),
           const SizedBox(height: 12),
           SegmentedButton<String>(
             segments: [for (final m in const ['cash', 'card', 'transfer']) ButtonSegment(value: m, label: Text(t(_cap(m))))],
