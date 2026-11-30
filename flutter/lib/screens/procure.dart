@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'new_stock.dart';
 
 /// Purchasing: requests, orders and suppliers. Approving, ordering and receiving ask first.
 /// Adding suppliers is not in the app yet.
@@ -345,11 +346,30 @@ class _OrdersState extends State<_Orders> {
       );
 }
 
-class _Suppliers extends StatelessWidget {
+class _Suppliers extends StatefulWidget {
   const _Suppliers({required this.api});
   final Api api;
   @override
-  Widget build(BuildContext context) => Loader<Map>(
+  State<_Suppliers> createState() => _SuppliersState();
+}
+
+class _SuppliersState extends State<_Suppliers> {
+  int rev = 0;
+  Api get api => widget.api;
+
+  Future<void> add() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewSupplierScreen(api: api)));
+    if (ok == true && mounted) setState(() => rev++);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        if (canManageStock(api.user?['role'] as String?)) Align(alignment: AlignmentDirectional.centerStart, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: FilledButton.tonalIcon(onPressed: add, icon: const Icon(Icons.add), label: Text(t('New supplier'))))),
+        Expanded(child: _list()),
+      ]);
+
+  Widget _list() => Loader<Map>(
+        key: ValueKey(rev),
         load: () async => (await api.call('GET', '/suppliers')) as Map,
         builder: (c, d, reload) {
           final l = ((d['suppliers'] as List?) ?? []).cast<Map>();
