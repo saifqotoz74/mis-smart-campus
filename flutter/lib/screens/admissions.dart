@@ -251,7 +251,7 @@ class _EnrollBoxState extends State<EnrollBox> {
           if (opts.isEmpty) return Text(t('No class of this grade and year has a free seat.'), style: const TextStyle(color: ink2));
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
-            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             const SizedBox(height: 12),
             SizedBox(height: 52, child: FilledButton(onPressed: busy || cls == null ? null : () => enroll(opts), child: Text(t('Enroll')))),
           ]);
