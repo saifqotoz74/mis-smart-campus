@@ -162,4 +162,10 @@ main:focus { outline: none; }
   .rc .stats { grid-template-columns: repeat(5, 1fr); }
   .rc .btn, .tabs { display: none !important; }
   @page { size: A4; margin: 14mm; }
-                         }
+}
+
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+.row.chips { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 6px; }
+.row.chips .btn { flex: 0 0 auto; padding: 8px 14px; }
+form.row > .field { flex: 1 1 140px; min-width: 0; margin: 0; }
+@media (max-width: 760px) { .nav a { min-width: 60px; font-size: 12px; padding: 10px 4px; } }
