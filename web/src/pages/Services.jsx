@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
 import ChatThread from './ChatThread.jsx';
 import { money } from '../lib/nav.js';
 
@@ -33,9 +33,25 @@ export function Cafeteria() {
 }
 
 export function Comms() {
-  const st = useLoad(() => api('GET', '/comms/messages'), []);
+  const [n, setN] = React.useState(0), [msg, setMsg] = React.useState('');
+  const st = useLoad(() => api('GET', '/comms/messages'), [n]);
   return (
     <div><h1>{t('Announcements')}</h1>
+      <h2>{t('Send an announcement')}</h2>
+      <Card>
+        <Form label="Send" onSubmit={async (v) => {
+          const who = { all: t('everyone'), parents: t('all parents'), staff: t('all staff'), students: t('all students') }[v.audience];
+          if (!window.confirm((v.kind === 'emergency' ? t('Send this EMERGENCY alert to ') : t('Send this announcement to ')) + who + '?')) return;
+          const r = await api('POST', '/comms/send', { kind: v.kind, audience: v.audience, title: v.title, body: v.body });
+          setMsg(t('Sent to') + ' ' + r.recipients + ' ' + t('people') + '. ' + t('SMS and WhatsApp channels are in the classic version.')); setN(n + 1);
+        }}>
+          <Field label="Title" name="title" required />
+          <Field label="Message" name="body" area required />
+          <Field label="Send to" name="audience" options={[['all', t('Everyone')], ['parents', t('Parents')], ['staff', t('Staff')], ['students', t('Students')]]} />
+          <Field label="Type" name="kind" options={[['announcement', t('Announcement')], ['emergency', t('Emergency alert')]]} />
+        </Form>
+        {msg && <p className="muted" role="status">{msg}</p>}
+      </Card>
       <Screen state={st}>{(d) => (
         <Card>{d.messages.length ? d.messages.map((m) => (
           <div className="item" key={m.id}><div className="main"><span className="t">{m.title}</span>
