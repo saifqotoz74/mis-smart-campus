@@ -121,6 +121,7 @@ void main() {
   restyle2();
   restyle3();
   restyle4();
+  restyle5();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2216,5 +2217,21 @@ void restyle4() {
   testWidgets('restyle R4: account shows the name and the sign out button', (t) async {
     await bootApp(t, Scaffold(body: AccountScreen(api: fake3('teacher', []), onSignedOut: () {})));
     expect(find.text('Sign out'), findsOneWidget);
+  });
+}
+
+void restyle5() {
+  testWidgets('restyle R5: RowCard shows icon tile, two lines, trailing figure, and opens on tap', (t) async {
+    var opened = 0;
+    await bootApp(t, Scaffold(body: RowCard(leading: const Icon(Icons.badge_outlined), title: const Text('Sara'), subtitle: const Text('Teacher'), trailing: const Text('1,200'), onTap: () => opened++)));
+    expect(find.text('Sara'), findsOneWidget);
+    expect(find.text('Teacher'), findsOneWidget);
+    expect(find.text('1,200'), findsOneWidget);
+    await t.tap(find.text('Sara'));
+    expect(opened, 1);
+  });
+  testWidgets('restyle R5: RowCard that opens something shows a chevron, mirrored in Arabic', (t) async {
+    await bootApp(t, Scaffold(body: RowCard(title: const Text('X'), onTap: () {})), ar: true);
+    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
   });
 }
