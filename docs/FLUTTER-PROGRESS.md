@@ -90,3 +90,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Wallet limit: admins set it in the sale screen. A parent sets it for their own child on the family home. Amount is in pounds, empty means no limit.
 - Smart ID: admins issue a card to a student or a staff member (parents are not listed) after confirming that the old card stops working. Tapping an active card deactivates it with a reason after confirming.
 - Tests: all pass. Not run on a phone.
+
+## Batch 14 (v2.14.0+16): add question, add inventory item, add supplier
+
+- Question bank: teachers and admins add a multiple-choice question (subject, text, 2 to 6 options, correct answer, points, difficulty). Empty options are dropped and the correct index follows. The server still checks that a teacher teaches the subject and shows its message.
+- Inventory: admins add an item (SKU, name, category, unit, location, opening stock, reorder level).
+- Suppliers: admins add a supplier on the Suppliers tab.
+- A super_admin picks a branch for items and suppliers; everyone else sends none. Questions use the subject's branch.
+- Tests: all pass. Not run on a phone.
