@@ -18,6 +18,12 @@ import 'package:mis_campus/screens/bi.dart';
 import 'package:mis_campus/screens/quiz.dart';
 import 'package:mis_campus/files.dart';
 import 'package:mis_campus/screens/student_find.dart';
+import 'package:mis_campus/screens/new_question.dart';
+import 'package:mis_campus/screens/new_stock.dart';
+import 'package:mis_campus/screens/branch_field.dart';
+import 'package:mis_campus/screens/inventory.dart';
+import 'package:mis_campus/screens/procure.dart';
+import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/teaching.dart';
 import 'package:mis_campus/screens/office.dart';
 import 'package:mis_campus/screens/academics.dart';
@@ -85,6 +91,7 @@ void main() {
   batch11();
   batch12();
   batch13();
+  batch14();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -1205,5 +1212,161 @@ void batch13() {
     await boot(t, PortalScreen(api: fake7('student')), ar: false);
     await t.pumpAndSettle();
     expect(find.text('Set daily limit', skipOffstage: false), findsNothing);
+  });
+}
+
+Api fake14(String role, List<String> log, {int status = 200}) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/subjects') return j({'subjects': [{'id': 3, 'name': 'Math', 'branch_id': 2}]});
+    if (p == '/branches') return j({'branches': [{'id': 2, 'name': 'Cairo'}, {'id': 5, 'name': 'Giza'}]});
+    if (p == '/questions' && r.method == 'POST') return j(status == 200 ? {'id': 1} : {'error': 'You do not teach this subject'}, status);
+    if (p == '/questions') return j({'questions': []});
+    if (p == '/inventory/items' && r.method == 'POST') return j({'id': 1});
+    if (p == '/inventory/items') return j({'items': []});
+    if (p == '/suppliers' && r.method == 'POST') return j({'id': 1});
+    if (p == '/suppliers') return j({'suppliers': []});
+    if (p == '/requests') return j({'level2_over': '5000.00', 'requests': []});
+    if (p == '/orders') return j({'orders': []});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+void batch14() {
+  test('question, item and supplier checks', () {
+    expect(questionProblem(null, 'Q', ['a', 'b'], 0, '1'), isNotNull);
+    expect(questionProblem(1, ' ', ['a', 'b'], 0, '1'), isNotNull);
+    expect(questionProblem(1, 'Q', ['a', ''], 0, '1'), isNotNull);
+    expect(questionProblem(1, 'Q', ['a', 'A'], 0, '1'), isNotNull);
+    expect(questionProblem(1, 'Q', ['a', 'b'], null, '1'), isNotNull);
+    expect(questionProblem(1, 'Q', ['a', 'b'], 1, '0'), isNotNull);
+    expect(questionProblem(1, 'Q', ['a', 'b'], 1, ''), null);
+    expect(itemProblem('', 'n', '', ''), isNotNull);
+    expect(itemProblem('s', '', '', ''), isNotNull);
+    expect(itemProblem('s', 'n', '-1', ''), isNotNull);
+    expect(itemProblem('s', 'n', '5', '2'), null);
+    expect(supplierProblem('', ''), isNotNull);
+    expect(supplierProblem('A', 'bad'), isNotNull);
+    expect(supplierProblem('A', 'a@b.co'), null);
+    expect(canAddQuestion('teacher'), true);
+    expect(canAddQuestion('student'), false);
+    expect(canManageStock('branch_admin'), true);
+    expect(canManageStock('teacher'), false);
+    expect(needsBranch(fake14('super_admin', [])), true);
+    expect(needsBranch(fake14('branch_admin', [])), false);
+  });
+
+  testWidgets('new question: needs a right answer, empty options are dropped, index follows', (t) async {
+    final log = <String>[];
+    await boot(t, NewQuestionScreen(api: fake14('teacher', log)), ar: false);
+    await t.tap(find.byType(DropdownButtonFormField<int>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Math').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Question'), '2 + 2?');
+    await t.enterText(find.widgetWithText(TextField, 'Option 1'), '3');
+    await t.tap(find.text('Add an option'));
+    await t.pump();
+    await t.enterText(find.widgetWithText(TextField, 'Option 3'), '4');
+    await t.tap(find.widgetWithText(FilledButton, 'Save question'));
+    await t.pumpAndSettle();
+    expect(find.text('Mark the correct answer.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Option 2'), '5');
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.byType(Radio<int>).at(2));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Save question'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /questions'));
+    expect(post, contains('"options":["3","5","4"]'));
+    expect(post, contains('"correct_index":2'));
+    expect(post, contains('"subject_id":3'));
+    expect(post, contains('"branch_id":2'));
+  });
+
+  testWidgets('new question: a server refusal is shown in plain words', (t) async {
+    await boot(t, NewQuestionScreen(api: fake14('teacher', [], status: 403)), ar: false);
+    await t.tap(find.byType(DropdownButtonFormField<int>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Math').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Question'), 'Q');
+    await t.enterText(find.widgetWithText(TextField, 'Option 1'), 'a');
+    await t.enterText(find.widgetWithText(TextField, 'Option 2'), 'b');
+    await t.tap(find.byType(Radio<int>).first);
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Save question'));
+    await t.pumpAndSettle();
+    expect(find.text('You do not teach this subject'), findsOneWidget);
+  });
+
+  testWidgets('question bank: add button for teachers only', (t) async {
+    await boot(t, QuestionsScreen(api: fake14('teacher', [])), ar: false);
+    expect(find.text('New question'), findsOneWidget);
+    await boot(t, QuestionsScreen(api: fake14('executive', [])), ar: false);
+    expect(find.text('New question'), findsNothing);
+  });
+
+  testWidgets('new item: super admin must pick a branch, then it is sent', (t) async {
+    final log = <String>[];
+    await boot(t, NewItemScreen(api: fake14('super_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'SKU'), 'P-1');
+    await t.enterText(find.widgetWithText(TextField, 'Name'), 'Paper');
+    await t.enterText(find.widgetWithText(TextField, 'Opening stock'), '12');
+    await t.tap(find.widgetWithText(FilledButton, 'Save item'));
+    await t.pumpAndSettle();
+    expect(find.text('Pick a branch.'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.tap(find.byType(DropdownButtonFormField<int>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Giza').last);
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Save item'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /inventory/items'));
+    expect(post, contains('"sku":"P-1"'));
+    expect(post, contains('"qty":12'));
+    expect(post, contains('"branch_id":5'));
+  });
+
+  testWidgets('new item: a branch admin sends no branch and sees no branch field', (t) async {
+    final log = <String>[];
+    await boot(t, NewItemScreen(api: fake14('branch_admin', log)), ar: false);
+    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+    await t.enterText(find.widgetWithText(TextField, 'SKU'), 'P-2');
+    await t.enterText(find.widgetWithText(TextField, 'Name'), 'Pens');
+    await t.tap(find.widgetWithText(FilledButton, 'Save item'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /inventory/items')), isNot(contains('branch_id')));
+  });
+
+  testWidgets('new supplier: bad email stops, good one is sent', (t) async {
+    final log = <String>[];
+    await boot(t, NewSupplierScreen(api: fake14('branch_admin', log)), ar: false);
+    await t.enterText(find.widgetWithText(TextField, 'Name'), 'Acme');
+    await t.enterText(find.widgetWithText(TextField, 'Email'), 'nope');
+    await t.tap(find.widgetWithText(FilledButton, 'Save supplier'));
+    await t.pumpAndSettle();
+    expect(find.text('That email does not look right.'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST')), false);
+    await t.enterText(find.widgetWithText(TextField, 'Email'), 'a@acme.co');
+    await t.tap(find.widgetWithText(FilledButton, 'Save supplier'));
+    await t.pumpAndSettle();
+    expect(log.firstWhere((l) => l.startsWith('POST /suppliers')), contains('"name":"Acme"'));
+  });
+
+  testWidgets('stock and supplier buttons show for admins only', (t) async {
+    await boot(t, InventoryScreen(api: fake14('branch_admin', [])), ar: false);
+    expect(find.text('New item'), findsOneWidget);
+    await boot(t, InventoryScreen(api: fake14('principal', [])), ar: false);
+    expect(find.text('New item'), findsNothing);
+    await boot(t, ProcureScreen(api: fake14('branch_admin', [])), ar: false);
+    await t.tap(find.text('Suppliers'));
+    await t.pumpAndSettle();
+    expect(find.text('New supplier'), findsOneWidget);
   });
 }
