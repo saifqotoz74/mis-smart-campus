@@ -119,7 +119,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.title), actions: [if (left >= 0 && result == null) Padding(padding: const EdgeInsetsDirectional.only(end: 16), child: Center(child: Text(clock(left), style: TextStyle(fontWeight: FontWeight.w800, color: left < 60 ? badColor : null))))]),
         body: starting
-            ? const Center(child: CircularProgressIndicator())
+            ? const Skeleton()
             : run == null
                 ? ErrorBox(message: err ?? '', onRetry: start)
                 : result != null
@@ -129,7 +129,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   Widget _form() {
     final qs = (run!['questions'] as List).cast<Map>();
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: const EdgeInsets.all(gutter), children: [
       for (var i = 0; i < qs.length; i++) _question(i, qs[i]),
       if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
       const SizedBox(height: 12),
@@ -147,7 +147,7 @@ class _QuizScreenState extends State<QuizScreen> {
         Text('${i + 1}. ${q['text']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 8),
         if (isWritten)
-          TextField(controller: written.putIfAbsent(id, () => TextEditingController()), maxLines: 4, maxLength: 2000, decoration: InputDecoration(border: const OutlineInputBorder(), hintText: t('Write your answer here')))
+          TextField(controller: written.putIfAbsent(id, () => TextEditingController()), maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: t('Write your answer here')))
         else
           RadioGroup<int>(
             groupValue: answers[id] as int?,
@@ -161,7 +161,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _result(Map r) {
     final pass = r['passed'] == true;
     final review = ((r['review'] as List?) ?? []).cast<Map>();
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: const EdgeInsets.all(gutter), children: [
       Panel(children: [
         Text('${r['pct']}%', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: pass ? okColor : badColor)),
         Text('${r['points']} / ${r['total']} · ${t('Pass mark')} ${r['pass_pct']}%'),
@@ -171,15 +171,13 @@ class _QuizScreenState extends State<QuizScreen> {
       ]),
       SectionTitle(t('Your answers')),
       for (final x in review)
-        Card(
-          child: ListTile(
+        RowCard(
             title: Text('${x['text']}'),
             subtitle: x['kind'] == 'written'
                 ? Text('${x['answer'] ?? ''}')
                 : Text(x['chosen'] == null ? t('Not answered') : '${((x['options'] as List)[x['chosen'] as int])}${x['correct_index'] != null && x['right'] != true ? '\n${t('Correct answer')}: ${(x['options'] as List)[x['correct_index'] as int]}' : ''}'),
             trailing: x['kind'] == 'written' ? null : Icon(x['right'] == true ? Icons.check_circle : Icons.cancel, color: x['right'] == true ? okColor : badColor),
           ),
-        ),
       const SizedBox(height: 12),
       SizedBox(height: 52, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Done')))),
     ]);
