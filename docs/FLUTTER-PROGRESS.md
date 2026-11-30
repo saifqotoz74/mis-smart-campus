@@ -9,5 +9,11 @@ Source: flutter/. Same /api/v1 and roles as the web. Arabic (default) and Englis
 - Foundation: i18n (assets/ar.json is the web dictionary, lib/ar_extra.dart adds app texts), shared widgets in lib/ui.dart, full role menu in lib/nav.dart. Menu items without a screen yet say so.
 - Tests: flutter test (11 pass). Not run on a real phone.
 
+## Batch 2 (v2.2.0+4): courses, homework, timetable
+- Courses (LMS): list for every role, course detail with lessons (open, mark as done for students), quizzes list, progress and certificate. Taking quizzes is not in the app yet.
+- Homework: student list, text hand-in (no file attach yet); staff: per class list, new homework, hand-ins, grading with feedback.
+- Timetable: by class for staff, "My schedule" for teachers, grouped by weekday (Sunday first, as in the web).
+- Tests: 16 pass, including a test that every t() text has an Arabic translation. Not run on a real phone.
+
 ## Next
-LMS courses, homework, timetable, fees, messages, then the rest of the menu.
+Fees, messages, then the rest of the menu (library, events, clinic, cafeteria, transport, admissions, and so on).
