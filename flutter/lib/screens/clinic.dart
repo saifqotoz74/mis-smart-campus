@@ -54,29 +54,34 @@ class _ClinicScreenState extends State<ClinicScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                      padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (c, i) {
                         final v = l[i];
                         final med = '${v['medication'] ?? ''}';
-                        return Card(
+                        return Rise(index: i < 6 ? i : 0, child: Card(
                           margin: EdgeInsets.zero,
                           child: Padding(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(18),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Expanded(child: Text('${v['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                                Pill(t(outcomeText('${v['outcome']}')), color: v['outcome'] == 'returned_to_class' ? okColor : warnColor),
+                                Container(width: 44, height: 44, decoration: BoxDecoration(color: infoTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.medical_services_outlined, color: infoColor)),
+                                const SizedBox(width: 12),
+                                Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
                               Text('${v['student_no']} · ${'${v['ts']}'.split('T').first}', style: const TextStyle(color: ink2)),
-                              const SizedBox(height: 6),
-                              Text('${v['complaint']}'),
+                              const Divider(height: 28),
+                              Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 4),
+                              Text('${v['complaint']}', style: Theme.of(c).textTheme.bodyLarge),
                               if ('${v['action'] ?? ''}'.isNotEmpty) Text('${t('Action')}: ${v['action']}'),
                               if (med.isNotEmpty) Text('${t('Medication')}: $med${'${v['dose'] ?? ''}'.isEmpty ? '' : ' (${v['dose']})'}'),
+                              const SizedBox(height: 16),
+                              Pill(t(outcomeText('${v['outcome']}')), icon: v['outcome'] == 'returned_to_class' ? Icons.check_circle_outline : Icons.arrow_outward, color: v['outcome'] == 'returned_to_class' ? okColor : warnColor),
                             ]),
                           ),
-                        );
+                        ));
                       },
                     ),
                   );
