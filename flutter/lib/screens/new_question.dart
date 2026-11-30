@@ -127,7 +127,7 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
                 const SizedBox(width: 12),
                 Expanded(child: Pick<String>(label: t('Difficulty'), value: difficulty, items: [for (final d in const ['easy', 'medium', 'hard']) DropdownMenuItem(value: d, child: Text(t(d == 'easy' ? 'Easy' : d == 'medium' ? 'Medium' : 'Hard')))], onChanged: (v) => setState(() => difficulty = v ?? 'medium'))),
               ]),
-              if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
               SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => save(subs), child: Text(t('Save question')))),
             ]);
