@@ -136,7 +136,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 4),
         child: Column(children: [
           ClassPicker(api: widget.api, onPicked: pickClass),
           const SizedBox(height: 8),
@@ -155,7 +155,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       ),
       if (d != null)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: gutter - 4),
           child: Row(children: [
             StatTile('${d.count('present')}', t('Present'), color: okColor),
             StatTile('${d.count('absent')}', t('Absent'), color: badColor),
@@ -170,7 +170,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ),
       Expanded(
         child: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Skeleton()
             : error != null
                 ? ErrorBox(message: error!, onRetry: loadRoster)
                 : d == null
@@ -178,10 +178,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     : d.rows.isEmpty
                         ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                            padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                             itemCount: d.rows.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 8),
-                            itemBuilder: (c, i) => _Row(row: d.rows[i], value: d.current[d.rows[i]['student_id']], dirty: d.dirty.contains(d.rows[i]['student_id']), onSet: (s) => setState(() => d.set(d.rows[i]['student_id'] as int, s))),
+                            itemBuilder: (c, i) => Rise(index: i < 8 ? i : 0, child: _Row(row: d.rows[i], value: d.current[d.rows[i]['student_id']], dirty: d.dirty.contains(d.rows[i]['student_id']), onSet: (s) => setState(() => d.set(d.rows[i]['student_id'] as int, s)))),
                           ),
       ),
       if (d != null && d.dirty.isNotEmpty)
@@ -220,34 +220,34 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: dirty ? brand : const Color(0xFFE3DFD7), width: dirty ? 1.5 : 1)),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), border: Border.all(color: dirty ? brand : lineColor, width: dirty ? 1.5 : 1)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${row['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text('${row['student_no']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          const SizedBox(height: 8),
+          Text('${row['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+          Text('${row['student_no']}', style: const TextStyle(fontSize: 13, color: ink2)),
+          const SizedBox(height: 12),
           Row(children: [
             for (final s in attStatuses)
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: Semantics(
                     button: true,
                     selected: value == s,
                     label: '${row['full_name']}: ${t(_cap(s))}',
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(rButton),
                       onTap: () => onSet(value == s ? null : s),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         decoration: BoxDecoration(
                           color: value == s ? _meta[s]!.$2 : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: value == s ? _meta[s]!.$2 : const Color(0xFFCFC9BD)),
+                          borderRadius: BorderRadius.circular(rButton),
+                          border: Border.all(color: value == s ? _meta[s]!.$2 : lineColor, width: 1.5),
                         ),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Icon(_meta[s]!.$1, size: 18, color: value == s ? Colors.white : _meta[s]!.$2),
-                          Text(t(_cap(s)), style: TextStyle(fontSize: 11, color: value == s ? Colors.white : Colors.black87)),
+                          Icon(value == s ? Icons.check : _meta[s]!.$1, size: 18, color: value == s ? Colors.white : _meta[s]!.$2),
+                          Text(t(_cap(s)), style: TextStyle(fontSize: 12, color: value == s ? Colors.white : ink)),
                         ]),
                       ),
                     ),
