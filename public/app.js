@@ -83,7 +83,7 @@
         field('First branch code (e.g. RYD)', 'branch_code', { required: true, max: 10 }), field('First branch name', 'branch_name', { required: true }), field('City', 'city'),
         needsKey ? field('Setup key', 'setup_key', { type: 'password', required: true }) : null], async (v) => { save(await api('POST', '/setup', v)); render(); }, 'Create owner account')
       : form([field('Username', 'username', { required: true, auto: 'username' }), field('Password', 'password', { type: 'password', auto: 'current-password' }), field('Authentication code (only if two-factor is on)', 'code', { auto: 'one-time-code', max: 8 })], async (v) => { save(await api('POST', '/login', v)); location.hash = '#/'; render(); }, 'Sign in');
-    $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('p', {}, h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f)));
+    $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('p', {}, h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f), needs ? null : h('p', {}, h('a', { href: '#/apply' }, 'Applying for a place? Apply here'))));
   }
 
   // ---------- shell ----------
@@ -873,13 +873,29 @@
     const mod = has('super_admin', 'branch_admin'), talk = has('parent', 'teacher');
     if (sub === 't' && id) {
       const d = await api('GET', '/chat/threads/' + id), box = h('input', { placeholder: 'Write a message', 'aria-label': 'Message', maxlength: 1000 });
-      out.append(h('p', {}, h('a', { href: '#/chat' }, 'Back')), h('div', { class: 'card' }, d.messages.length ? d.messages.map((m) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, m.sender_id === d.me ? 'You' : m.sender), h('div', {}, m.body), h('div', { class: 'muted small' }, dayOf(m.ts))), m.status === 'held' ? badge('waiting for a moderator', 'warn') : null)) : h('p', { class: 'muted' }, 'No messages yet.')),
+      const mItem = (m) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, m.sender_id === d.me ? 'You' : m.sender), h('div', {}, m.body), h('div', { class: 'muted small' }, dayOf(m.ts))), m.status === 'held' ? badge('waiting for a moderator', 'warn') : null);
+      const list = h('div', { class: 'card', id: 'chat-list', 'aria-live': 'polite' }, d.messages.length ? d.messages.map(mItem) : h('p', { class: 'muted', id: 'chat-empty' }, 'No messages yet.'));
+      out.append(h('p', {}, h('a', { href: '#/chat' }, 'Back')), list,
         d.thread.parent_id === d.me || d.thread.teacher_id === d.me ? h('form', { class: 'card', onsubmit: async (e) => { e.preventDefault(); if (!box.value.trim()) return; try { const r = await api('POST', '/chat/threads/' + id + '/messages', { body: box.value }); if (r.status === 'held') toast('Held for a moderator: ' + r.reason); render(); } catch (x) { toast(x.message); } } }, h('div', { class: 'field' }, box), h('button', { class: 'btn', type: 'submit' }, 'Send')) : null);
+      // Live updates: ask for messages newer than the last one every 5 seconds while this page is open and visible.
+      let last = d.messages.reduce((a, m) => Math.max(a, m.id), 0);
+      if (d.thread.parent_id === d.me || d.thread.teacher_id === d.me) api('POST', '/chat/threads/' + id + '/read', {}).then(updateChatBadge).catch(() => {});
+      chatTimer = setInterval(async () => {
+        if (document.hidden || location.hash !== '#/chat/t/' + id || !document.getElementById('chat-list')) return;
+        try {
+          const r = await api('GET', '/chat/threads/' + id + '/poll?after=' + last), fresh = r.messages.filter((m) => m.id > last);
+          if (!fresh.length) return;
+          const e0 = document.getElementById('chat-empty'); if (e0) e0.remove();
+          const lst = document.getElementById('chat-list'); fresh.forEach((m) => { if (m.sender_id !== d.me) lst.append(mItem(m)); else if (!lst.querySelector('[data-m="' + m.id + '"]')) lst.append(mItem(m)); });
+          last = fresh[fresh.length - 1].id; api('POST', '/chat/threads/' + id + '/read', {}).then(updateChatBadge).catch(() => {});
+        } catch { /* try again next time */ }
+      }, 5000);
     } else {
-      const [d, held, who] = await Promise.all([api('GET', '/chat/threads'), mod ? api('GET', '/chat/held') : { held: [] }, talk ? api('GET', '/chat/teachers') : { people: [] }]);
+      const [d, held, who, un] = await Promise.all([api('GET', '/chat/threads'), mod ? api('GET', '/chat/held') : { held: [] }, talk ? api('GET', '/chat/teachers') : { people: [] }, talk ? api('GET', '/chat/unread') : { threads: [] }]);
+      const unreadBy = Object.fromEntries(un.threads.map((x) => [x.thread_id, x.unread]));
       out.append(talk ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Start a conversation', [field('With', 'k', { options: who.people.map((p) => [p.student_id + ':' + p.user_id, p.name + (has('parent') ? ' (about ' + p.student_id + ')' : '')]) })], async (v) => { const [s, u] = v.k.split(':'); const r = await api('POST', '/chat/threads', { student_id: Number(s), with_user_id: Number(u) }); location.hash = '#/chat/t/' + r.id; }, 'Open') }, 'New message')) : '',
         mod ? h('div', { class: 'card' }, h('h2', {}, 'Waiting for a moderator (' + held.held.length + ')'), h('p', { class: 'muted small' }, 'Messages with a link, a phone number or a blocked word are held here.'), held.held.length ? held.held.map((m) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, m.sender + ' about ' + m.student), h('div', {}, m.body), h('div', { class: 'muted small' }, m.reason)), h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/chat/messages/' + m.id + '/moderate', { decision: 'approved' }), 'Approved') }, 'Approve'), h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/chat/messages/' + m.id + '/moderate', { decision: 'rejected' }), 'Rejected') }, 'Reject'))) : h('p', { class: 'muted' }, 'Nothing waiting.')) : '',
-        talk ? h('div', { class: 'card' }, d.threads.length ? d.threads.map((t) => h('a', { class: 'item', href: '#/chat/t/' + t.id }, h('div', { class: 'main' }, h('b', {}, t.other), h('div', { class: 'muted small' }, t.student + (t.last ? ' · ' + t.last.slice(0, 50) : ''))))) : h('p', { class: 'muted' }, 'No conversations yet.')) : '');
+        talk ? h('div', { class: 'card' }, d.threads.length ? d.threads.map((t) => h('a', { class: 'item', href: '#/chat/t/' + t.id }, h('div', { class: 'main' }, h('b', {}, t.other), h('div', { class: 'muted small' }, t.student + (t.last ? ' · ' + t.last.slice(0, 50) : ''))), unreadBy[t.id] ? badge(unreadBy[t.id] + ' new', 'warn') : null)) : h('p', { class: 'muted' }, 'No conversations yet.')) : '');
     }
     return ['chat', out];
   }
@@ -1131,7 +1147,37 @@
     return ['lmsstats', out];
   }
 
+
+  // ---------- public admissions form (no login) ----------
+  async function applyScreen() {
+    let d; try { d = await api('GET', '/public/admissions'); } catch (e) { $app.replaceChildren(h('div', { class: 'auth' }, h('div', { class: 'err' }, e.message))); return; }
+    const wrap = (...k) => $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'Apply to the school'), ...k, h('p', {}, h('a', { href: '#/' }, 'Staff and parents: sign in'))));
+    const hash = location.hash.split('?')[1] || '', st = new URLSearchParams(hash);
+    if (location.hash.startsWith('#/apply/status')) {
+      const res = h('div', { 'aria-live': 'polite' });
+      const f = form([field('Reference (like APP-12)', 'reference', { required: true, max: 20 }), field('Phone number you used', 'phone', { type: 'tel', required: true, max: 30 })], async (v) => { try { const r = await api('GET', '/public/apply-status?reference=' + encodeURIComponent(v.reference) + '&phone=' + encodeURIComponent(v.phone)); res.replaceChildren(h('div', { class: 'card' }, h('b', {}, r.child), h('p', {}, 'Status: ' + r.status + (r.interview_at ? '. Interview: ' + r.interview_at : '')))); } catch (e) { res.replaceChildren(h('div', { class: 'err' }, e.message)); } }, 'Check status');
+      return wrap(h('p', { class: 'muted' }, 'Check your application.'), f, res, h('p', {}, h('a', { href: '#/apply' }, 'New application')));
+    }
+    if (!d.schools.length) return wrap(h('p', { class: 'note' }, 'No school is taking applications right now. Please call the school office.'));
+    if (st.get('done')) return wrap(h('div', { class: 'card' }, h('h2', {}, 'Thank you'), h('p', {}, 'Your application was received. Your reference is '), h('p', {}, h('b', {}, st.get('done'))), h('p', { class: 'muted small' }, 'Keep it. The school will call you on the phone number you gave.')), h('p', {}, h('a', { href: '#/apply/status' }, 'Check status later')));
+    const sel = d.schools.length > 1 ? field('School', 'branch_id', { options: d.schools.map((x) => [x.branch.id, x.branch.name + (x.branch.city ? ', ' + x.branch.city : '')]) }) : null, one = d.schools[0];
+    const f = form([sel, field('Grade', 'grade_id', { options: one.grades.map((g) => [g.id, g.name]) }), field('Child full name', 'applicant_name', { required: true, max: 100, auto: 'off' }), field('Date of birth', 'dob', { type: 'date', required: true }), field('Gender', 'gender', { options: [['male', 'Male'], ['female', 'Female']] }),
+      field('Your name', 'guardian_name', { required: true, max: 100, auto: 'name' }), field('Your phone', 'guardian_phone', { type: 'tel', required: true, max: 30, auto: 'tel' }), field('Your email (optional)', 'guardian_email', { type: 'email', max: 120, auto: 'email' }), field('Anything we should know (optional)', 'notes', { area: true, max: 500 }),
+      h('div', { style: 'position:absolute;left:-9999px', 'aria-hidden': 'true' }, h('label', {}, 'Leave empty', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })))],
+      async (v) => { const body = { ...v, grade_id: Number(v.grade_id), branch_id: Number(v.branch_id || one.branch.id) }; const r = await api('POST', '/public/apply', body); location.hash = '#/apply?done=' + encodeURIComponent(r.reference); }, 'Send application');
+    if (sel) sel.querySelector('select').addEventListener('change', (e) => { const sc = d.schools.find((x) => String(x.branch.id) === e.target.value); const g = f.querySelector('select[name=grade_id]'); g.replaceChildren(...sc.grades.map((x) => h('option', { value: x.id }, x.name))); });
+    wrap(h('p', { class: 'muted' }, 'Fill this form. The school office will contact you.'), f, h('p', {}, h('a', { href: '#/apply/status' }, 'Check an application')));
+  }
+  let chatTimer = null, chatUnread = 0;
+  async function updateChatBadge() {
+    if (!session || !has('parent', 'teacher')) return;
+    try { chatUnread = (await api('GET', '/chat/unread')).total; } catch { return; }
+    const a = document.querySelector('nav a[href="#/chat"]'); if (a) a.textContent = chatUnread ? 'Messages (' + chatUnread + ')' : 'Messages';
+  }
+  setInterval(() => { if (!document.hidden) updateChatBadge(); }, 20000);
   async function render() {
+    if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+    if (!session && /^#\/apply/.test(location.hash)) return applyScreen();
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
@@ -1143,7 +1189,7 @@
       const [active, content] = r || ['', h('p', {}, 'Not found')];
       if (p === 'admin' && !hash[1] && has('super_admin', 'branch_admin', 'executive', 'principal')) content.append(h('p', {}, h('a', { href: '#/admin/audit' }, 'View audit log')));
       try { const al = (await api('GET', '/my/alerts')).alerts.filter((a) => !a.acked); if (al.length) content.prepend(...al.map((a) => h('div', { class: 'err', role: 'alert' }, h('b', {}, 'Emergency: ' + a.title), h('div', {}, a.body), h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/my/alerts/' + a.id + '/ack', {}), 'Thank you, noted') }, 'I have read this')))); } catch { /* alerts are best effort */ }
-      shell(active, content);
+      shell(active, content); updateChatBadge();
     } catch (e) { if (session) $app.replaceChildren(h('main', {}, h('div', { class: 'err' }, e.message), h('button', { class: 'btn alt', onclick: render }, 'Try again'), ' ', h('button', { class: 'btn alt', onclick: () => { save(null); render(); } }, 'Sign out'))); }
   }
   window.addEventListener('hashchange', render);
