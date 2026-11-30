@@ -11,6 +11,9 @@ import 'bi.dart';
 import 'chat.dart';
 import 'inventory.dart';
 import 'smartid.dart';
+import 'procure.dart';
+import 'lmsstats.dart';
+import 'hr.dart';
 import 'portal.dart';
 import 'comms.dart';
 import 'exams.dart';
@@ -89,6 +92,12 @@ class _ShellState extends State<Shell> {
         return InventoryScreen(api: widget.api);
       case 'smartid':
         return SmartIdScreen(api: widget.api);
+      case 'procure':
+        return ProcureScreen(api: widget.api);
+      case 'lmsstats':
+        return LmsStatsScreen(api: widget.api);
+      case 'hr':
+        return HrScreen(api: widget.api);
       case 'account':
         return AccountScreen(api: widget.api, onSignedOut: widget.onSignedOut);
       default:
