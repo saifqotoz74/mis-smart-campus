@@ -97,7 +97,7 @@ class _HiringTabState extends State<HiringTab> {
     final admin = canDecideLeave(widget.api.user?['role'] as String?);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: admin ? FloatingActionButton.extended(onPressed: () => open(openingForm(widget.api)), icon: const Icon(Icons.add), label: Text(t('New opening'))) : null,
+      floatingActionButton: admin ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: () => open(openingForm(widget.api)), icon: const Icon(Icons.add), label: Text(t('New opening'))) : null,
       body: Loader<Map>(
         reloadKey: rev,
         load: () async => (await widget.api.call('GET', '/openings')) as Map,
@@ -108,8 +108,7 @@ class _HiringTabState extends State<HiringTab> {
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
               for (final o in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.work_outline), 
                     minVerticalPadding: 12,
                     title: Text('${o['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${'${o['department'] ?? ''}'.isEmpty ? '' : '${o['department']} · '}${tf('{n} candidates', {'n': '${o['candidates'] ?? 0}'})} · ${tf('{a} of {b} hired', {'a': '${o['hired'] ?? 0}', 'b': '${o['positions'] ?? 1}'})}'),
@@ -119,7 +118,6 @@ class _HiringTabState extends State<HiringTab> {
                       if (mounted) setState(() => rev++);
                     },
                   ),
-                ),
             ]),
           );
         },
@@ -184,9 +182,9 @@ class _OpeningScreenState extends State<OpeningScreen> {
           builder: (c, d, reload) {
             final o = d['opening'] as Map;
             final l = ((d['candidates'] as List?) ?? []).cast<Map>();
-            return ListView(padding: const EdgeInsets.all(12), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Row(children: [Expanded(child: Text('${o['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))), Pill(t(o['status'] == 'open' ? 'Open' : 'Closed'), color: o['status'] == 'open' ? okColor : Colors.grey)]),
+                Row(children: [Expanded(child: Text('${o['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))), Pill(t(o['status'] == 'open' ? 'Open' : 'Closed'), color: o['status'] == 'open' ? okColor : Colors.grey)]),
                 if ('${o['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${o['description']}')),
                 if (admin)
                   Padding(
@@ -205,7 +203,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [Expanded(child: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))), Pill(t(stageLabels[x['stage']] ?? '${x['stage']}'), color: x['stage'] == 'hired' ? okColor : x['stage'] == 'rejected' ? badColor : infoColor)]),
-                      Text([x['phone'], x['email']].where((e) => '${e ?? ''}'.isNotEmpty).join(' · '), style: const TextStyle(color: Colors.black54)),
+                      Text([x['phone'], x['email']].where((e) => '${e ?? ''}'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
                       if ('${x['note'] ?? ''}'.isNotEmpty) Text('${x['note']}'),
                       if (admin)
                         Wrap(spacing: 8, children: [
@@ -254,8 +252,7 @@ class _TrainingTabState extends State<TrainingTab> {
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
               for (final x in l)
-                Card(
-                  child: ListTile(
+                RowCard(leading: const Icon(Icons.work_outline), 
                     minVerticalPadding: 12,
                     title: Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${x['held_on']} · ${tf('{n} hours', {'n': '${x['hours']}'})} · ${tf('{a} of {b} completed', {'a': '${x['completed'] ?? 0}', 'b': '${x['attendees'] ?? 0}'})}'),
@@ -264,7 +261,6 @@ class _TrainingTabState extends State<TrainingTab> {
                       if (mounted) setState(() => rev++);
                     },
                   ),
-                ),
             ]),
           );
         },
@@ -304,9 +300,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
           builder: (c, d, reload) {
             final tr = d['training'] as Map;
             final l = ((d['attendees'] as List?) ?? []).cast<Map>();
-            return ListView(padding: const EdgeInsets.all(12), children: [
+            return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Text('${tr['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text('${tr['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 Text('${tr['provider'] ?? ''}${'${tr['provider'] ?? ''}'.isEmpty ? '' : ' · '}${tr['held_on']} · ${tf('{n} hours', {'n': '${tr['hours']}'})}'),
                 if (admin)
                   Padding(
@@ -373,23 +369,19 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             SectionTitle(t('Reviews')),
             if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No reviews yet.'))),
             for (final r in rv)
-              Card(
-                child: ListTile(
+              RowCard(leading: const Icon(Icons.work_outline), 
                   title: Text('${r['period']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${t('Quality')} ${r['quality']} · ${t('Teamwork')} ${r['teamwork']} · ${t('Punctuality')} ${r['punctuality']} · ${t('Initiative')} ${r['initiative']}${'${r['comments'] ?? ''}'.isEmpty ? '' : '\n${r['comments']}'}'),
                   trailing: Text('${r['average']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
-              ),
             SectionTitle(t('Training')),
             if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No trainings yet.'))),
             for (final x in tr)
-              Card(
-                child: ListTile(
+              RowCard(leading: const Icon(Icons.work_outline), 
                   title: Text('${x['title']}'),
                   subtitle: Text('${x['held_on']}${'${x['expires_on'] ?? ''}'.isEmpty ? '' : ' · ${t('Expires')} ${x['expires_on']}'}'),
                   trailing: Pill(t(x['expired'] == true ? 'Expired' : x['status'] == 'completed' ? 'Completed' : x['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: x['expired'] == true ? badColor : x['status'] == 'completed' ? okColor : infoColor),
                 ),
-              ),
           ]);
         },
       ),
