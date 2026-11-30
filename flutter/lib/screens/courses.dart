@@ -35,7 +35,7 @@ class CoursesScreen extends StatelessWidget {
                     onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => CourseScreen(api: api, id: x['id'] as int, studentId: x['student_id'] as int?))),
                     child: Container(
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3DFD7))),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: lineColor)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           Expanded(child: Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
@@ -43,12 +43,12 @@ class CoursesScreen extends StatelessWidget {
                           if (x['certificate'] == true) Pill(t('Certificate'), color: okColor, icon: Icons.workspace_premium_outlined),
                         ]),
                         const SizedBox(height: 4),
-                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${x['student_name']}' : ''}', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${x['student_name']}' : ''}', style: const TextStyle(color: ink2, fontSize: 12)),
                         if (p != null) ...[
                           const SizedBox(height: 10),
                           ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (p / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),
                           const SizedBox(height: 4),
-                          Text('${p.round()}%${staff ? ' · ${x['learners'] ?? 0} ${t('learners')}' : ''}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                          Text('${p.round()}%${staff ? ' · ${x['learners'] ?? 0} ${t('learners')}' : ''}', style: const TextStyle(fontSize: 12, color: ink2)),
                         ],
                       ]),
                     ),
@@ -95,9 +95,9 @@ class _CourseScreenState extends State<CourseScreen> {
           initialChildSize: 0.7,
           maxChildSize: 0.95,
           builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-            Text('${l['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text('${l['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}', style: const TextStyle(color: Colors.black54)),
+            Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}', style: const TextStyle(color: ink2)),
             const SizedBox(height: 16),
             if ('${l['body'] ?? ''}'.isNotEmpty) SelectableText('${l['body']}', style: const TextStyle(height: 1.6)),
             if ('${l['url'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 12), Text(t('Link'), style: const TextStyle(fontWeight: FontWeight.w700)), SelectableText('${l['url']}', style: const TextStyle(color: infoColor))],
@@ -122,40 +122,35 @@ class _CourseScreenState extends State<CourseScreen> {
             final prog = d['progress'];
             return RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Panel(children: [
-                  Text('${co['title']}', style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('${co['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text('${co['subject_name']} · ${co['class_name']}', style: const TextStyle(color: Colors.black54)),
+                  Text('${co['subject_name']} · ${co['class_name']}', style: const TextStyle(color: ink2)),
                   if ('${co['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${co['description']}')),
                   if (prog != null) ...[
                     const SizedBox(height: 12),
                     ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct(prog) / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),
                     const SizedBox(height: 4),
-                    Text('${pct(prog).round()}%', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    Text('${pct(prog).round()}%', style: const TextStyle(fontSize: 12, color: ink2)),
                   ],
                   if (d['certificate'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Pill('${t('Certificate')}: ${(d['certificate'] as Map)['code']}', color: okColor, icon: Icons.workspace_premium_outlined)),
                 ]),
                 SectionTitle(t('Lessons')),
-                if (lessons.isEmpty) Panel(children: [Text(t('No lessons yet.'), style: const TextStyle(color: Colors.black54))]),
+                if (lessons.isEmpty) Panel(children: [Text(t('No lessons yet.'), style: const TextStyle(color: ink2))]),
                 for (final l in lessons)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
+                  RowCard(margin: const EdgeInsets.only(bottom: 8), 
                       minVerticalPadding: 12,
-                      leading: Icon(l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked, color: l['done'] == true ? okColor : Colors.black38),
+                      leading: Icon(l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked, color: l['done'] == true ? okColor : ink3),
                       title: Text('${l['title']}'),
                       subtitle: Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}'),
                       trailing: const Icon(Icons.keyboard_arrow_down),
                       onTap: () => open(l as Map),
                     ),
-                  ),
                 SectionTitle(t('Quizzes')),
-                if (quizzes.isEmpty) Panel(children: [Text(t('No quizzes yet.'), style: const TextStyle(color: Colors.black54))]),
+                if (quizzes.isEmpty) Panel(children: [Text(t('No quizzes yet.'), style: const TextStyle(color: ink2))]),
                 for (final z in quizzes)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
+                  RowCard(margin: const EdgeInsets.only(bottom: 8), 
                       minVerticalPadding: 12,
                       leading: const Icon(Icons.quiz_outlined),
                       title: Text('${z['title']}'),
@@ -166,7 +161,6 @@ class _CourseScreenState extends State<CourseScreen> {
                         if (mounted) setState(() => version++);
                       } : (canGradeQuiz(widget.api.user?['role'] as String?) ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => GradingScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}'))) : null),
                     ),
-                  ),
                 const SizedBox(height: 24),
               ]),
             );
