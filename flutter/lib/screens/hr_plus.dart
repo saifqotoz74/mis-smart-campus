@@ -106,18 +106,32 @@ class _HiringTabState extends State<HiringTab> {
           if (l.isEmpty) return EmptyBox(icon: Icons.work_outline, text: t('No job openings yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
+              HeroCard(eyebrow: t('Hiring'), figure: '${l.where((o) => o['status'] == 'open').length}', line: t('Open')),
+              SectionTitle(t('Hiring')),
               for (final o in l)
-                RowCard(leading: const Icon(Icons.work_outline), 
-                    minVerticalPadding: 12,
-                    title: Text('${o['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${'${o['department'] ?? ''}'.isEmpty ? '' : '${o['department']} · '}${tf('{n} candidates', {'n': '${o['candidates'] ?? 0}'})} · ${tf('{a} of {b} hired', {'a': '${o['hired'] ?? 0}', 'b': '${o['positions'] ?? 1}'})}'),
-                    trailing: Pill(t(o['status'] == 'open' ? 'Open' : 'Closed'), color: o['status'] == 'open' ? okColor : Colors.grey),
-                    onTap: () async {
-                      await Navigator.push(c, MaterialPageRoute(builder: (_) => OpeningScreen(api: widget.api, id: o['id'] as int)));
-                      if (mounted) setState(() => rev++);
-                    },
-                  ),
+                Padding(padding: const EdgeInsets.only(bottom: 12), child: Material(color: cardColor, borderRadius: BorderRadius.circular(rCard), child: InkWell(
+                  borderRadius: BorderRadius.circular(rCard),
+                  onTap: () async {
+                    await Navigator.push(c, MaterialPageRoute(builder: (_) => OpeningScreen(api: widget.api, id: o['id'] as int)));
+                    if (mounted) setState(() => rev++);
+                  },
+                  child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      const Icon(Icons.work_outline, color: brand), const SizedBox(width: 10),
+                      Expanded(child: Text('${o['title']}', style: Theme.of(c).textTheme.titleMedium)),
+                    ]),
+                    const SizedBox(height: 6),
+                    if ('${o['department'] ?? ''}'.isNotEmpty) Text('${o['department']}', style: const TextStyle(color: ink2)),
+                    const SizedBox(height: 16),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      Pill(t(o['status'] == 'open' ? 'Open' : 'Closed'), icon: o['status'] == 'open' ? Icons.check_circle_outline : Icons.lock_outline, color: o['status'] == 'open' ? okColor : ink3),
+                      Pill(tf('{n} candidates', {'n': '${o['candidates'] ?? 0}'}), icon: Icons.people_outline, color: infoColor),
+                    ]),
+                    const Divider(height: 24),
+                    Text(tf('{a} of {b} hired', {'a': '${o['hired'] ?? 0}', 'b': '${o['positions'] ?? 1}'}), style: const TextStyle(color: ink2)),
+                  ])),
+                ))),
             ]),
           );
         },
@@ -250,17 +264,32 @@ class _TrainingTabState extends State<TrainingTab> {
           if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No trainings yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
+              SectionTitle(t('Training')),
               for (final x in l)
-                RowCard(leading: const Icon(Icons.work_outline), 
-                    minVerticalPadding: 12,
-                    title: Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${x['held_on']} · ${tf('{n} hours', {'n': '${x['hours']}'})} · ${tf('{a} of {b} completed', {'a': '${x['completed'] ?? 0}', 'b': '${x['attendees'] ?? 0}'})}'),
-                    onTap: () async {
-                      await Navigator.push(c, MaterialPageRoute(builder: (_) => TrainingScreen(api: widget.api, id: x['id'] as int)));
-                      if (mounted) setState(() => rev++);
-                    },
-                  ),
+                Padding(padding: const EdgeInsets.only(bottom: 12), child: Material(color: cardColor, borderRadius: BorderRadius.circular(rCard), child: InkWell(
+                  borderRadius: BorderRadius.circular(rCard),
+                  onTap: () async {
+                    await Navigator.push(c, MaterialPageRoute(builder: (_) => TrainingScreen(api: widget.api, id: x['id'] as int)));
+                    if (mounted) setState(() => rev++);
+                  },
+                  child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: infoTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.school_outlined, color: infoColor)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text('${x['title']}', style: Theme.of(c).textTheme.titleMedium)),
+                    ]),
+                    const SizedBox(height: 16),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      Pill('${x['held_on']}', icon: Icons.event_outlined, color: brand),
+                      Pill(tf('{n} hours', {'n': '${x['hours']}'}), icon: Icons.schedule, color: infoColor),
+                    ]),
+                    const SizedBox(height: 16),
+                    Text(tf('{a} of {b} completed', {'a': '${x['completed'] ?? 0}', 'b': '${x['attendees'] ?? 0}'}), style: const TextStyle(color: ink2)),
+                    const SizedBox(height: 8),
+                    ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: ((x['attendees'] as num?) ?? 0) > 0 ? (((x['completed'] as num?) ?? 0) / (x['attendees'] as num)).clamp(0, 1).toDouble() : 0, minHeight: 8, backgroundColor: lineColor, color: brand)),
+                  ])),
+                ))),
             ]),
           );
         },
@@ -364,7 +393,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         builder: (c, d, reload) {
           final rv = ((d[0]['reviews'] as List?) ?? []).cast<Map>();
           final tr = ((d[1]['trainings'] as List?) ?? []).cast<Map>();
-          return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
+          return ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
             Panel(children: [Text('${widget.employee['job_title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)), Text(tf('{n} training hours', {'n': '${d[1]['total_hours'] ?? 0}'}))]),
             SectionTitle(t('Reviews')),
             if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No reviews yet.'))),
