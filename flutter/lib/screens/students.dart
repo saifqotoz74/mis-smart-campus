@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'import_students.dart';
 import 'student_detail.dart';
 
 class StudentsScreen extends StatefulWidget {
@@ -13,12 +14,25 @@ class StudentsScreen extends StatefulWidget {
 
 class _StudentsScreenState extends State<StudentsScreen> {
   String q = '';
+  int rev = 0;
+
+  Future<void> import() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ImportStudentsScreen(api: widget.api)));
+    if (ok == true && mounted) setState(() => rev++);
+  }
+
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: import, icon: const Icon(Icons.upload_file), label: Text(t('Import students'))) : null,
+        body: _body(),
+      );
+
+  Widget _body() => Column(children: [
         Padding(padding: const EdgeInsets.all(12), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white), onSubmitted: (v) => setState(() => q = v))),
         Expanded(
           child: FutureBuilder(
-            key: ValueKey(q),
+            key: ValueKey('$q-$rev'),
             future: widget.api.call('GET', '/students?q=${Uri.encodeQueryComponent(q)}'),
             builder: (c, s) {
               if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
