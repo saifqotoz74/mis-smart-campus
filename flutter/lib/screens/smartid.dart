@@ -2,8 +2,17 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'student_find.dart';
 
-/// Smart ID cards: who holds which card, and look up a card by its code. Issuing and deactivating are not in the app yet.
+bool canIssueCard(String? role) => role == 'super_admin' || role == 'branch_admin';
+
+/// Staff list filtered by a typed name or username. Parents never get cards.
+List<Map> staffMatches(List<Map> users, String q) {
+  final s = q.trim().toLowerCase();
+  return users.where((u) => u['role'] != 'parent' && (u['active'] == null || u['active'] == 1 || u['active'] == true) && (s.isEmpty || '${u['name']}'.toLowerCase().contains(s) || '${u['username']}'.toLowerCase().contains(s))).take(30).toList();
+}
+
+/// Smart ID cards: who holds which card, look up a card by its code, issue a card, deactivate a card.
 class SmartIdScreen extends StatefulWidget {
   const SmartIdScreen({super.key, required this.api});
   final Api api;
@@ -15,6 +24,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
   final code = TextEditingController();
   String? found, err;
   bool busy = false;
+  int rev = 0;
 
   @override
   void dispose() {
@@ -44,8 +54,49 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
     }
   }
 
+  Future<void> issue() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => IssueCardScreen(api: widget.api)));
+    if (ok == true && mounted) setState(() => rev++);
+  }
+
+  Future<void> deactivateCard(Map x) async {
+    final reason = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('Deactivate this card?')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${x['holder'] ?? ''} · ${x['code']}\n${t('The card stops working at the gate right away.')}'),
+          const SizedBox(height: 12),
+          TextField(controller: reason, maxLength: 100, decoration: InputDecoration(labelText: t('Reason (lost, damaged...)'), border: const OutlineInputBorder())),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('Cancel'))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: badColor), onPressed: () => Navigator.pop(ctx, true), child: Text(t('Deactivate'))),
+        ],
+      ),
+    );
+    final why = reason.text.trim();
+    if (go != true || !mounted) return;
+    try {
+      await widget.api.call('POST', '/smartid/${x['id']}/deactivate', body: {'reason': why});
+      if (!mounted) return;
+      showMsg(context, t('Card deactivated.'));
+      setState(() => rev++);
+    } catch (e) {
+      if (mounted) showMsg(context, niceError(e), error: true);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Loader<Map>(
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: canIssueCard(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: issue, icon: const Icon(Icons.badge), label: Text(t('Issue a card'))) : null,
+        body: _list(),
+      );
+
+  Widget _list() => Loader<Map>(
+        key: ValueKey(rev),
         load: () async => (await widget.api.call('GET', '/smartid')) as Map,
         builder: (c, d, reload) {
           final l = ((d['cards'] as List?) ?? []).cast<Map>();
@@ -60,6 +111,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
               if (found != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(found!, style: const TextStyle(color: okColor, fontWeight: FontWeight.w700))),
               SectionTitle(t('Cards')),
+              if (canIssueCard(widget.api.user?['role'] as String?)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t('Tap an active card to deactivate it.'), style: const TextStyle(color: Colors.black54))),
               if (l.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t('No cards yet.'))),
               for (final x in l)
                 Card(
@@ -67,10 +119,89 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
                     title: Text('${x['holder'] ?? ''}'),
                     subtitle: Text('${x['code']} · ${t(x['kind'] == 'staff' ? 'Staff' : 'Student')}'),
                     trailing: x['status'] == 'active' ? Pill(t('Active'), color: okColor) : Pill(t('Deactivated'), color: badColor),
+                    onTap: x['status'] == 'active' && canIssueCard(widget.api.user?['role'] as String?) ? () => deactivateCard(x) : null,
                   ),
                 ),
             ]),
           );
         },
       );
+}
+
+/// Issue a card to a student or a staff member. A new card replaces the old one.
+class IssueCardScreen extends StatefulWidget {
+  const IssueCardScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<IssueCardScreen> createState() => _IssueCardScreenState();
+}
+
+class _IssueCardScreenState extends State<IssueCardScreen> {
+  bool staff = false;
+  List<Map>? users;
+  final q = TextEditingController();
+  String? err;
+  bool busy = false;
+
+  @override
+  void dispose() {
+    q.dispose();
+    super.dispose();
+  }
+
+  Future<void> loadStaff() async {
+    try {
+      final r = await widget.api.call('GET', '/users') as Map;
+      if (mounted) setState(() => users = ((r['users'] as List?) ?? []).cast<Map>());
+    } catch (e) {
+      if (mounted) setState(() => err = niceError(e));
+    }
+  }
+
+  Future<void> issue(String name, Map<String, dynamic> body) async {
+    final ok = await confirm(context, 'Issue a new card?', '$name. ${t('Their current card, if they have one, stops working.')}', ok: 'Issue card');
+    if (!ok) return;
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      final r = await widget.api.call('POST', '/smartid/issue', body: body) as Map;
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (ctx) => AlertDialog(title: Text(t('Card issued')), content: Text('$name\n${t('Card code')}: ${r['code']}'), actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(t('Done')))]));
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() {
+        busy = false;
+        err = niceError(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = staffMatches(users ?? [], q.text);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Issue a card'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        SegmentedButton<bool>(
+          segments: [ButtonSegment(value: false, label: Text(t('Student'))), ButtonSegment(value: true, label: Text(t('Staff')))],
+          selected: {staff},
+          onSelectionChanged: (v) {
+            setState(() => staff = v.first);
+            if (staff && users == null) loadStaff();
+          },
+        ),
+        const SizedBox(height: 12),
+        if (!staff)
+          StudentFinder(api: widget.api, onPick: (s) => busy ? null : issue('${s['full_name']}', {'student_id': s['id']}))
+        else ...[
+          TextField(controller: q, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('Search name'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+          if (users == null && err == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+          for (final u in list) Card(child: ListTile(title: Text('${u['name']}'), subtitle: Text('${u['username']}'), onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']}))),
+        ],
+        if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+      ]),
+    );
+  }
 }
