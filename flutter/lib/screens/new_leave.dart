@@ -80,7 +80,7 @@ class _NewLeaveScreenState extends State<NewLeaveScreen> {
               ]),
               const SizedBox(height: 12),
               TextField(controller: reason, maxLength: 200, decoration: InputDecoration(labelText: t('Reason (optional)'), filled: true, fillColor: cardColor)),
-              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: badColor))),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
               const SizedBox(height: 12),
               SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save request')))),
             ]);
