@@ -9,18 +9,44 @@ String outcomeText(String o) => switch (o) {
       _ => 'Back to class',
     };
 
-/// Read-only for now: clinic visits and vaccines that are due.
-class ClinicScreen extends StatelessWidget {
+/// Clinic visits (log a new one, which tells the parent when the child goes home or is referred) and vaccines that are due.
+bool canLogVisit(String? role) => role == 'super_admin' || role == 'branch_admin';
+
+/// Error text for a new visit, or null when fine.
+String? visitProblem(int? studentId, String complaint) {
+  if (studentId == null) return t('Pick a student.');
+  if (complaint.trim().isEmpty) return t('Write the complaint.');
+  return null;
+}
+
+class ClinicScreen extends StatefulWidget {
   const ClinicScreen({super.key, required this.api});
   final Api api;
   @override
-  Widget build(BuildContext context) => DefaultTabController(
+  State<ClinicScreen> createState() => _ClinicScreenState();
+}
+
+class _ClinicScreenState extends State<ClinicScreen> {
+  int version = 0;
+  Api get api => widget.api;
+
+  Future<void> logVisit() async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewVisitScreen(api: api)));
+    if (ok == true && mounted) setState(() => version++);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? FloatingActionButton.extended(onPressed: logVisit, icon: const Icon(Icons.add), label: Text(t('Log a visit'))) : null,
+      body: DefaultTabController(
         length: 2,
         child: Column(children: [
           Material(color: Colors.white, child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(
+                reloadKey: version,
                 load: () async => (await api.call('GET', '/clinic/visits')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['visits'] as List?) ?? []).cast<Map>();
@@ -28,7 +54,7 @@ class ClinicScreen extends StatelessWidget {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (c, i) {
@@ -77,6 +103,93 @@ class ClinicScreen extends StatelessWidget {
               ),
             ]),
           ),
+        ]),
+      ));
+}
+
+class NewVisitScreen extends StatefulWidget {
+  const NewVisitScreen({super.key, required this.api});
+  final Api api;
+  @override
+  State<NewVisitScreen> createState() => _NewVisitScreenState();
+}
+
+class _NewVisitScreenState extends State<NewVisitScreen> {
+  final search = TextEditingController(), complaint = TextEditingController(), action = TextEditingController(), med = TextEditingController(), dose = TextEditingController();
+  List<Map> found = [];
+  Map? student;
+  String outcome = 'returned_to_class';
+  String? err;
+  bool busy = false;
+
+  @override
+  void dispose() {
+    for (final x in [search, complaint, action, med, dose]) {
+      x.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> find(String q) async {
+    if (q.trim().isEmpty) return setState(() => found = []);
+    try {
+      final r = await widget.api.call('GET', '/students?q=${Uri.encodeQueryComponent(q.trim())}') as Map;
+      if (mounted) setState(() {
+        found = ((r['students'] as List?) ?? []).cast<Map>().take(8).toList();
+        err = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => err = niceError(e));
+    }
+  }
+
+  Future<void> save() async {
+    final p = visitProblem(student?['id'] as int?, complaint.text);
+    if (p != null) return setState(() => err = p);
+    if (outcome != 'returned_to_class') {
+      final ok = await confirm(context, 'Tell the parent?', '${student!['full_name']}: ${t(outcomeText(outcome))}. ${t('The parent gets a message.')}', ok: 'Save and tell');
+      if (!ok) return;
+    }
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      await widget.api.call('POST', '/clinic/visits', body: {'student_id': student!['id'], 'complaint': complaint.text.trim(), 'action': action.text.trim(), 'medication': med.text.trim(), 'dose': dose.text.trim(), 'outcome': outcome});
+      if (mounted) {
+        showMsg(context, t('Visit saved.'));
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) setState(() {
+        busy = false;
+        err = niceError(e);
+      });
+    }
+  }
+
+  InputDecoration deco(String l) => InputDecoration(labelText: t(l), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('Log a visit'))),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          if (student == null) ...[
+            TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+            for (final x in found) Card(child: ListTile(title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x))),
+          ] else
+            Card(child: ListTile(leading: const Icon(Icons.person), title: Text('${student!['full_name']}'), subtitle: Text('${student!['student_no']}'), trailing: TextButton(onPressed: () => setState(() => student = null), child: Text(t('Change'))))),
+          const SizedBox(height: 12),
+          TextField(controller: complaint, decoration: deco('Complaint')),
+          const SizedBox(height: 12),
+          TextField(controller: action, decoration: deco('Action taken')),
+          const SizedBox(height: 12),
+          Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
+          const SizedBox(height: 12),
+          Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: badColor))),
+          const SizedBox(height: 16),
+          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
         ]),
       );
 }
