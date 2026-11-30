@@ -35,6 +35,16 @@
     if (!res.ok) throw new Error(j.error || 'Request failed (' + res.status + ')');
     return j;
   }
+  // Keep a signed-in person signed in: when under 3 hours are left, swap the token for a fresh one (server caps this at 7 days from sign-in).
+  let refreshing = false;
+  async function refreshSession() {
+    if (!session || refreshing) return;
+    let exp = 0; try { exp = JSON.parse(atob(session.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp; } catch { return; }
+    if (exp - Date.now() > 3 * 3600e3) return;
+    refreshing = true;
+    try { const r = await fetch('/api/v1/session/refresh', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.token }, body: '{}' }); if (r.ok) { const j = await r.json(); save({ ...session, token: j.token, user: j.user }); } } catch { /* try again later */ } finally { refreshing = false; }
+  }
+  setInterval(refreshSession, 10 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSession(); });
   const toast = (msg) => { const t = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); setTimeout(() => t.remove(), 6000); };
   function modal(title, body) { const dlg = h('dialog', {}, h('h1', {}, title), body); dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); return dlg; }
   const errBox = () => h('div', { class: 'err', role: 'alert', hidden: true });
@@ -83,7 +93,7 @@
         field('First branch code (e.g. RYD)', 'branch_code', { required: true, max: 10 }), field('First branch name', 'branch_name', { required: true }), field('City', 'city'),
         needsKey ? field('Setup key', 'setup_key', { type: 'password', required: true }) : null], async (v) => { save(await api('POST', '/setup', v)); render(); }, 'Create owner account')
       : form([field('Username', 'username', { required: true, auto: 'username' }), field('Password', 'password', { type: 'password', auto: 'current-password' }), field('Authentication code (only if two-factor is on)', 'code', { auto: 'one-time-code', max: 8 })], async (v) => { save(await api('POST', '/login', v)); location.hash = '#/'; render(); }, 'Sign in');
-    $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('p', {}, h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f), needs ? null : h('p', {}, h('a', { href: '#/apply' }, 'Applying for a place? Apply here'))));
+    $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'MIS Smart Campus'), h('p', {}, h('button', { class: 'btn sm alt', type: 'button', onclick: () => { window.MIS_I18N.set(window.MIS_I18N.lang() === 'ar' ? 'en' : 'ar'); render(); } }, window.MIS_I18N.lang() === 'ar' ? 'English' : 'العربية')), h('div', { class: 'card' }, needs ? h('p', { class: 'note' }, 'First run. This account becomes the owner (super admin) and can add branches and staff.') : null, f), needs ? null : h('p', {}, h('a', { href: '#/apply' }, 'Applying for a place? Apply here'), ' · ', h('a', { href: '#/driver' }, 'Bus driver'))));
   }
 
   // ---------- shell ----------
@@ -803,6 +813,7 @@
       const d = await api('GET', '/transport/routes/' + id), r = d.route;
       out.append(h('p', {}, h('a', { href: '#/transport' }, 'Back')), h('div', { class: 'card' }, h('h2', {}, r.name), h('p', { class: 'muted small' }, [r.plate, r.driver_name, r.driver_phone].filter(Boolean).join(' · ') + ' · ' + d.riders.length + ' of ' + r.capacity + ' seats'),
         h('div', { class: 'actions' }, w ? h('button', { class: 'btn sm', onclick: () => dialogForm('Add stop', [field('Name', 'name', { required: true, max: 80 }), field('Stop number', 'seq', { type: 'number', min: 1, value: d.stops.length + 1 }), field('Pickup time', 'pickup_time', { type: 'time', value: '06:45' })], (v) => api('POST', '/transport/routes/' + id + '/stops', v), 'Save') }, 'Add stop') : null,
+          w ? h('button', { class: 'btn sm alt', onclick: async () => { const cur = (await api('GET', '/transport/routes/' + id + '/driver')).driver; dialogForm('Driver login' + (cur && cur.active ? ' (now: ' + cur.username + ')' : ''), [field('Driver name', 'name', { required: true, max: 80, value: cur ? cur.name : '' }), field('Username', 'username', { required: true, max: 40, value: cur ? cur.username : '' }), field('Password (8 or more)', 'password', { type: 'password', required: true, max: 200, auto: 'new-password' })], (v) => api('POST', '/transport/routes/' + id + '/driver', v), 'Save login'); } }, 'Driver login') : null,
           w && d.stops.length ? h('button', { class: 'btn sm alt', onclick: async () => { const sd = await api('GET', '/students'); dialogForm('Assign a student', [field('Student', 'student_id', { options: opt(sd.students, (x) => x.full_name + ' (' + x.student_no + ')') }), field('Stop', 'stop_id', { options: opt(d.stops, (x) => x.seq + '. ' + x.name + ' ' + x.pickup_time) })], (v) => api('POST', '/transport/riders', { student_id: Number(v.student_id), route_id: Number(id), stop_id: Number(v.stop_id) }), 'Assign'); } }, 'Assign student') : null,
           h('button', { class: 'btn sm alt', onclick: () => download('transport') }, 'CSV'))),
         h('div', { class: 'card' }, h('h2', {}, 'Stops'), d.stops.length ? d.stops.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, x.seq + '. ' + x.name), h('b', {}, x.pickup_time))) : h('p', { class: 'muted' }, 'No stops yet.')),
@@ -1202,6 +1213,22 @@
 
 
   // ---------- public admissions form (no login) ----------
+  // ----- bus driver: own login, own token, own route only -----
+  async function driverScreen() {
+    const KEY = 'mis-driver', tok = () => sessionStorage.getItem(KEY);
+    const call = async (method, path, body) => { const r = await fetch('/api/v1' + path, { method, headers: { 'content-type': 'application/json', ...(tok() ? { authorization: 'Bearer ' + tok() } : {}) }, body: body ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); if (r.status === 401 && tok() && path !== '/driver/login') { sessionStorage.removeItem(KEY); driverScreen(); throw new Error('Please sign in again'); } if (!r.ok) throw new Error(j.error || 'Request failed'); return j; };
+    const wrap = (...k) => $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'Bus driver'), ...k, h('p', {}, h('a', { href: '#/' }, 'Staff and parents: sign in'))));
+    if (!tok()) {
+      const err = errBox(), f = form([field('Username', 'username', { required: true, max: 40, auto: 'username' }), field('Password', 'password', { type: 'password', required: true, max: 200, auto: 'current-password' })], async (v) => { try { const r = await call('POST', '/driver/login', v); sessionStorage.setItem(KEY, r.token); driverScreen(); } catch (e) { err.hidden = false; err.textContent = e.message; } }, 'Sign in');
+      return wrap(h('div', { class: 'card' }, f, err));
+    }
+    let d; try { d = await call('GET', '/driver/route'); } catch (e) { return; }
+    const mark = async (x, kind) => { try { await call('POST', '/driver/log', { student_id: x.id, kind }); toast(x.full_name + ' saved'); driverScreen(); } catch (e) { toast(e.message); } };
+    const label = { boarded: 'On the bus', dropped_off: 'Dropped off', absent: 'Absent' };
+    const rows = d.riders.map((x) => { const done = (x.today || '').split(',').filter(Boolean); return h('div', { class: 'item', style: 'flex-wrap:wrap' }, h('div', { class: 'main' }, h('b', {}, x.full_name), h('div', { class: 'muted small' }, x.seq + '. ' + x.stop)), done.length ? badge(done.map((k) => label[k]).join(', '), 'ok') : null,
+      h('div', { class: 'actions', style: 'width:100%;margin-top:6px' }, ['boarded', 'dropped_off', 'absent'].filter((k) => !done.includes(k)).map((k) => h('button', { class: k === 'absent' ? 'btn sm alt' : 'btn sm', onclick: () => mark(x, k) }, k === 'boarded' ? 'Got on' : k === 'dropped_off' ? 'Dropped off' : 'Absent')))); });
+    wrap(h('p', { class: 'muted' }, d.driver + ' · ' + d.route.name + (d.route.plate ? ' · ' + d.route.plate : '')), h('div', { class: 'card' }, d.riders.length ? rows : h('p', { class: 'muted' }, 'No students on this bus yet.')), h('p', {}, h('button', { class: 'btn alt', onclick: () => driverScreen() }, 'Refresh'), ' ', h('button', { class: 'btn alt', onclick: () => { sessionStorage.removeItem(KEY); driverScreen(); } }, 'Sign out')), h('p', { class: 'muted small' }, 'Parents get a message when you tap. GPS tracking is not included.'));
+  }
   async function applyScreen() {
     let d; try { d = await api('GET', '/public/admissions'); } catch (e) { $app.replaceChildren(h('div', { class: 'auth' }, h('div', { class: 'err' }, e.message))); return; }
     const wrap = (...k) => $app.replaceChildren(h('div', { class: 'auth' }, h('h1', {}, 'Apply to the school'), ...k, h('p', {}, h('a', { href: '#/' }, 'Staff and parents: sign in'))));
@@ -1230,6 +1257,7 @@
   setInterval(() => { if (!document.hidden) updateChatBadge(); }, 20000);
   async function render() {
     if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+    if (/^#\/driver/.test(location.hash)) return driverScreen();
     if (!session && /^#\/apply/.test(location.hash)) return applyScreen();
     if (!session) return authScreen();
     try {
