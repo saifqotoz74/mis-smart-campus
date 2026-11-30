@@ -58,3 +58,11 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - New shared `InlineError` and `InlineOk`: icon plus words on a soft ground. 34 error lines across forms, sheets and lists use them instead of bare red text. Smart ID lookup result uses InlineOk.
 - Student detail: avatar tint, display-font figures in the report card, progress bars on the token track, tabular numbers.
 - Remaining spinners in screens are skeleton loaders.
+
+## R7 (3.6.0+27): individual HR, library and clinic layouts
+- HR staff: headcount hero, profile cards with avatar, role, department and salary on a separate footer. Leave: pending count hero, date/reason block and decision controls. Existing confirmation flow preserved.
+- Library catalog: book-spine illustration, title and author hierarchy, availability below the title rather than squeezed into a trailing column. Book detail: tinted title block with book icon and ISBN.
+- Clinic visits: patient identity header, date, complaint label, treatment details and separate outcome pill.
+- Inspected 420x900 Flutter renders in English and Arabic for staff, leave, catalog, book detail and visits. Test fixtures are synthetic. English button fonts were explicitly supplied to avoid the widget-test Ahem font; this does not replace device verification.
+- Other HR tabs, library desk/loans, clinic new-visit form and vaccine list still need individual layout work.
+- Review corrections: unavailable catalog books now say Not available with a block icon and terracotta chip. The initial hard FAB outline and English staff heading were render-fixture issues; regenerated captures preserve the production theme/shadows and initialize language before headings.
