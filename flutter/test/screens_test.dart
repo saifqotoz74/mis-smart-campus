@@ -15,6 +15,8 @@ import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/questions.dart';
 import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/quiz.dart';
+import 'package:mis_campus/files.dart';
 import 'package:mis_campus/screens/teaching.dart';
 import 'package:mis_campus/screens/office.dart';
 import 'package:mis_campus/screens/academics.dart';
@@ -80,6 +82,7 @@ void main() {
   batch9();
   batch10();
   batch11();
+  batch12();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -923,5 +926,111 @@ void batch11() {
     await t.tap(find.widgetWithText(FilledButton, 'Approve').last);
     await t.pumpAndSettle();
     expect(log.firstWhere((l) => l.startsWith('POST /lesson-plans/4/review')), contains('"decision":"approved"'));
+  });
+}
+
+Api fake12(String role, List<String> log, {String? deadline}) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (p == '/lms/quizzes/3/start') return j({'run_id': 11, 'started_at': '2026-11-30T10:00:00Z', 'deadline': deadline, 'server_time': '2026-11-30T10:00:05Z', 'questions': [{'id': 21, 'text': '2 + 2?', 'kind': 'mc', 'points': 1, 'options': ['3', '4']}, {'id': 22, 'text': 'Explain fractions', 'kind': 'written', 'points': 2, 'options': []}]});
+    if (p == '/lms/quizzes/3/attempt') return j({'attempt_id': 1, 'points': 1, 'total': 3, 'pct': 33, 'passed': false, 'pending': true, 'pass_pct': 50, 'note': '', 'review': [{'id': 21, 'kind': 'mc', 'text': '2 + 2?', 'options': ['3', '4'], 'chosen': 1, 'correct_index': 1, 'right': true}, {'id': 22, 'kind': 'written', 'text': 'Explain fractions', 'answer': 'Parts of a whole'}]});
+    if (p == '/my/homework/5/submit') return j({'late': false});
+    if (p == '/students') return j({'students': [{'id': 7, 'full_name': 'Omar', 'student_no': 'S9'}]});
+    if (p == '/clinic/visits' && r.method == 'POST') return j({'id': 1});
+    if (p == '/clinic/visits') return j({'visits': []});
+    if (p == '/clinic/overdue') return j({'overdue': []});
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1};
+  return api;
+}
+
+void batch12() {
+  test('file check', () {
+    expect(mimeOf('a.PDF'), 'application/pdf');
+    expect(mimeOf('a.exe'), null);
+    expect(fileProblem('a.exe', 10), isNotNull);
+    expect(fileProblem('a.png', 400 * 1024), isNotNull);
+    expect(fileProblem('a.png', 1000), null);
+  });
+
+  test('quiz helpers', () {
+    final qs = [{'id': 1}, {'id': 2}, {'id': 3}];
+    expect(unansweredQuestions(qs, {1: 0, 2: ' '}), 2);
+    expect(unansweredQuestions(qs, {1: 0, 2: 'x', 3: 1}), 0);
+    expect(clock(125), '02:05');
+    expect(clock(-3), '00:00');
+  });
+
+  test('visit check', () {
+    expect(visitProblem(null, 'x'), isNotNull);
+    expect(visitProblem(1, ' '), isNotNull);
+    expect(visitProblem(1, 'Headache'), null);
+    expect(canLogVisit('branch_admin'), true);
+    expect(canLogVisit('principal'), false);
+  });
+
+  testWidgets('quiz: answers go with the run id only after confirming', (t) async {
+    final log = <String>[];
+    await boot(t, QuizScreen(api: fake12('student', log), id: 3, title: 'Quiz 1'), ar: false);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    await t.pumpAndSettle();
+    await t.tap(find.text('4'));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Hand in'));
+    await t.pumpAndSettle();
+    expect(find.text('Hand in this quiz?'), findsOneWidget);
+    expect(find.text('1 questions are not answered.'), findsOneWidget);
+    expect(log.any((l) => l.contains('/attempt')), false);
+    await t.tap(find.widgetWithText(FilledButton, 'Hand in').last);
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.contains('/attempt'));
+    expect(post, contains('"run_id":11'));
+    expect(post, contains('"21":1'));
+    expect(find.text('33%'), findsOneWidget);
+    expect(find.text('Waiting for your teacher'), findsOneWidget);
+  });
+
+  testWidgets('homework: attach a file and it is sent with the answer', (t) async {
+    final old = attachmentPicker;
+    attachmentPicker = () async => {'file_data': 'QUJD', 'file_mime': 'text/plain', 'file_name': 'work.txt'};
+    addTearDown(() => attachmentPicker = old);
+    await boot(t, MyHomeworkScreen(api: fake2()), ar: false);
+    await t.tap(find.text('HW1'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Attach a file'));
+    await t.pumpAndSettle();
+    expect(find.text('work.txt'), findsOneWidget);
+    await t.tap(find.text('Hand in'));
+    await t.pumpAndSettle();
+    expect(find.text('Handed in.'), findsOneWidget);
+  });
+
+  testWidgets('clinic: log a visit, parent is told first when sent home', (t) async {
+    final log = <String>[];
+    await boot(t, ClinicScreen(api: fake12('branch_admin', log)), ar: false);
+    await t.tap(find.text('Log a visit'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'Omar');
+    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Omar').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Complaint'), 'Headache');
+    await t.tap(find.text('Back to class'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Sent home').last);
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.text('Tell the parent?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('POST /clinic/visits')), false);
+    await t.tap(find.text('Save and tell'));
+    await t.pumpAndSettle();
+    final post = log.firstWhere((l) => l.startsWith('POST /clinic/visits'));
+    expect(post, contains('"student_id":7'));
+    expect(post, contains('"outcome":"sent_home"'));
   });
 }
