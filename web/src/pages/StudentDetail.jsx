@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
+import StudentEdit from './StudentEdit.jsx';
 import { api, useLoad, Screen, Card, Stat, Badge, t } from '../ui.jsx';
 
 export default function StudentDetail({ parts }) {
   const id = parts[1];
-  const st = useLoad(() => api('GET', '/students/' + encodeURIComponent(id)), [id]);
+  const [n, setN] = useState(0);
+  const st = useLoad(() => api('GET', '/students/' + encodeURIComponent(id)), [id, n]);
   return (
     <Screen state={st}>{(d) => {
       const s = d.student;
@@ -29,7 +31,8 @@ export default function StudentDetail({ parts }) {
           ))}</Card>
           {d.fees && d.fees.billed != null && (<><h2>{t('Fees')}</h2>
             <Card><p>{t('Billed') + ': ' + (d.fees.billed / 100).toFixed(2) + ' · ' + t('Paid') + ': ' + (d.fees.paid / 100).toFixed(2)}</p></Card></>)}
-          <p><a className="btn" href={'/#/student/' + s.id}>{t('Edit in classic version')}</a></p>
+          <StudentEdit key={n} s={s} onDone={() => setN(n + 1)} />
+          <p><a className="btn alt" href={'/#/student/' + s.id}>{t('Open in classic version')}</a></p>
         </div>
       );
     }}</Screen>
