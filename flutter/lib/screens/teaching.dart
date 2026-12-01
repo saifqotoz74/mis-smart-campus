@@ -52,15 +52,16 @@ class _QueueState extends State<_Queue> {
               Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing waiting. All marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
               SectionTitle(tf('Homework hand-ins ({n})', {'n': '${hw.length}'})),
               for (final x in hw)
-                RowCard(leading: const Icon(Icons.cast_for_education_outlined), 
-                    title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text([x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')),
-                    trailing: const Icon(Icons.chevron_right),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.cast_for_education_outlined,
+                    title: '${x['full_name']}',
+                    lines: [[x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')],
+                    trailing: const Icon(Icons.chevron_right, color: ink3),
                     onTap: () async {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => SubmissionsScreen(api: widget.api, id: x['homework_id'] as int, title: '${x['title']}')));
                       if (mounted) setState(() => v++);
                     },
-                  ),
+                  )),
               SectionTitle(tf('Written quiz answers ({n})', {'n': '${wr.length}'})),
               if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: ink2, fontSize: 13)),
               for (final x in wr) RowCard(leading: const Icon(Icons.cast_for_education_outlined), title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text([x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · '))),
