@@ -795,4 +795,5 @@ const Map<String, String> arExtra = {
   "Latest": "الأحدث",
   "Emergency alerts": "تنبيهات طارئة",
   "I got it": "فهمت",
+  "Open notifications": "فتح الإشعارات",
 };
