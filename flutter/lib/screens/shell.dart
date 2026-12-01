@@ -32,6 +32,7 @@ import 'homework.dart';
 import 'timetable.dart';
 import 'grades.dart';
 import 'home.dart';
+import 'notifications.dart';
 import 'students.dart';
 
 class Shell extends StatefulWidget {
@@ -243,7 +244,7 @@ class _ShellState extends State<Shell> {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        actions: [IconButton(tooltip: I18n.i.ar ? 'English' : 'العربية', icon: const Icon(Icons.translate), onPressed: () => I18n.i.setArabic(!I18n.i.ar)), const SizedBox(width: 4)],
+        actions: [NotificationBell(api: widget.api), IconButton(tooltip: I18n.i.ar ? 'English' : 'العربية', icon: const Icon(Icons.translate), onPressed: () => I18n.i.setArabic(!I18n.i.ar)), const SizedBox(width: 4)],
       ),
       body: Column(children: [const OfflineBanner(), Expanded(child: page(route))]),
       bottomNavigationBar: SafeArea(
