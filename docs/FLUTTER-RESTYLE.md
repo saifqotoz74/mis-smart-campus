@@ -108,3 +108,13 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Cafeteria Best sellers: card with quantity pill. Academics Grade levels and Subjects: cards with curriculum and code pills.
 - Kept as list rows on purpose: the cafeteria sale menu (quantity steppers), the student search results and the per-day sales rows, since they are pickers or compact tables.
 - No new text, behavior, routes or test hooks changed.
+
+## R14 (3.13.0+34): the remaining display lists
+- InfoCard can show a number in its tile (route stops). Rows with no second line center vertically.
+- Admin: Export CSV and branches (Active pill with check, Closed pill with block). Export screen: one card per list.
+- Dashboards teacher workload. Event registrations (Checked in pill or Check in button). Homework submissions (check, pencil or hourglass tile). 
+- HR employee reviews (star tile, average) and trainings (Expired, Completed or Enrolled pill with icon). Payroll payslips (base, allowances and deductions on their own lines, net as the figure).
+- Inventory history (red or green tile, +/- figure always left-to-right in Arabic). Office alumni. Procurement request items. Quiz review (tile shows right, wrong or written). Smart ID issue picker. Teaching written answers.
+- Transport stops (numbered tile, time pill) and riders. Library reservations (ready or waiting pill with icon). Import errors (red tile).
+- Left as list rows by decision: cafeteria sale menu (steppers), student search results in clinic and cafeteria, per-day sales rows, library desk copies.
+- No new text, behavior, routes or test hooks changed.
