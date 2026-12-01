@@ -31,7 +31,7 @@ class ExportScreen extends StatelessWidget {
         body: ListView(padding: const EdgeInsets.all(gutter), children: [
           Padding(padding: const EdgeInsets.all(8), child: Text(t('Pick a list. You can copy it and paste it into a spreadsheet.'), style: const TextStyle(color: ink2))),
           for (final k in exportKinds)
-            RowCard(minVerticalPadding: 12, leading: const Icon(Icons.table_chart_outlined), title: Text(t(k.$2)), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: api, path: k.$3, title: k.$2)))),
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.table_chart_outlined, tint: infoTint, iconColor: infoColor, title: t(k.$2), trailing: const Icon(Icons.chevron_right, color: ink3), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: api, path: k.$3, title: k.$2))))),
         ]),
       );
 }
