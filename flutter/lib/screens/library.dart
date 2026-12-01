@@ -310,24 +310,30 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
               SectionTitle(t('My loans')),
               if (loans.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No loans yet.'))),
               for (final l in loans)
-                RowCard(leading: const Icon(Icons.menu_book_outlined), 
-                    title: Text('${l['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${t('Due')} ${l['due_on']}'),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.menu_book_outlined,
+                    tint: l['returned_on'] == null && '${l['due_on']}'.compareTo(today) < 0 ? const Color(0xFFF1E0DC) : brandTint,
+                    iconColor: l['returned_on'] == null && '${l['due_on']}'.compareTo(today) < 0 ? badColor : brandDark,
+                    title: '${l['title']}',
+                    lines: ['${t('Due')} ${l['due_on']}'],
                     trailing: l['returned_on'] != null
-                        ? Pill(t('Returned'), color: okColor)
-                        : ('${l['due_on']}'.compareTo(today) < 0 ? Pill(t('Overdue'), color: badColor) : Pill(t('On loan'), color: infoColor)),
-                  ),
+                        ? Pill(t('Returned'), color: okColor, icon: Icons.check_circle)
+                        : ('${l['due_on']}'.compareTo(today) < 0 ? Pill(t('Overdue'), color: badColor, icon: Icons.error_outline) : Pill(t('On loan'), color: infoColor, icon: Icons.schedule)),
+                  )),
               if (res.isNotEmpty) SectionTitle(t('Reservations')),
               for (final r in res) RowCard(leading: const Icon(Icons.menu_book_outlined), title: Text('${r['title']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor)),
               SectionTitle(t('Catalogue')),
               for (final b in cat)
-                RowCard(leading: const Icon(Icons.menu_book_outlined), 
-                    title: Text('${b['title']}'),
-                    subtitle: Text('${b['author'] ?? ''}'),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.auto_stories_outlined,
+                    tint: infoTint,
+                    iconColor: infoColor,
+                    title: '${b['title']}',
+                    lines: ['${b['author'] ?? ''}'],
                     trailing: ((b['available'] as num?) ?? 0) > 0
-                        ? Pill(t('Available'), color: okColor)
+                        ? Pill(t('Available'), color: okColor, icon: Icons.check_circle)
                         : OutlinedButton(onPressed: () => reserve(b), child: Text(t('Reserve'))),
-                  ),
+                  )),
             ]),
           );
         },
