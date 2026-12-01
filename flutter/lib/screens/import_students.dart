@@ -116,7 +116,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t('Import students'))),
       body: ListView(padding: const EdgeInsets.all(gutter), children: [
-        Text(t('One student per row. Columns: full_name, dob (YYYY-MM-DD), gender (male or female). Optional: national_id, nationality, medical_notes.'), style: const TextStyle(color: ink2)),
+        MixedText(t('One student per row. Columns: full_name, dob (YYYY-MM-DD), gender (male or female). Optional: national_id, nationality, medical_notes.'), style: const TextStyle(color: ink2)),
         const SizedBox(height: 12),
         BranchField(api: widget.api, value: branch, onChanged: (v) => setState(() {
               branch = v;
@@ -146,7 +146,8 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
             StatTile('$valid', t('Ready'), color: okColor),
             StatTile('${errors.length}', t('Problems'), color: errors.isEmpty ? okColor : badColor),
           ]),
-          for (final e in errors) RowCard(dense: true, leading: const Icon(Icons.error_outline, color: badColor), title: Text('${t('Row')} ${e['row']}'), subtitle: Text('${e['error']}')),
+          if (errors.isNotEmpty) const SizedBox(height: 10),
+          for (final e in errors) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.error_outline, tint: const Color(0xFFF1E0DC), iconColor: badColor, title: '${t('Row')} ${e['row']}', lines: ['${e['error']}'])),
           if (errors.isEmpty && valid > 0) Padding(padding: const EdgeInsets.only(top: 12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : run, child: Text(tf('Import {n} students', {'n': '$valid'}))))),
           if (errors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('Fix these rows and check again. Nothing was added.'), style: const TextStyle(color: ink2))),
         ],
