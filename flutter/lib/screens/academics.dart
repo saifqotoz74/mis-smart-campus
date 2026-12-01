@@ -69,16 +69,17 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
         Widget none() => Padding(padding: const EdgeInsets.all(8), child: Text(t('None yet.')));
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(gutter), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
             if (err != null) InlineError(err!),
             SectionTitle(t('Academic years')),
             if (ls('years').isEmpty) none(),
             for (final y in ls('years'))
-              RowCard(leading: const Icon(Icons.account_balance_outlined), 
-                  title: Text('${y['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${y['starts_on']} - ${y['ends_on']}${((y['terms'] as List?) ?? []).isEmpty ? '' : '\n${((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')}'}'),
-                  trailing: y['current'] == true || y['current'] == 1 ? Pill(t('Current'), color: okColor) : w ? OutlinedButton(onPressed: () => makeCurrent(y), child: Text(t('Make current'))) : null,
-                ),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                icon: Icons.calendar_month_outlined,
+                title: '${y['name']}',
+                lines: ['${y['starts_on']} - ${y['ends_on']}', if (((y['terms'] as List?) ?? []).isNotEmpty) ((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')],
+                trailing: y['current'] == true || y['current'] == 1 ? Pill(t('Current'), color: okColor, icon: Icons.check_circle) : w ? OutlinedButton(onPressed: () => makeCurrent(y), child: Text(t('Make current'))) : null,
+              )),
             SectionTitle(t('Grade levels')),
             if (ls('grades').isEmpty) none(),
             for (final g in ls('grades')) RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${g['name']}'), trailing: Pill('${g['curriculum']}')),
@@ -88,7 +89,13 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
             SectionTitle(t('Classes')),
             if (ls('classes').isEmpty) none(),
             for (final k in ls('classes'))
-              RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${k['grade_name']} ${k['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}')),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                icon: Icons.groups_outlined,
+                tint: infoTint,
+                iconColor: infoColor,
+                title: '${k['grade_name']} ${k['name']}',
+                lines: ['${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}'],
+              )),
           ]),
         );
       },
