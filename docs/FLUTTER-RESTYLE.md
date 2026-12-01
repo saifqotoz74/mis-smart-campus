@@ -91,3 +91,12 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Assets: card per asset with a device tile, tag and place, book value in the display font, and a purchase line with the cost.
 - Cafeteria menu: card per item with a tile, category, price in the display font, a Hidden pill with an eye icon, and the allergen line with a warning icon.
 - No new text, behavior, routes or test hooks changed.
+
+## R12 (3.11.0+32): transport, admissions, academics, visitors, procurement, admin, smart ID, teaching and insights lists
+- Shared InfoCard (tinted icon tile, title, quiet lines, status pill, optional footer) used by every list below. Empty lines are skipped.
+- Transport routes: bus tile, plate and driver, riders pill. Admissions: applicant card with grade, year, status pill and guardian footer.
+- Academics: calendar tile for years (Current pill with check), class cards with enrolment and homeroom. Visitors: badge tile with inside or left pill.
+- Procurement: request cards with status and total in the footer; order cards with Receive or status pill; supplier cards with an on-time pill.
+- Admin users, Smart ID cards (Deactivated pill with a block icon and red tile), teacher homework hand-ins, and students-to-check-on in Insights.
+- Lists with a floating button now leave room under the last card.
+- No new text, behavior, routes or test hooks changed.
