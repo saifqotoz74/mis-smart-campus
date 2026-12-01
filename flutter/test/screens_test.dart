@@ -130,6 +130,7 @@ void main() {
   restyle11();
   restyle12();
   restyle13();
+  restyle14();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2375,5 +2376,21 @@ void restyle13() {
     await bootApp(tester, Scaffold(body: LmsStatsScreen(api: fake9('principal', []))));
     await tester.scrollUntilVisible(find.text('Omar'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('10%'), findsOneWidget);
+  });
+}
+
+void restyle14() {
+  testWidgets('R14 payslip card lists base, allowances, deductions on their own lines', (tester) async {
+    await bootApp(tester, Scaffold(body: PayrollRunScreen(api: fake18('branch_admin', []), id: 2)));
+    expect(find.text('Hana'), findsOneWidget);
+    expect(find.textContaining('Base:'), findsOneWidget);
+    expect(find.textContaining('Allowances:'), findsOneWidget);
+    expect(find.textContaining('Deductions:'), findsOneWidget);
+  });
+  testWidgets('R14 route stops show a number tile, the stop name and the pickup time', (tester) async {
+    await bootApp(tester, Scaffold(body: RouteScreen(api: fake5('branch_admin', []), id: 2)));
+    expect(find.text('Gate'), findsWidgets);
+    expect(find.text('07:00'), findsWidgets);
+    expect(find.text('1'), findsWidgets);
   });
 }
