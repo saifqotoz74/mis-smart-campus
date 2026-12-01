@@ -274,7 +274,7 @@ class _RequestScreenState extends State<RequestScreen> {
                 if ('${p['reason'] ?? ''}'.isNotEmpty) Text('${p['reason']}'),
               ]),
               SectionTitle(t('Items')),
-              for (final l in lines) RowCard(leading: const Icon(Icons.shopping_cart_outlined), title: Text('${l['description']}'), subtitle: Text('${l['qty']} x ${money(l['unit_cost_cents'] as num?)}'), trailing: Text(money(((l['qty'] as num?) ?? 0) * ((l['unit_cost_cents'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w800))),
+              for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.shopping_cart_outlined, title: '${l['description']}', lines: [isoLtr('${l['qty']} x ${money(l['unit_cost_cents'] as num?)}')], trailing: Text(money(((l['qty'] as num?) ?? 0) * ((l['unit_cost_cents'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)))),
               if (apps.isNotEmpty) SectionTitle(t('Decisions')),
               for (final a in apps) Text('${t('Level')} ${a['level']}: ${t('${a['decision']}')} · ${a['by']}${'${a['note'] ?? ''}'.isEmpty ? '' : ' (${a['note']})'}'),
               if (o != null) ...[SectionTitle(t('Order')), Text('${o['supplier']} · ${t('Expected on')} ${o['expected_on']} · ${t('${o['status']}')}')],
