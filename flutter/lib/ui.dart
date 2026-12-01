@@ -212,7 +212,7 @@ class _LoaderState<T> extends State<Loader<T>> {
 
   Future<void> reload() async {
     final n = widget.load();
-    setState(() => f = n);
+    setState(() { f = n; });
     try {
       await n;
     } catch (_) {}
