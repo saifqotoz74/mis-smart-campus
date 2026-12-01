@@ -37,4 +37,18 @@ void main() {
     expect(api.token, null);
     expect(out, true);
   });
+  test('logout runs the push hook once, before the token is cleared', () async {
+    final calls = <String>[];
+    late Api api;
+    api = Api(client: MockClient((r) async {
+      calls.add('${r.url.path}:${api.token}');
+      return http.Response('{}', 200);
+    }));
+    api.token = 't9';
+    api.beforeLogout = () async => calls.add('hook:${api.token}');
+    await api.logout();
+    expect(calls.first, 'hook:t9');
+    expect(api.token, null);
+    expect(api.beforeLogout, null);
+  });
 }
