@@ -139,13 +139,14 @@ class _EventScreenState extends State<EventScreen> {
                 SectionTitle(t('Registered')),
                 if (regs.isEmpty) Text(t('Nobody has registered yet.')),
                 for (final r in regs)
-                  RowCard(leading: const Icon(Icons.event_outlined), 
-                      title: Text('${r['full_name']}'),
-                      subtitle: Text('${r['student_no']}'),
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                      icon: Icons.person_outline,
+                      title: '${r['full_name']}',
+                      lines: ['${r['student_no']}'],
                       trailing: '${r['checked_in_at'] ?? ''}'.isNotEmpty
                           ? Pill(t('Checked in'), color: okColor, icon: Icons.check_circle)
                           : (canWrite ? OutlinedButton(onPressed: () => checkIn(r), child: Text(t('Check in'))) : null),
-                    ),
+                    )),
               ]),
             );
           },
