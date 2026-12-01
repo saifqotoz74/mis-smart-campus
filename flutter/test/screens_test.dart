@@ -177,7 +177,7 @@ void main() {
   testWidgets('attendance shows a plain error with retry', (t) async {
     final api = Api(client: MockClient((r) async => j({'error': 'Class not found'}, 404)))..token = 'x';
     await boot(t, AttendanceScreen(api: api));
-    expect(find.text('Class not found'), findsWidgets);
+    expect(find.text('لم يتم العثور على الفصل'), findsWidgets);
   });
 
   testWidgets('scores: validates and saves only typed changes', (t) async {
