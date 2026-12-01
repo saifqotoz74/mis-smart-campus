@@ -129,6 +129,7 @@ void main() {
   restyle10();
   restyle11();
   restyle12();
+  restyle13();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2359,5 +2360,20 @@ void restyle12() {
     expect(find.text('Markers'), findsOneWidget);
     expect(find.text('Mona'), findsOneWidget);
     expect(find.text('250.00'), findsOneWidget);
+  });
+}
+
+void restyle13() {
+  testWidgets('R13 my library loan card shows Overdue with an icon and the catalogue keeps Reserve', (tester) async {
+    await bootApp(tester, Scaffold(body: MyLibraryScreen(api: fake4('student', []))));
+    expect(find.text('Old book'), findsOneWidget);
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsWidgets);
+    expect(find.text('Reserve'), findsOneWidget);
+  });
+  testWidgets('R13 LMS statistics lists a student to check on with progress', (tester) async {
+    await bootApp(tester, Scaffold(body: LmsStatsScreen(api: fake9('principal', []))));
+    await tester.scrollUntilVisible(find.text('Omar'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('10%'), findsOneWidget);
   });
 }
