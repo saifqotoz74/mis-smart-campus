@@ -7,6 +7,54 @@ import 'theme.dart';
 export 'theme.dart';
 
 /// Plain-language message for any error. Never blames the user.
+final _arabicLetter = RegExp(r'[\u0600-\u06FF]');
+final _latinToken = RegExp(r'[A-Za-z0-9][A-Za-z0-9_\-.]*(?: \([^)]*\))?');
+
+/// In Arabic, keeps text that has no Arabic in it (maths, units, codes, names) in its own left-to-right order.
+String isoLtr(String s) {
+  if (!I18n.i.ar || s.isEmpty || _arabicLetter.hasMatch(s)) return s;
+  if (!RegExp(r'[A-Za-z0-9]').hasMatch(s)) return s;
+  return '\u2066$s\u2069';
+}
+
+/// In Arabic, isolates each Latin word or number inside an Arabic sentence so lists of column names keep their order.
+String isoLatin(String s) {
+  if (!I18n.i.ar) return s;
+  return s.replaceAllMapped(_latinToken, (m) => '\u2066${m[0]}\u2069');
+}
+
+/// Text with no Arabic letters (maths, codes) in Arabic mode: forced left-to-right, kept on the right edge.
+Widget _ltrAware(String s, TextStyle? style) {
+  if (!I18n.i.ar || _arabicLetter.hasMatch(s) || !RegExp(r'[A-Za-z0-9]').hasMatch(s)) return Text(s, style: style);
+  return SizedBox(width: double.infinity, child: Directionality(textDirection: TextDirection.ltr, child: Text(s, textAlign: TextAlign.right, style: style)));
+}
+
+/// A sentence with Latin names in it. In Arabic each Latin name is its own left-to-right piece in a wrapping row, so the order holds.
+class MixedText extends StatelessWidget {
+  const MixedText(this.text, {super.key, this.style});
+  final String text;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) {
+    if (!I18n.i.ar) return Text(text, style: style);
+    final parts = <Widget>[];
+    var last = 0;
+    for (final m in _latinToken.allMatches(text)) {
+      if (m.start > last) {
+        for (final w in text.substring(last, m.start).split(' ')) {
+          if (w.isNotEmpty) parts.add(Text(w, style: style));
+        }
+      }
+      parts.add(Directionality(textDirection: TextDirection.ltr, child: Text(m[0]!, style: style)));
+      last = m.end;
+    }
+    for (final w in text.substring(last).split(' ')) {
+      if (w.isNotEmpty) parts.add(Text(w, style: style));
+    }
+    return Wrap(spacing: 4, runSpacing: 6, children: parts);
+  }
+}
+
 String niceError(Object e) {
   if (e is ApiError) return e.message;
   return t('Could not reach the server. Check your connection and try again.');
@@ -434,21 +482,22 @@ class InlineOk extends StatelessWidget {
 
 /// Card for a list row: a tinted icon tile, title and quiet lines, a status or figure at the end, an optional footer row. Taps like the RowCard it replaces.
 class InfoCard extends StatelessWidget {
-  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap});
+  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText});
   final IconData icon;
   final String title;
   final List<String> lines;
   final Widget? trailing, footer;
   final Color tint, iconColor;
   final VoidCallback? onTap;
+  final String? tileText;
   @override
   Widget build(BuildContext context) {
     final card = Panel(children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: iconColor)),
+      Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+        Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: tileText != null ? Center(child: Text(tileText!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: iconColor))) : Icon(icon, color: iconColor)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          _ltrAware(title, Theme.of(context).textTheme.titleMedium),
           for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: Text(l, style: const TextStyle(color: ink2))),
         ])),
         if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
