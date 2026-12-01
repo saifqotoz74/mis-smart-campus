@@ -133,20 +133,17 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
               if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: SizedBox(height: 52, child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise'))))),
               const SizedBox(height: 8),
               for (final p in l)
-                RowCard(
-                    title: Text('${p['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${t('Base')}: ${money(p['base_cents'] as num?)}'),
-                      Text('${t('Allowances')}: ${money(p['allowances_cents'] as num?)} · ${t('Deductions')}: ${money(p['deductions_cents'] as num?)}'),
-                      if (((p['unpaid_days'] as num?) ?? 0) > 0) Text(tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})),
-                    ]),
-                    trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.payments_outlined,
+                    title: '${p['full_name']}',
+                    lines: ['${t('Base')}: ${money(p['base_cents'] as num?)}', '${t('Allowances')}: ${money(p['allowances_cents'] as num?)}', '${t('Deductions')}: ${money(p['deductions_cents'] as num?)}', if (((p['unpaid_days'] as num?) ?? 0) > 0) tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})],
+                    trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                     onTap: admin && draft
                         ? () async {
                             if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payslipForm(widget.api, widget.id, p)))) == true && mounted) setState(() => rev++);
                           }
                         : null,
-                  ),
+                  )),
             ]);
           },
         ),
