@@ -102,7 +102,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
           final l = ((d['cards'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
               Row(children: [
                 Expanded(child: TextField(controller: code, textInputAction: TextInputAction.search, onSubmitted: (_) => lookup(), decoration: InputDecoration(labelText: t('Card code'), filled: true, fillColor: cardColor))),
                 const SizedBox(width: 8),
@@ -114,12 +114,15 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
               if (canIssueCard(widget.api.user?['role'] as String?)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t('Tap an active card to deactivate it.'), style: const TextStyle(color: ink2))),
               if (l.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t('No cards yet.'))),
               for (final x in l)
-                RowCard(leading: const Icon(Icons.badge_outlined), 
-                    title: Text('${x['holder'] ?? ''}'),
-                    subtitle: Text('${x['code']} · ${t(x['kind'] == 'staff' ? 'Staff' : 'Student')}'),
-                    trailing: x['status'] == 'active' ? Pill(t('Active'), color: okColor) : Pill(t('Deactivated'), color: badColor),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.badge_outlined,
+                    tint: x['status'] == 'active' ? brandTint : const Color(0xFFF1E0DC),
+                    iconColor: x['status'] == 'active' ? brandDark : badColor,
+                    title: '${x['holder'] ?? ''}',
+                    lines: ['${x['code']} · ${t(x['kind'] == 'staff' ? 'Staff' : 'Student')}'],
+                    trailing: x['status'] == 'active' ? Pill(t('Active'), color: okColor, icon: Icons.check_circle) : Pill(t('Deactivated'), color: badColor, icon: Icons.block),
                     onTap: x['status'] == 'active' && canIssueCard(widget.api.user?['role'] as String?) ? () => deactivateCard(x) : null,
-                  ),
+                  )),
             ]),
           );
         },
@@ -181,7 +184,7 @@ class _IssueCardScreenState extends State<IssueCardScreen> {
     final list = staffMatches(users ?? [], q.text);
     return Scaffold(
       appBar: AppBar(title: Text(t('Issue a card'))),
-      body: ListView(padding: const EdgeInsets.all(gutter), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
         SegmentedButton<bool>(
           segments: [ButtonSegment(value: false, label: Text(t('Student'))), ButtonSegment(value: true, label: Text(t('Staff')))],
           selected: {staff},
