@@ -431,3 +431,31 @@ class InlineOk extends StatelessWidget {
         ]),
       );
 }
+
+/// Card for a list row: a tinted icon tile, title and quiet lines, a status or figure at the end, an optional footer row. Taps like the RowCard it replaces.
+class InfoCard extends StatelessWidget {
+  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap});
+  final IconData icon;
+  final String title;
+  final List<String> lines;
+  final Widget? trailing, footer;
+  final Color tint, iconColor;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final card = Panel(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: iconColor)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: Text(l, style: const TextStyle(color: ink2))),
+        ])),
+        if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
+      ]),
+      if (footer != null) ...[const Divider(height: 28), footer!],
+    ]);
+    if (onTap == null) return card;
+    return Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(rCard), onTap: onTap, child: card));
+  }
+}
