@@ -123,12 +123,14 @@ List<Widget> _teacher(Map d) {
     SectionTitle(t('Students to check on')),
     if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('Nobody is flagged right now.'))),
     for (final r in risk)
-      RowCard(leading: const Icon(Icons.insights_outlined), 
-          title: Text('${r['full_name']}'),
-          subtitle: Text('${r['class_name'] ?? ''}\n${((r['reasons'] as List?) ?? []).join(', ')}'),
-          isThreeLine: true,
-          trailing: Pill(t(r['level'] == 'high' ? 'High' : r['level'] == 'medium' ? 'Medium' : 'Low'), color: r['level'] == 'high' ? badColor : warnColor),
-        ),
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+          icon: Icons.insights_outlined,
+          tint: r['level'] == 'high' ? const Color(0xFFF1E0DC) : brandTint,
+          iconColor: r['level'] == 'high' ? badColor : brandDark,
+          title: '${r['full_name']}',
+          lines: ['${r['class_name'] ?? ''}', ((r['reasons'] as List?) ?? []).join(', ')],
+          trailing: Pill(t(r['level'] == 'high' ? 'High' : r['level'] == 'medium' ? 'Medium' : 'Low'), color: r['level'] == 'high' ? badColor : warnColor, icon: r['level'] == 'high' ? Icons.error_outline : Icons.warning_amber_rounded),
+        )),
   ];
 }
 
