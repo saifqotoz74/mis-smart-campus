@@ -312,12 +312,15 @@ class _AlumniState extends State<_Alumni> {
                 onRefresh: reload,
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
                   for (final a in l)
-                    RowCard(leading: const Icon(Icons.folder_outlined), 
-                        title: Text('${a['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text([if (a['left_year'] != null) '${t('Left')} ${a['left_year']}', a['study'], a['employer'], a['email'], a['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')),
-                        trailing: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? const Icon(Icons.edit_outlined) : null,
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                        icon: Icons.school_outlined,
+                        tint: infoTint,
+                        iconColor: infoColor,
+                        title: '${a['full_name']}',
+                        lines: [[if (a['left_year'] != null) '${t('Left')} ${a['left_year']}', a['study'], a['employer'], a['email'], a['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')],
+                        trailing: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? const Icon(Icons.edit_outlined, color: ink3) : null,
                         onTap: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? () => edit(a) : null,
-                      ),
+                      )),
                 ]),
               );
             },
