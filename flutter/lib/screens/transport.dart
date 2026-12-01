@@ -16,19 +16,20 @@ class TransportScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(gutter),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (c, i) {
                 final r = l[i];
-                return RowCard(margin: EdgeInsets.zero, 
-                    minVerticalPadding: 12,
-                    leading: const Icon(Icons.directions_bus),
-                    title: Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${r['plate'] ?? ''}${'${r['driver_name'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_name']}'}'),
-                    trailing: Pill(tf('{n} riders', {'n': '${r['riders'] ?? 0}'}), color: infoColor),
-                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => RouteScreen(api: api, id: r['id'] as int))),
-                  );
+                return Rise(index: i < 6 ? i : 0, child: InfoCard(
+                  icon: Icons.directions_bus,
+                  tint: infoTint,
+                  iconColor: infoColor,
+                  title: '${r['name']}',
+                  lines: ['${r['plate'] ?? ''}${'${r['driver_name'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_name']}'}'],
+                  trailing: Pill(tf('{n} riders', {'n': '${r['riders'] ?? 0}'}), icon: Icons.groups_outlined, color: infoColor),
+                  onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => RouteScreen(api: api, id: r['id'] as int))),
+                ));
               },
             ),
           );
