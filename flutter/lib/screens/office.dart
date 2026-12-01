@@ -264,11 +264,14 @@ class _VisitorsState extends State<_Visitors> {
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.groups_outlined, text: t('No visitors today.'))),
             for (final x in l)
-              RowCard(leading: const Icon(Icons.folder_outlined), 
-                  title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${x['purpose'] ?? ''}${'${x['host'] ?? ''}'.isEmpty ? '' : ' · ${x['host']}'}'),
-                  trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: ink2) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('Check out'))) : Pill(t('inside'), color: warnColor),
-                ),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                icon: Icons.badge_outlined,
+                tint: infoTint,
+                iconColor: infoColor,
+                title: '${x['full_name']}',
+                lines: ['${x['purpose'] ?? ''}${'${x['host'] ?? ''}'.isEmpty ? '' : ' · ${x['host']}'}'],
+                trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: ink2, icon: Icons.logout) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('Check out'))) : Pill(t('inside'), color: warnColor, icon: Icons.login),
+              )),
           ]),
         );
       },
