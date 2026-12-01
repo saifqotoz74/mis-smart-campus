@@ -115,7 +115,7 @@ class BookScreen extends StatelessWidget {
                       trailing: Pill(t(x['status'] == 'available' ? 'Available' : x['status'] == 'loaned' ? 'On loan' : 'Not available'), color: x['status'] == 'available' ? okColor : warnColor),
                     ),
                 if (res.isNotEmpty) SectionTitle(t('Reservations')),
-                for (final r in res) RowCard(leading: const Icon(Icons.menu_book_outlined), title: Text('${r['full_name']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor)),
+                for (final r in res) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['full_name']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
               ]),
             );
           },
@@ -321,7 +321,7 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
                         : ('${l['due_on']}'.compareTo(today) < 0 ? Pill(t('Overdue'), color: badColor, icon: Icons.error_outline) : Pill(t('On loan'), color: infoColor, icon: Icons.schedule)),
                   )),
               if (res.isNotEmpty) SectionTitle(t('Reservations')),
-              for (final r in res) RowCard(leading: const Icon(Icons.menu_book_outlined), title: Text('${r['title']}'), trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor)),
+              for (final r in res) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['title']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
               SectionTitle(t('Catalogue')),
               for (final b in cat)
                 Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
