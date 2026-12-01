@@ -334,13 +334,14 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                 Row(children: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
                 const SizedBox(height: 12),
                 for (final x in l)
-                  RowCard(margin: const EdgeInsets.only(bottom: 8), 
-                      minVerticalPadding: 12,
-                      title: Text('${x['full_name']}'),
-                      subtitle: Text(x['submitted_at'] == null ? t('Not handed in') : '${t('Handed in')}${x['late'] == 1 || x['late'] == true ? ' · ${t('Late')}' : ''}${x['score'] != null ? ' · ${x['score']} / ${hw['max_score']}' : ''}'),
-                      trailing: x['submitted_at'] == null ? const Icon(Icons.hourglass_empty, color: ink3) : (x['graded_at'] != null ? const Icon(Icons.check_circle, color: okColor) : const Icon(Icons.edit_outlined)),
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                      icon: x['submitted_at'] == null ? Icons.hourglass_empty : (x['graded_at'] != null ? Icons.check_circle : Icons.edit_outlined),
+                      tint: x['graded_at'] != null ? brandTint : const Color(0xFFEFEBE2),
+                      iconColor: x['graded_at'] != null ? okColor : ink3,
+                      title: '${x['full_name']}',
+                      lines: [x['submitted_at'] == null ? t('Not handed in') : '${t('Handed in')}${x['late'] == 1 || x['late'] == true ? ' · ${t('Late')}' : ''}${x['score'] != null ? ' · ${x['score']} / ${hw['max_score']}' : ''}'],
                       onTap: x['submitted_at'] == null ? null : () => grade(hw, x as Map),
-                    ),
+                    )),
               ]),
             );
           },
