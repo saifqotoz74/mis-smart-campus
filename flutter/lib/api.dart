@@ -23,6 +23,9 @@ class Api {
   Map<String, dynamic>? user;
   void Function()? onSignedOut;
 
+  /// Set by push: runs before sign-out so this phone stops getting the next alerts.
+  Future<void> Function()? beforeLogout;
+
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     token = p.getString('token');
@@ -79,6 +82,10 @@ class Api {
   }
 
   Future<void> logout() async {
+    try {
+      await beforeLogout?.call();
+    } catch (_) {}
+    beforeLogout = null;
     try {
       await call('POST', '/logout', body: {});
     } catch (_) {}
