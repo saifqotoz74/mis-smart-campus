@@ -149,7 +149,7 @@ Done and tested (test/admin-plus.test.js):
 - Alumni: graduated students with a profile (email, phone, employer, studies, note), search by name, employer or studies.
 - CSV import of students: check first (row errors listed), then import; all or nothing; optional enrol into a class; national ID duplicates caught; up to 1000 rows.
 - Approvals: a teacher asks to change a score, finance asks for a refund; a different administrator approves or rejects; the score or the invoice changes only on approval; requester is notified; audited.
-Not done: refunds are kept in their own table and lower the invoice paid amount, but the finance and BI cash reports still count the original payment, so they do not subtract refunds yet. No visitor photo, badge printing or pre-registration. Alumni have no self service login or events list. CSV import is students only (no guardians). Grade change approval is only for scores already entered; direct editing by the teacher is still allowed as before.
+Refunds are kept in their own table and lower the invoice paid amount; the finance summary and BI cash reports subtract them and show the refunded amount (fixed after batch 13). Not done: No visitor photo, badge printing or pre-registration. Alumni have no self service login or events list. CSV import is students only (no guardians). Grade change approval is only for scores already entered; direct editing by the teacher is still allowed as before.
 
 ## Batch 11: teacher portal
 Done and tested (test/teacher-plus.test.js, phone check at 390x844): new "Teaching" page.
