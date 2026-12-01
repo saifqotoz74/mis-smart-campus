@@ -147,7 +147,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
             StatTile('${errors.length}', t('Problems'), color: errors.isEmpty ? okColor : badColor),
           ]),
           if (errors.isNotEmpty) const SizedBox(height: 10),
-          for (final e in errors) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.error_outline, tint: const Color(0xFFF1E0DC), iconColor: badColor, title: '${t('Row')} ${e['row']}', lines: ['${e['error']}'])),
+          for (final e in errors) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.error_outline, tint: const Color(0xFFF1E0DC), iconColor: badColor, title: '${t('Row')} ${e['row']}', lines: [serverText('${e['error']}')])),
           if (errors.isEmpty && valid > 0) Padding(padding: const EdgeInsets.only(top: 12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : run, child: Text(tf('Import {n} students', {'n': '$valid'}))))),
           if (errors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('Fix these rows and check again. Nothing was added.'), style: const TextStyle(color: ink2))),
         ],
