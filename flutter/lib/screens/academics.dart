@@ -82,10 +82,10 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
               )),
             SectionTitle(t('Grade levels')),
             if (ls('grades').isEmpty) none(),
-            for (final g in ls('grades')) RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${g['name']}'), trailing: Pill('${g['curriculum']}')),
+            for (final g in ls('grades')) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.stairs_outlined, title: '${g['name']}', trailing: Pill('${g['curriculum']}', icon: Icons.menu_book_outlined))),
             SectionTitle(t('Subjects')),
             if (ls('subjects').isEmpty) none(),
-            for (final s in ls('subjects')) RowCard(leading: const Icon(Icons.account_balance_outlined), title: Text('${s['name']}'), trailing: Pill('${s['code']}')),
+            for (final s in ls('subjects')) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.menu_book_outlined, tint: infoTint, iconColor: infoColor, title: '${s['name']}', trailing: Pill('${s['code']}', icon: Icons.tag))),
             SectionTitle(t('Classes')),
             if (ls('classes').isEmpty) none(),
             for (final k in ls('classes'))
