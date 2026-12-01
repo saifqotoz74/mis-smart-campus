@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../nav.dart';
+import '../push.dart';
 import '../ui.dart';
 import 'account.dart';
 import 'attendance.dart';
@@ -45,6 +46,12 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   String route = '';
+
+  @override
+  void initState() {
+    super.initState();
+    Push.i.start(widget.api);
+  }
 
   /// Screens that exist in the app. The rest of the menu shows the "not in the app yet" page.
   Widget page(String r) {
