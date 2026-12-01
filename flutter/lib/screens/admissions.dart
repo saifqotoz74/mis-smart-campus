@@ -91,23 +91,23 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (c, i) {
                     final a = l[i];
                     final s = appState('${a['status']}');
-                    return RowCard(leading: const Icon(Icons.how_to_reg_outlined), margin: EdgeInsets.zero, 
-                        minVerticalPadding: 12,
-                        title: Text('${a['applicant_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${a['grade_name']} · ${a['year_name']}\n${a['guardian_name']} · ${a['guardian_phone']}'),
-                        isThreeLine: true,
-                        trailing: Pill(t(s.$1), color: s.$2),
-                        onTap: () async {
-                          await Navigator.push(c, MaterialPageRoute(builder: (_) => ApplicationScreen(api: widget.api, id: a['id'] as int)));
-                          if (mounted) setState(() => version++);
-                        },
-                      );
+                    return Rise(index: i < 6 ? i : 0, child: InfoCard(
+                      icon: Icons.how_to_reg_outlined,
+                      title: '${a['applicant_name']}',
+                      lines: ['${a['grade_name']} · ${a['year_name']}'],
+                      trailing: Pill(t(s.$1), color: s.$2),
+                      footer: Row(children: [const Icon(Icons.person_outline, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${a['guardian_name']} · ${a['guardian_phone']}', style: const TextStyle(color: ink2)))]),
+                      onTap: () async {
+                        await Navigator.push(c, MaterialPageRoute(builder: (_) => ApplicationScreen(api: widget.api, id: a['id'] as int)));
+                        if (mounted) setState(() => version++);
+                      },
+                    ));
                   },
                 ),
               );
