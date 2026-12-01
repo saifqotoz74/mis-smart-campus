@@ -128,6 +128,7 @@ void main() {
   restyle9();
   restyle10();
   restyle11();
+  restyle12();
   test('attendance draft: only changed rows are sent, 100 per call', () {
     final d = AttendanceDraft([for (var i = 1; i <= 230; i++) {'student_id': i, 'status': i == 1 ? 'late' : null}]);
     expect(d.dirty, isEmpty);
@@ -2343,5 +2344,20 @@ void restyle11() {
     expect(find.text('Sandwich'), findsOneWidget);
     expect(find.text('Hidden'), findsOneWidget);
     expect(find.textContaining('wheat'), findsOneWidget);
+  });
+}
+
+void restyle12() {
+  testWidgets('R12 smart id card shows holder, code and an Active pill with icon', (tester) async {
+    await bootApp(tester, Scaffold(body: SmartIdScreen(api: fake8('branch_admin', []))));
+    expect(find.text('Sara'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsWidgets);
+  });
+  testWidgets('R12 procurement request card shows requester, status and total', (tester) async {
+    await bootApp(tester, Scaffold(body: ProcureScreen(api: fake9('branch_admin', []))));
+    expect(find.text('Markers'), findsOneWidget);
+    expect(find.text('Mona'), findsOneWidget);
+    expect(find.text('250.00'), findsOneWidget);
   });
 }
