@@ -87,7 +87,7 @@ class _StockState extends State<_Stock> {
                               Text('${x['sku']}${'${x['location'] ?? ''}'.isEmpty ? '' : ' · ${x['location']}'}', style: const TextStyle(color: ink2)),
                             ])),
                             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              Text('${x['qty']} ${x['unit'] ?? ''}', style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
+                              Text(isoLtr('${x['qty']} ${x['unit'] ?? ''}'), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
                               if (low) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Low'), icon: Icons.arrow_downward, color: badColor)),
                             ]),
                           ]),
@@ -177,7 +177,7 @@ class _ItemScreenState extends State<ItemScreen> {
                 Text('${i['name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 Text('${i['sku']}', style: const TextStyle(color: ink2)),
                 const SizedBox(height: 8),
-                Row(children: [Text('${i['qty']} ${i['unit'] ?? ''}', style: Theme.of(c).textTheme.headlineSmall), const Spacer(), Text('${t('Reorder at')} ${i['reorder_level']}')]),
+                Row(children: [Text(isoLtr('${i['qty']} ${i['unit'] ?? ''}'), style: Theme.of(c).textTheme.headlineSmall), const Spacer(), Text('${t('Reorder at')} ${i['reorder_level']}')]),
               ]),
               if (canWrite) ...[
                 SectionTitle(t('Change stock')),
@@ -191,12 +191,14 @@ class _ItemScreenState extends State<ItemScreen> {
               SectionTitle(t('History')),
               if (moves.isEmpty) Text(t('No changes yet.')),
               for (final m in moves)
-                RowCard(leading: const Icon(Icons.inventory_2_outlined), 
-                    dense: true,
-                    title: Text('${m['reason']}'),
-                    subtitle: Text('${'${m['ts']}'.split('T').first} · ${m['by'] ?? ''}'),
-                    trailing: Text('${((m['delta'] as num?) ?? 0) > 0 ? '+' : ''}${m['delta']}', style: TextStyle(fontWeight: FontWeight.w800, color: ((m['delta'] as num?) ?? 0) < 0 ? badColor : okColor)),
-                  ),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.inventory_2_outlined,
+                    tint: ((m['delta'] as num?) ?? 0) < 0 ? const Color(0xFFF1E0DC) : brandTint,
+                    iconColor: ((m['delta'] as num?) ?? 0) < 0 ? badColor : brandDark,
+                    title: '${m['reason']}',
+                    lines: ['${'${m['ts']}'.split('T').first} · ${m['by'] ?? ''}'],
+                    trailing: Directionality(textDirection: TextDirection.ltr, child: Text('${((m['delta'] as num?) ?? 0) > 0 ? '+' : ''}${m['delta']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: ((m['delta'] as num?) ?? 0) < 0 ? badColor : okColor))),
+                  )),
             ]);
           },
         ),
