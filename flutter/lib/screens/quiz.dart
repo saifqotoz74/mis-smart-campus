@@ -144,7 +144,7 @@ class _QuizScreenState extends State<QuizScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Panel(children: [
-        Text('${i + 1}. ${q['text']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        Text('${i + 1}. ${isoLtr('${q['text']}')}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 8),
         if (isWritten)
           TextField(controller: written.putIfAbsent(id, () => TextEditingController()), maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: t('Write your answer here')))
@@ -171,13 +171,15 @@ class _QuizScreenState extends State<QuizScreen> {
       ]),
       SectionTitle(t('Your answers')),
       for (final x in review)
-        RowCard(
-            title: Text('${x['text']}'),
-            subtitle: x['kind'] == 'written'
-                ? Text('${x['answer'] ?? ''}')
-                : Text(x['chosen'] == null ? t('Not answered') : '${((x['options'] as List)[x['chosen'] as int])}${x['correct_index'] != null && x['right'] != true ? '\n${t('Correct answer')}: ${(x['options'] as List)[x['correct_index'] as int]}' : ''}'),
-            trailing: x['kind'] == 'written' ? null : Icon(x['right'] == true ? Icons.check_circle : Icons.cancel, color: x['right'] == true ? okColor : badColor),
-          ),
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+            icon: x['kind'] == 'written' ? Icons.edit_note : (x['right'] == true ? Icons.check_circle : Icons.cancel),
+            tint: x['kind'] == 'written' ? infoTint : (x['right'] == true ? brandTint : const Color(0xFFF1E0DC)),
+            iconColor: x['kind'] == 'written' ? infoColor : (x['right'] == true ? okColor : badColor),
+            title: '${x['text']}',
+            lines: x['kind'] == 'written'
+                ? ['${x['answer'] ?? ''}']
+                : [x['chosen'] == null ? t('Not answered') : '${((x['options'] as List)[x['chosen'] as int])}', if (x['chosen'] != null && x['correct_index'] != null && x['right'] != true) '${t('Correct answer')}: ${(x['options'] as List)[x['correct_index'] as int]}'],
+          )),
       const SizedBox(height: 12),
       SizedBox(height: 52, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Done')))),
     ]);
