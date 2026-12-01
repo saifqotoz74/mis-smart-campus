@@ -100,3 +100,11 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Admin users, Smart ID cards (Deactivated pill with a block icon and red tile), teacher homework hand-ins, and students-to-check-on in Insights.
 - Lists with a floating button now leave room under the last card.
 - No new text, behavior, routes or test hooks changed.
+
+## R13 (3.12.0+33): courses, LMS statistics, library, cafeteria sales, academics grades and subjects
+- Course lessons: card per lesson with a done tile (check) or an empty-circle tile, type and minutes. Quizzes: quiz tile, counts, a Passed pill with icon or a chevron. Same taps as before.
+- LMS statistics: per-class progress as a card with a figure and a bar; students to check on and teacher workload as cards.
+- My library: loan cards with Overdue (red tile and icon), On loan and Returned pills; catalogue cards with Available or Reserve.
+- Cafeteria Best sellers: card with quantity pill. Academics Grade levels and Subjects: cards with curriculum and code pills.
+- Kept as list rows on purpose: the cafeteria sale menu (quantity steppers), the student search results and the per-day sales rows, since they are pickers or compact tables.
+- No new text, behavior, routes or test hooks changed.
