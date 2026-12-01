@@ -71,22 +71,23 @@ class _AdminScreenState extends State<AdminScreen> {
           if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('Nothing to show for your role.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
               if (err != null) InlineError(err!),
               RowCard(minVerticalPadding: 12, leading: const Icon(Icons.download_outlined), title: Text(t('Export CSV'), style: const TextStyle(fontWeight: FontWeight.w700)), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api)))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),
               for (final x in b) RowCard(leading: const Icon(Icons.admin_panel_settings_outlined), title: Text('${x['code']} ${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${x['city'] ?? ''}'), trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor) : Pill(t('Closed'), color: badColor)),
               if (u.isNotEmpty) SectionTitle(t('Users')),
               for (final x in u)
-                RowCard(leading: const Icon(Icons.admin_panel_settings_outlined), 
-                    title: Text('${x['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${x['username']} · ${t('${x['role']}'.replaceAll('_', ' '))}${'${x['branch_code'] ?? ''}'.isEmpty ? '' : ' · ${x['branch_code']}'}'),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    icon: Icons.admin_panel_settings_outlined,
+                    title: '${x['name']}',
+                    lines: ['${x['username']} · ${t('${x['role']}'.replaceAll('_', ' '))}${'${x['branch_code'] ?? ''}'.isEmpty ? '' : ' · ${x['branch_code']}'}'],
                     trailing: x['id'] == me
                         ? null
                         : (x['active'] == 1 || x['active'] == true)
                             ? OutlinedButton(onPressed: () => toggle(x), child: Text(t('Disable')))
                             : FilledButton(onPressed: () => toggle(x), child: Text(t('Enable'))),
-                  ),
+                  )),
             ]),
           );
         },
