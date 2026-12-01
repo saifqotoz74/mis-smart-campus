@@ -101,7 +101,7 @@ List<Widget> _principal(Map d) {
     SectionTitle(t('Average score by subject')),
     Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),
-    for (final w in work) RowCard(leading: const Icon(Icons.insights_outlined), dense: true, title: Text('${w['name']}'), trailing: Text(tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'}))),
+    for (final w in work) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.insights_outlined, title: '${w['name']}', lines: [tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'})])),
   ];
 }
 
