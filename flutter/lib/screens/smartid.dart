@@ -199,7 +199,7 @@ class _IssueCardScreenState extends State<IssueCardScreen> {
         else ...[
           TextField(controller: q, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('Search name'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
           if (users == null && err == null) const Skeleton(),
-          for (final u in list) RowCard(leading: const Icon(Icons.badge_outlined), title: Text('${u['name']}'), subtitle: Text('${u['username']}'), onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']})),
+          for (final u in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.badge_outlined, title: '${u['name']}', lines: ['${u['username']}'], onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']}))),
         ],
         if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       ]),
