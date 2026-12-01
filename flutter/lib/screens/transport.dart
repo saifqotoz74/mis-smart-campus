@@ -60,15 +60,16 @@ class RouteScreen extends StatelessWidget {
                 ]),
                 SectionTitle(t('Stops')),
                 if (stops.isEmpty) Text(t('No stops yet.')),
-                for (final s in stops) RowCard(leading: CircleAvatar(radius: 14, child: Text('${s['seq']}')), title: Text('${s['name']}'), trailing: Text('${s['pickup_time']}')),
+                for (final s in stops) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.place_outlined, tint: infoTint, iconColor: infoColor, tileText: '${s['seq']}', title: '${s['name']}', trailing: Pill('${s['pickup_time']}', icon: Icons.schedule, color: infoColor))),
                 SectionTitle(t('Riders')),
                 if (riders.isEmpty) Text(t('No riders yet.')),
                 for (final x in riders)
-                  RowCard(leading: const Icon(Icons.directions_bus_outlined), 
-                      title: Text('${x['full_name']}'),
-                      subtitle: Text('${x['student_no']} · ${x['stop']}'),
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                      icon: Icons.person_outline,
+                      title: '${x['full_name']}',
+                      lines: ['${x['student_no']} · ${x['stop']}'],
                       trailing: '${x['today'] ?? ''}'.isEmpty ? null : Pill(t('Boarded today'), color: okColor, icon: Icons.check_circle),
-                    ),
+                    )),
               ]),
             );
           },
