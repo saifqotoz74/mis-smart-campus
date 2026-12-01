@@ -139,28 +139,30 @@ class _CourseScreenState extends State<CourseScreen> {
                 SectionTitle(t('Lessons')),
                 if (lessons.isEmpty) Panel(children: [Text(t('No lessons yet.'), style: const TextStyle(color: ink2))]),
                 for (final l in lessons)
-                  RowCard(margin: const EdgeInsets.only(bottom: 8), 
-                      minVerticalPadding: 12,
-                      leading: Icon(l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked, color: l['done'] == true ? okColor : ink3),
-                      title: Text('${l['title']}'),
-                      subtitle: Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}'),
-                      trailing: const Icon(Icons.keyboard_arrow_down),
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                      icon: l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked,
+                      tint: l['done'] == true ? brandTint : const Color(0xFFEFEBE2),
+                      iconColor: l['done'] == true ? okColor : ink3,
+                      title: '${l['title']}',
+                      lines: ['${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}'],
+                      trailing: const Icon(Icons.keyboard_arrow_down, color: ink3),
                       onTap: () => open(l as Map),
-                    ),
+                    )),
                 SectionTitle(t('Quizzes')),
                 if (quizzes.isEmpty) Panel(children: [Text(t('No quizzes yet.'), style: const TextStyle(color: ink2))]),
                 for (final z in quizzes)
-                  RowCard(margin: const EdgeInsets.only(bottom: 8), 
-                      minVerticalPadding: 12,
-                      leading: const Icon(Icons.quiz_outlined),
-                      title: Text('${z['title']}'),
-                      subtitle: Text('${z['questions']} ${t('questions')} · ${t('Pass mark')} ${z['pass_pct']}%${z['best'] != null ? ' · ${t('Best')} ${z['best']}%' : ''}'),
-                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent || canGradeQuiz(widget.api.user?['role'] as String?) ? const Icon(Icons.chevron_right) : null),
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                      icon: Icons.quiz_outlined,
+                      tint: infoTint,
+                      iconColor: infoColor,
+                      title: '${z['title']}',
+                      lines: ['${z['questions']} ${t('questions')} · ${t('Pass mark')} ${z['pass_pct']}%${z['best'] != null ? ' · ${t('Best')} ${z['best']}%' : ''}'],
+                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent || canGradeQuiz(widget.api.user?['role'] as String?) ? const Icon(Icons.chevron_right, color: ink3) : null),
                       onTap: isStudent ? () async {
                         await Navigator.push(c, MaterialPageRoute(builder: (_) => QuizScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}')));
                         if (mounted) setState(() => version++);
                       } : (canGradeQuiz(widget.api.user?['role'] as String?) ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => GradingScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}'))) : null),
-                    ),
+                    )),
                 const SizedBox(height: 24),
               ]),
             );
