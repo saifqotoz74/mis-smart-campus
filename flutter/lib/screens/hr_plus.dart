@@ -398,19 +398,23 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             SectionTitle(t('Reviews')),
             if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No reviews yet.'))),
             for (final r in rv)
-              RowCard(leading: const Icon(Icons.work_outline), 
-                  title: Text('${r['period']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${t('Quality')} ${r['quality']} · ${t('Teamwork')} ${r['teamwork']} · ${t('Punctuality')} ${r['punctuality']} · ${t('Initiative')} ${r['initiative']}${'${r['comments'] ?? ''}'.isEmpty ? '' : '\n${r['comments']}'}'),
-                  trailing: Text('${r['average']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                ),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  icon: Icons.star_outline,
+                  title: '${r['period']}',
+                  lines: ['${t('Quality')} ${r['quality']} · ${t('Teamwork')} ${r['teamwork']} · ${t('Punctuality')} ${r['punctuality']} · ${t('Initiative')} ${r['initiative']}', '${r['comments'] ?? ''}'],
+                  trailing: Text('${r['average']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                )),
             SectionTitle(t('Training')),
             if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No trainings yet.'))),
             for (final x in tr)
-              RowCard(leading: const Icon(Icons.work_outline), 
-                  title: Text('${x['title']}'),
-                  subtitle: Text('${x['held_on']}${'${x['expires_on'] ?? ''}'.isEmpty ? '' : ' · ${t('Expires')} ${x['expires_on']}'}'),
-                  trailing: Pill(t(x['expired'] == true ? 'Expired' : x['status'] == 'completed' ? 'Completed' : x['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: x['expired'] == true ? badColor : x['status'] == 'completed' ? okColor : infoColor),
-                ),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  icon: Icons.school_outlined,
+                  tint: infoTint,
+                  iconColor: infoColor,
+                  title: '${x['title']}',
+                  lines: ['${x['held_on']}${'${x['expires_on'] ?? ''}'.isEmpty ? '' : ' · ${t('Expires')} ${x['expires_on']}'}'],
+                  trailing: Pill(t(x['expired'] == true ? 'Expired' : x['status'] == 'completed' ? 'Completed' : x['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: x['expired'] == true ? badColor : x['status'] == 'completed' ? okColor : infoColor, icon: x['expired'] == true ? Icons.error_outline : x['status'] == 'completed' ? Icons.check_circle : Icons.schedule),
+                )),
           ]);
         },
       ),
