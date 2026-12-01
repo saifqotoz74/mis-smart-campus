@@ -1,6 +1,7 @@
 import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'ar_errors.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
@@ -55,8 +56,23 @@ class MixedText extends StatelessWidget {
   }
 }
 
+/// Server text in Arabic when it is a known message (exact text, or "<field> is invalid" style). Anything else stays as the server wrote it.
+String serverText(String m) {
+  if (!I18n.i.ar) return m;
+  final exact = arErrors[m];
+  if (exact != null) return exact;
+  for (final e in arErrorSuffix.entries) {
+    final suffix = ' ${e.key}';
+    if (m.endsWith(suffix)) {
+      final f = arErrorFields[m.substring(0, m.length - suffix.length).toLowerCase()];
+      if (f != null) return e.value.replaceAll('{f}', f);
+    }
+  }
+  return m;
+}
+
 String niceError(Object e) {
-  if (e is ApiError) return e.message;
+  if (e is ApiError) return serverText(e.message);
   return t('Could not reach the server. Check your connection and try again.');
 }
 
