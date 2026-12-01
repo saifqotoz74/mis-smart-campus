@@ -64,7 +64,7 @@ class _QueueState extends State<_Queue> {
                   )),
               SectionTitle(tf('Written quiz answers ({n})', {'n': '${wr.length}'})),
               if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: ink2, fontSize: 13)),
-              for (final x in wr) RowCard(leading: const Icon(Icons.cast_for_education_outlined), title: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text([x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · '))),
+              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · ')])),
             ]),
           );
         },
