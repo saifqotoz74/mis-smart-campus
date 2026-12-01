@@ -792,4 +792,7 @@ const Map<String, String> arExtra = {
   "Undo": "تراجع",
   "You are offline. Showing what is on screen.": "لا يوجد اتصال. نعرض ما هو على الشاشة.",
   "Nothing else to show for your role today.": "لا شيء آخر لعرضه لدورك اليوم.",
+  "Latest": "الأحدث",
+  "Emergency alerts": "تنبيهات طارئة",
+  "I got it": "فهمت",
 };
