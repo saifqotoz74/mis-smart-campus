@@ -21,7 +21,7 @@ Future<void> misBackgroundMessage(RemoteMessage message) async {}
 
 /// Push notifications (Firebase Cloud Messaging). Android only: the web preview skips all of this.
 /// The server writes every notification to the bell list first; the push is the same notice, delivered sooner.
-class Push {
+class Push with WidgetsBindingObserver {
   Push._();
   static final Push i = Push._();
 
@@ -30,6 +30,8 @@ class Push {
   Api? _api;
   String? _token;
   bool _ready = false;
+  bool _observing = false;
+  DateTime _lastRegister = DateTime.fromMillisecondsSinceEpoch(0);
   final List<StreamSubscription<dynamic>> _subs = [];
 
   /// Called once from main(). Never throws: a missing Google Play services must not stop the app.
@@ -49,6 +51,10 @@ class Push {
     if (!_ready) return;
     _api = api;
     api.beforeLogout = stop;
+    if (!_observing) {
+      WidgetsBinding.instance.addObserver(this);
+      _observing = true;
+    }
     try {
       final m = FirebaseMessaging.instance;
       await m.requestPermission();
@@ -72,9 +78,24 @@ class Push {
     }
   }
 
+  /// Back in the foreground: register again so the server always has a live token (at most once per 30 seconds).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_ready) return;
+    if (DateTime.now().difference(_lastRegister).inSeconds < 30) return;
+    () async {
+      try {
+        final fresh = await FirebaseMessaging.instance.getToken();
+        if (fresh != null) _token = fresh;
+      } catch (_) {}
+      await _register();
+    }();
+  }
+
   Future<void> _register() async {
     final t = _token, api = _api;
     if (t == null || api == null || api.token == null) return;
+    _lastRegister = DateTime.now();
     try {
       await api.call('POST', '/devices', body: {'token': t, 'platform': 'android'});
     } catch (_) {}
