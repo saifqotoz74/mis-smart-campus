@@ -106,18 +106,16 @@ class _ApprovalsState extends State<_Approvals> {
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.fact_check_outlined, text: t('No requests.'))),
             for (final r in l)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Expanded(child: Text(_title(r), style: const TextStyle(fontWeight: FontWeight.w700))),
-                      Pill(t('${r['status']}'), color: r['status'] == 'approved' ? okColor : r['status'] == 'rejected' ? badColor : warnColor),
-                    ]),
-                    Text('${r['reason'] ?? ''} · ${r['requested_name'] ?? ''}${r['decided_name'] == null ? '' : ' · ${r['decided_name']}'}', style: const TextStyle(color: ink2)),
-                    if (adm && r['status'] == 'pending')
-                      Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [FilledButton(onPressed: () => decide(r, 'approved'), child: Text(t('Approve'))), const SizedBox(width: 8), OutlinedButton(onPressed: () => decide(r, 'rejected'), child: Text(t('Reject')))])),
-                  ]),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InfoCard(
+                  icon: r['kind'] == 'refund' ? Icons.payments_outlined : Icons.edit_note,
+                  title: _title(r),
+                  trailing: Pill(t('${r['status']}'), color: r['status'] == 'approved' ? okColor : r['status'] == 'rejected' ? badColor : warnColor),
+                  lines: ['${r['reason'] ?? ''} · ${r['requested_name'] ?? ''}${r['decided_name'] == null ? '' : ' · ${r['decided_name']}'}'],
+                  footer: (adm && r['status'] == 'pending')
+                      ? Row(children: [FilledButton(onPressed: () => decide(r, 'approved'), child: Text(t('Approve'))), const SizedBox(width: 8), OutlinedButton(onPressed: () => decide(r, 'rejected'), child: Text(t('Reject')))])
+                      : null,
                 ),
               ),
           ]),
