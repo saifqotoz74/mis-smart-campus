@@ -40,27 +40,29 @@ class _GradingScreenState extends State<GradingScreen> {
                 Text(tf('{n} waiting for a mark', {'n': '${d['pending'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 for (final a in l)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [Expanded(child: Text('${a['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))), a['score'] == null ? Pill(t('To mark'), color: warnColor) : Pill('${a['score']} / ${a['points']}', color: okColor)]),
-                        const SizedBox(height: 4),
-                        Text('${a['text']}', style: const TextStyle(color: ink2)),
-                        const SizedBox(height: 6),
-                        Text('${a['answer']}'),
-                        if ('${a['model_answer'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${t('Model answer')}: ${a['model_answer']}', style: const TextStyle(color: infoColor))),
-                        if ('${a['feedback'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${t('Feedback')}: ${a['feedback']}')),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: OutlinedButton(
-                            onPressed: () async {
-                              if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => gradeForm(widget.api, a)))) == true && mounted) setState(() => rev++);
-                            },
-                            child: Text(t(a['score'] == null ? 'Mark' : 'Change mark')),
-                          ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: InfoCard(
+                      icon: Icons.rate_review_outlined,
+                      tint: a['score'] == null ? saffronTint : brandTint,
+                      iconColor: a['score'] == null ? warnColor : brandDark,
+                      title: '${a['full_name']}',
+                      trailing: a['score'] == null ? Pill(t('To mark'), color: warnColor) : Pill(isoLtr('${a['score']} / ${a['points']}'), color: okColor),
+                      lines: [
+                        '${a['text']}',
+                        '${a['answer']}',
+                        if ('${a['model_answer'] ?? ''}'.isNotEmpty) '${t('Model answer')}: ${a['model_answer']}',
+                        if ('${a['feedback'] ?? ''}'.isNotEmpty) '${t('Feedback')}: ${a['feedback']}',
+                      ],
+                      footer: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => gradeForm(widget.api, a)))) == true && mounted) setState(() => rev++);
+                          },
+                          child: Text(t(a['score'] == null ? 'Mark' : 'Change mark')),
                         ),
-                      ]),
+                      ),
                     ),
                   ),
               ]),
