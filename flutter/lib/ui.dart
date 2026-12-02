@@ -38,19 +38,17 @@ class MixedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!I18n.i.ar) return Text(text, style: style);
+    if (!_arabicLetter.hasMatch(text)) return _ltrAware(text, style);
     final parts = <Widget>[];
-    var last = 0;
-    for (final m in _latinToken.allMatches(text)) {
-      if (m.start > last) {
-        for (final w in text.substring(last, m.start).split(' ')) {
+    for (final m in RegExp(r'[\u0600-\u06FF]+|[^\u0600-\u06FF]+').allMatches(text)) {
+      final s = m[0]!;
+      if (_arabicLetter.hasMatch(s)) {
+        for (final w in s.split(' ')) {
           if (w.isNotEmpty) parts.add(Text(w, style: style));
         }
+      } else if (RegExp(r'[A-Za-z0-9]').hasMatch(s)) {
+        parts.add(Directionality(textDirection: TextDirection.ltr, child: Text(s.trim(), style: style)));
       }
-      parts.add(Directionality(textDirection: TextDirection.ltr, child: Text(m[0]!, style: style)));
-      last = m.end;
-    }
-    for (final w in text.substring(last).split(' ')) {
-      if (w.isNotEmpty) parts.add(Text(w, style: style));
     }
     return Wrap(spacing: 4, runSpacing: 6, children: parts);
   }
@@ -514,7 +512,7 @@ class InfoCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _ltrAware(title, Theme.of(context).textTheme.titleMedium),
-          for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: Text(l, style: const TextStyle(color: ink2))),
+          for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
         ])),
         if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
       ]),
