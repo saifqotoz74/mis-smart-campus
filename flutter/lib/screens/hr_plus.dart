@@ -199,7 +199,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
                 Row(children: [Expanded(child: Text('${o['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))), Pill(t(o['status'] == 'open' ? 'Open' : 'Closed'), color: o['status'] == 'open' ? okColor : Colors.grey)]),
-                if ('${o['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${o['description']}')),
+                if ('${o['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: MixedText('${o['description']}')),
                 if (admin)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -210,22 +210,27 @@ class _OpeningScreenState extends State<OpeningScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t('No candidates yet.')))),
+              if (l.isEmpty) EmptyBox(icon: Icons.person_search_outlined, text: t('No candidates yet.')),
               for (final x in l)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [Expanded(child: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))), Pill(t(stageLabels[x['stage']] ?? '${x['stage']}'), color: x['stage'] == 'hired' ? okColor : x['stage'] == 'rejected' ? badColor : infoColor)]),
-                      Text([x['phone'], x['email']].where((e) => '${e ?? ''}'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
-                      if ('${x['note'] ?? ''}'.isNotEmpty) Text('${x['note']}'),
-                      if (admin)
-                        Wrap(spacing: 8, children: [
-                          for (final to in candidateNext['${x['stage']}'] ?? const <String>[])
-                            OutlinedButton(onPressed: () => move(x, to), child: Text(t(stageLabels[to] ?? to))),
-                          if (x['stage'] == 'offer') FilledButton(onPressed: () => hire(x), child: Text(t('Hire'))),
-                        ]),
-                    ]),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InfoCard(
+                    icon: Icons.person_outline,
+                    tint: x['stage'] == 'rejected' ? const Color(0xFFF1E0DC) : brandTint,
+                    iconColor: x['stage'] == 'rejected' ? badColor : (x['stage'] == 'hired' ? okColor : brandDark),
+                    title: '${x['full_name']}',
+                    trailing: Pill(t(stageLabels[x['stage']] ?? '${x['stage']}'), color: x['stage'] == 'hired' ? okColor : x['stage'] == 'rejected' ? badColor : infoColor),
+                    lines: [
+                      [x['phone'], x['email']].where((e) => '${e ?? ''}'.isNotEmpty).join(' · '),
+                      '${x['note'] ?? ''}',
+                    ],
+                    footer: (admin && ((candidateNext['${x['stage']}'] ?? const <String>[]).isNotEmpty || x['stage'] == 'offer'))
+                        ? Wrap(spacing: 8, children: [
+                            for (final to in candidateNext['${x['stage']}'] ?? const <String>[])
+                              OutlinedButton(onPressed: () => move(x, to), child: Text(t(stageLabels[to] ?? to))),
+                            if (x['stage'] == 'offer') FilledButton(onPressed: () => hire(x), child: Text(t('Hire'))),
+                          ])
+                        : null,
                   ),
                 ),
             ]);
@@ -332,7 +337,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
                 Text('${tr['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-                Text('${tr['provider'] ?? ''}${'${tr['provider'] ?? ''}'.isEmpty ? '' : ' · '}${tr['held_on']} · ${tf('{n} hours', {'n': '${tr['hours']}'})}'),
+                MixedText('${tr['provider'] ?? ''}${'${tr['provider'] ?? ''}'.isEmpty ? '' : ' · '}${tr['held_on']} · ${tf('{n} hours', {'n': '${tr['hours']}'})}'),
                 if (admin)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -346,15 +351,19 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t('No attendees yet.')))),
+              if (l.isEmpty) EmptyBox(icon: Icons.people_outline, text: t('No attendees yet.')),
               for (final a in l)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [Expanded(child: Text('${a['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))), Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor)]),
-                      if (admin && a['status'] != 'completed') Wrap(spacing: 8, children: [OutlinedButton(onPressed: () => setStatus(a, 'completed'), child: Text(t('Completed'))), if (a['status'] != 'absent') OutlinedButton(onPressed: () => setStatus(a, 'absent'), child: Text(t('Absent')))]),
-                    ]),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InfoCard(
+                    icon: Icons.person_outline,
+                    tint: a['status'] == 'absent' ? const Color(0xFFF1E0DC) : brandTint,
+                    iconColor: a['status'] == 'absent' ? badColor : (a['status'] == 'completed' ? okColor : brandDark),
+                    title: '${a['full_name']}',
+                    trailing: Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor),
+                    footer: (admin && a['status'] != 'completed')
+                        ? Wrap(spacing: 8, children: [OutlinedButton(onPressed: () => setStatus(a, 'completed'), child: Text(t('Completed'))), if (a['status'] != 'absent') OutlinedButton(onPressed: () => setStatus(a, 'absent'), child: Text(t('Absent')))])
+                        : null,
                   ),
                 ),
             ]);
