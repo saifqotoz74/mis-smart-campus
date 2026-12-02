@@ -118,3 +118,10 @@ Inter (Latin body) was not supplied as a TTF, so English body text uses the syst
 - Transport stops (numbered tile, time pill) and riders. Library reservations (ready or waiting pill with icon). Import errors (red tile).
 - Left as list rows by decision: cafeteria sale menu (steppers), student search results in clinic and cafeteria, per-day sales rows, library desk copies.
 - No new text, behavior, routes or test hooks changed.
+
+## R18 (3.18.0+39): the last raw card lists - grading, hiring candidates, training attendees, office approvals
+- Marking written answers: each answer is an InfoCard with a review tile (saffron while waiting, brand once marked), the To mark or score pill, the question, answer, model answer and feedback as quiet lines, and a full-width Mark or Change mark button. Same marking form and flow.
+- Hiring candidates: person tile (red when rejected, green check tint when hired), stage pill, contact line and note, with the stage-move and Hire buttons in the card footer. Empty list uses the shared empty box.
+- Training attendees: person tile with the same status logic, Enrolled, Completed or Absent pill, and the attendance buttons in the footer. Empty list uses the shared empty box.
+- Office approvals: icon per kind (payment or edit), the amount line as the title, status pill, reason and requester line, Approve and Reject in the footer. The dual-approval explainer and ask buttons are unchanged.
+- No new text, behavior, routes or test hooks changed. Button types kept so existing test finders match.
