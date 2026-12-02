@@ -80,9 +80,18 @@ test('dead tokens are removed, other devices still get the message', async () =>
   const w = await setup(log, { failTokens: ['dead'] });
   await w.call('POST', '/devices', { token: 'dead' }, w.tinaTok);
   await w.call('POST', '/devices', { token: 'alive' }, w.tinaTok);
+  await w.db.query("UPDATE device_tokens SET last_seen = '2020-01-01T00:00:00.000Z' WHERE token = 'dead'");
   assert.equal(await w.push.sendToUser(w.tinaId, { title: 'x' }), 1);
   const left = (await w.db.query('SELECT token FROM device_tokens')).rows.map((r) => r.token);
   assert.deepEqual(left, ['alive']);
+});
+
+test('a token that registered moments ago survives an early UNREGISTERED', async () => {
+  const log = [];
+  const w = await setup(log, { failTokens: ['fresh'] });
+  await w.call('POST', '/devices', { token: 'fresh' }, w.tinaTok);
+  assert.equal(await w.push.sendToUser(w.tinaId, { title: 'x' }), 0);
+  assert.equal((await w.db.query('SELECT 1 FROM device_tokens WHERE token = ?', ['fresh'])).rows.length, 1);
 });
 
 test('a shared device moves to whoever signed in last and sign-out removes it', async () => {
