@@ -138,3 +138,27 @@ test('a failing push never breaks the action that wrote the notification', async
   await w.call('POST', '/devices', { token: 'dev' }, w.tinaTok);
   assert.equal(await boom.sendToUser(w.tinaId, { title: 'x' }), 0);
 });
+
+test('test-me pushes only to the caller own devices, super admin only, one per 30 seconds', async () => {
+  const log = [];
+  const w = await setup(log);
+  const mk = async (u, role) => { await w.call('POST', '/users', role === 'super_admin' ? { name: u, username: u, password: 'password-1', role } : { name: u, username: u, password: 'password-1', role, branch_id: w.b }, w.T); return (await w.call('POST', '/login', { username: u, password: 'password-1' })).json.token; };
+  const S = await mk('sup1', 'super_admin');
+  const A = await mk('adm1', 'branch_admin');
+  await w.call('POST', '/devices', { token: 'sup-phone' }, S);
+  await w.call('POST', '/devices', { token: 'tina-phone' }, w.tinaTok);
+  assert.equal((await w.call('POST', '/push/test-me', {}, w.tinaTok)).status, 403);
+  assert.equal((await w.call('POST', '/push/test-me', {}, A)).status, 403);
+  assert.equal((await w.call('POST', '/push/test-me', {})).status, 401);
+  assert.equal(log.filter((l) => l.url.includes('/messages:send')).length, 0, 'denied callers send nothing');
+  const r = await w.call('POST', '/push/test-me', {}, S);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.tokens, 1);
+  assert.equal(r.json.accepted, 1);
+  const sent = log.filter((l) => l.url.includes('/messages:send')).map((l) => JSON.parse(l.opts.body).message.token);
+  assert.deepEqual(sent, ['sup-phone']);
+  const row = (await w.call('GET', '/push/log', null, S)).json.log[0];
+  assert.equal(row.tokens, 1); assert.equal(row.accepted, 1);
+  assert.equal((await w.call('POST', '/push/test-me', {}, S)).status, 429);
+  assert.equal(log.filter((l) => l.url.includes('/messages:send')).length, 1, 'rate limited call sends nothing');
+});
