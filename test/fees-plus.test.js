@@ -6,7 +6,7 @@ const { createApp } = require('../lib/app');
 
 async function setup() {
   const db = createSqlite();
-  const app = createApp(db, { secret: 'test-secret-test-secret', setupKey: '' });
+  const app = createApp(db, { secret: 'test-secret-test-secret', setupKey: '', cronSecret: 'cron-test-secret' });
   const call = (method, path, body, token, query) => app.handle({ method, path: '/api/v1' + path, body, query, headers: token ? { authorization: 'Bearer ' + token } : {} });
   const T = (await call('POST', '/setup', { name: 'Owner', username: 'owner', password: 'owner-pass-1', branch_code: 'RYD', branch_name: 'Riyadh' })).json.token;
   const b = (await call('GET', '/branches', null, T)).json.branches[0].id;
@@ -69,17 +69,17 @@ test('Fees: installments, scholarships, reminders', async () => {
   r = await w.call('GET', '/invoices/' + inv.id + '/installments', null, fin);
   assert.deepEqual(r.json.installments.map((x) => x.state), ['paid', 'partial', 'open', 'open']); assert.equal(r.json.installments[1].balance_cents, 17500);
   // reminders: #2 is not due within 3 days (due in 32 days) but #1 is paid, so nobody is reminded; make #2 due tomorrow
-  r = await w.call('GET', '/cron/installments', null, null); assert.equal(r.json.reminded, 0);
+  r = await w.call('GET', '/cron/installments', null, 'cron-test-secret'); assert.equal(r.json.reminded, 0);
   await w.db.query('UPDATE invoice_installments SET due_on = ? WHERE invoice_id = ? AND seq = 2', [plus(1), inv.id]);
-  r = await w.call('GET', '/cron/installments', null, null); assert.equal(r.json.reminded, 1, 'parent told once');
-  r = await w.call('GET', '/cron/installments', null, null); assert.equal(r.json.reminded, 0, 'not twice');
+  r = await w.call('GET', '/cron/installments', null, 'cron-test-secret'); assert.equal(r.json.reminded, 1, 'parent told once');
+  r = await w.call('GET', '/cron/installments', null, 'cron-test-secret'); assert.equal(r.json.reminded, 0, 'not twice');
   const notes = (await w.call('GET', '/notifications', null, par)).json;
   assert.ok(JSON.stringify(notes).includes('installment'));
   // overdue installment is counted, invoice-level overdue is not double counted
   await w.db.query('UPDATE invoice_installments SET due_on = ? WHERE invoice_id = ? AND seq = 2', [plus(-3), inv.id]);
   r = await w.call('GET', '/finance/installments', null, fin); assert.equal(r.json.overdue_cents, 17500); assert.equal(r.json.late[0].seq, 2);
   r = await w.call('GET', '/finance/summary', null, fin); assert.equal(r.json.overdue_cents, 17500);
-  r = await w.call('GET', '/cron/installments', null, null); assert.equal(r.json.reminded, 1, 'overdue notice is separate');
+  r = await w.call('GET', '/cron/installments', null, 'cron-test-secret'); assert.equal(r.json.reminded, 1, 'overdue notice is separate');
   // removing the plan works and the scholarship can be revoked
   assert.equal((await w.call('DELETE', '/invoices/' + inv.id + '/installments', null, fin)).status, 200);
   assert.equal((await w.call('DELETE', '/students/' + w.kids[0] + '/scholarships/' + fixed, null, fin)).status, 403);
