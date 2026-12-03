@@ -6,7 +6,7 @@ const { createApp } = require('../lib/app');
 
 async function setup() {
   const db = createSqlite();
-  const app = createApp(db, { secret: 'test-secret-test-secret', setupKey: '' });
+  const app = createApp(db, { secret: 'test-secret-test-secret', setupKey: '', cronSecret: 'cron-test-secret' });
   const call = (method, path, body, token, query) => app.handle({ method, path: '/api/v1' + path, body, query, headers: token ? { authorization: 'Bearer ' + token } : {} });
   const T = (await call('POST', '/setup', { name: 'Owner', username: 'owner', password: 'owner-pass-1', branch_code: 'RYD', branch_name: 'Riyadh' })).json.token;
   const b = (await call('GET', '/branches', null, T)).json.branches[0].id;
@@ -155,5 +155,5 @@ test('homework submission, grading, reminders and LMS stats', async () => {
   assert.equal((await w.call('GET', '/lms/stats', null, w.t2.tok)).status, 200);
   assert.equal((await w.call('GET', '/lms/stats.csv', null, w.t1.tok)).status, 403);
   assert.equal((await w.call('GET', '/lms/stats.csv', null, w.T)).status, 200);
-  assert.equal((await w.call('GET', '/cron/reminders')).status, 200);
+  assert.equal((await w.call('GET', '/cron/reminders', null, 'cron-test-secret')).status, 200);
 });
