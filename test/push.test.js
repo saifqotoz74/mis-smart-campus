@@ -94,6 +94,19 @@ test('a token that registered moments ago survives an early UNREGISTERED', async
   assert.equal((await w.db.query('SELECT 1 FROM device_tokens WHERE token = ?', ['fresh'])).rows.length, 1);
 });
 
+test('cron routes need the cron secret', async () => {
+  const get = (app, path, auth) => app.handle({ method: 'GET', path: '/api/v1' + path, query: {}, headers: auth ? { authorization: auth } : {} });
+  const app = createApp(createSqlite(), { secret: 'test-secret-test-secret', cronSecret: 'cron-secret-for-tests' });
+  for (const p of ['/cron/reminders', '/cron/installments']) {
+    assert.equal((await get(app, p)).status, 401);
+    assert.equal((await get(app, p, 'Bearer wrong-secret')).status, 401);
+    assert.equal((await get(app, p, 'Bearer cron-secret-for-tests')).status, 200);
+  }
+  const closed = createApp(createSqlite(), { secret: 'test-secret-test-secret' });
+  assert.equal((await get(closed, '/cron/reminders')).status, 401);
+  assert.equal((await get(closed, '/cron/reminders', 'Bearer ')).status, 401);
+});
+
 test('a shared device moves to whoever signed in last and sign-out removes it', async () => {
   const log = [];
   const w = await setup(log);
