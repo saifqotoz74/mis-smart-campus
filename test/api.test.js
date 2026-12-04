@@ -208,3 +208,20 @@ test('executive is read-only and global; password change revokes other sessions'
   assert.equal((await w.call('POST', '/password', { current_password: 'password-1', new_password: 'new-password-2' }, t1)).status, 200);
   assert.equal((await w.call('GET', '/me', null, t2)).status, 401);
 });
+
+test('a global admin must name the branch for a branch-role user, and the chosen branch is used', async () => {
+  const w = await world();
+  const none = await w.call('POST', '/users', { name: 'No Branch', username: 'nobranch1', password: 'password-1', role: 'teacher' }, w.T);
+  assert.equal(none.status, 400);
+  assert.match(none.json.error, /Choose a branch/);
+  assert.equal((await w.call('GET', '/users', null, w.T)).json.users.filter((u) => u.username === 'nobranch1').length, 0, 'nothing was created');
+  const r = await w.call('POST', '/users', { name: 'Salam Teacher', username: 'salamt1', password: 'password-1', role: 'teacher', branch_id: w.b2 }, w.T);
+  assert.equal(r.status, 200);
+  const row = (await w.call('GET', '/users', null, w.T, { branch_id: w.b2 })).json.users.find((u) => u.id === r.json.id);
+  assert.equal(row.branch_id, w.b2);
+  assert.equal(row.branch_code, 'JED');
+  const g = await w.call('POST', '/users', { name: 'Exec', username: 'exec1', password: 'password-1', role: 'executive', branch_id: w.b2 }, w.T);
+  assert.equal(g.status, 200);
+  const grow = (await w.call('GET', '/users', null, w.T)).json.users.find((u) => u.id === g.json.id);
+  assert.equal(grow.branch_id, null, 'a global role ignores the branch on purpose');
+});
