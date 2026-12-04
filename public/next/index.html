@@ -37,6 +37,15 @@
     return pending;
   }
 
+  function seed(sel, blankLabel) {
+    if (sel.options.length) return;
+    var o = document.createElement('option');
+    o.value = ''; o.textContent = blankLabel;
+    sel.appendChild(o);
+    var v = cur();
+    if (v) sel.value = v;
+  }
+
   function fill(sel, blankLabel) {
     if (!branches) {
       if (!sel.__misLoading) {
@@ -87,6 +96,7 @@
     d.appendChild(lab); d.appendChild(sel);
     tb.style.flexWrap = 'wrap';
     tb.appendChild(d);
+    seed(sel, 'All branches');
     fill(sel, 'All branches');
   }
 
@@ -111,6 +121,7 @@
     wrap.appendChild(lab); wrap.appendChild(sel);
     var btn = f.querySelector('button[type="submit"]');
     if (btn) f.insertBefore(wrap, btn); else f.appendChild(wrap);
+    seed(sel, 'Choose a branch');
     fill(sel, 'Choose a branch');
   }
 
