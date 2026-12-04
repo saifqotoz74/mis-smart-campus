@@ -162,3 +162,33 @@ test('test-me pushes only to the caller own devices, super admin only, one per 3
   assert.equal((await w.call('POST', '/push/test-me', {}, S)).status, 429);
   assert.equal(log.filter((l) => l.url.includes('/messages:send')).length, 1, 'rate limited call sends nothing');
 });
+
+test('test-user pushes to the chosen user only, super admin only, one per 30 seconds', async () => {
+  const log = [];
+  const w = await setup(log);
+  const call = w.call;
+  await call('POST', '/users', { name: 'Adm', username: 'adm1', password: 'password-1', role: 'branch_admin', branch_id: w.b }, w.T);
+  const A = (await call('POST', '/login', { username: 'adm1', password: 'password-1' })).json.token;
+  await call('POST', '/devices', { token: 'owner-phone' }, w.T);
+  await call('POST', '/devices', { token: 'tina-phone' }, w.tinaTok);
+  const sends = () => log.filter((l) => l.url.includes('/messages:send')).length;
+  assert.equal((await call('POST', '/push/test-user', { user_id: w.tinaId })).status, 401);
+  assert.equal((await call('POST', '/push/test-user', { user_id: w.tinaId }, w.tinaTok)).status, 403);
+  assert.equal((await call('POST', '/push/test-user', { user_id: w.tinaId }, A)).status, 403);
+  assert.equal((await call('POST', '/push/test-user', {}, w.T)).status, 400);
+  assert.equal((await call('POST', '/push/test-user', { user_id: 9999 }, w.T)).status, 404);
+  assert.equal(sends(), 0, 'denied callers send nothing');
+  const r = await call('POST', '/push/test-user', { user_id: w.tinaId }, w.T);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.tokens, 1);
+  assert.equal(r.json.accepted, 1);
+  const sent = log.filter((l) => l.url.includes('/messages:send')).map((l) => JSON.parse(l.opts.body).message.token);
+  assert.deepEqual(sent, ['tina-phone'], 'only the chosen user gets it, never the admin own phone');
+  const row = (await call('GET', '/push/log', null, w.T)).json.log[0];
+  assert.equal(row.user_id, w.tinaId); assert.equal(row.tokens, 1); assert.equal(row.accepted, 1);
+  const a = (await call('GET', '/audit', null, w.T)).json.audit[0];
+  assert.equal(a.action, 'push_test'); assert.equal(a.entity, 'user'); assert.equal(a.entity_id, w.tinaId);
+  assert.match(a.detail, /to tina/);
+  assert.equal((await call('POST', '/push/test-user', { user_id: w.tinaId }, w.T)).status, 429);
+  assert.equal(sends(), 1, 'rate limited call sends nothing');
+});
