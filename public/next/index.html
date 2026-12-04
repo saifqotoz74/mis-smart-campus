@@ -14,7 +14,7 @@
 <script>
 (function () {
   var GLOBAL_ROLES = ['super_admin', 'executive'];
-  var branches = null, loading = false;
+  var branches = null, pending = null;
 
   function sess() { try { return JSON.parse(sessionStorage.getItem('mis-session') || 'null'); } catch (e) { return null; } }
   function cur() { return sessionStorage.getItem('mis-branch') || ''; }
@@ -22,18 +22,121 @@
 
   function load() {
     if (branches) return Promise.resolve(branches);
-    if (loading) return Promise.resolve(null);
-    loading = true;
+    if (pending) return pending;
     var s = sess();
-    return fetch('/api/v1/branches', { headers: { authorization: 'Bearer ' + s.token } })
+    if (!s || !s.token) return Promise.resolve(null);
+    pending = fetch('/api/v1/branches', { headers: { authorization: 'Bearer ' + s.token } })
       .then(function (r) { return r.json(); })
-      .then(function (d) { branches = d.branches || []; loading = false; return branches; })
-      .catch(function () { loading = false; return []; });
+      .then(function (d) { return (d && d.branches) || []; })
+      .catch(function () { return []; })
+      .then(function (list) {
+        pending = null;
+        branches = list && list.length ? list : null;
+        return branches;
+      });
+    return pending;
   }
 
   function fill(sel, blankLabel) {
-    if (!branches) { load().then(function () { fill(sel, blankLabel); }); return; }
+    if (!branches) {
+      if (!sel.__misLoading) {
+        sel.__misLoading = true;
+        load().then(function () { sel.__misLoading = false; fill(sel, blankLabel); });
+      }
+      return;
+    }
     var v = cur();
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    var o = document.createElement('option');
+    o.value = ''; o.textContent = blankLabel;
+    sel.appendChild(o);
+    branches.forEach(function (b) {
+      var x = document.createElement('option');
+      x.value = String(b.id); x.textContent = b.code + ' ' + b.name;
+      sel.appendChild(x);
+    });
+    sel.value = v;
+    if (sel.value !== v) sel.value = '';
+  }
+
+  function setBranch(v) {
+    sessionStorage.setItem('mis-branch', v || '');
+    var nav = document.querySelector('.nav select[aria-label="Branch"]');
+    if (nav) { nav.value = v || ''; nav.dispatchEvent(new Event('change', { bubbles: true })); }
+    var bar = document.getElementById('mis-branchsel');
+    if (bar && bar.value !== (v || '')) bar.value = v || '';
+  }
+
+  function makeBar() {
+    if (!isGlobal()) return;
+    if (document.getElementById('mis-branchbar')) return;
+    var tb = document.querySelector('.topbar');
+    if (!tb) return;
+    var d = document.createElement('div');
+    d.id = 'mis-branchbar';
+    d.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;margin-top:2px';
+    var lab = document.createElement('label');
+    lab.setAttribute('for', 'mis-branchsel');
+    lab.textContent = 'Branch';
+    lab.style.cssText = 'font-size:12px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;opacity:.7';
+    var sel = document.createElement('select');
+    sel.id = 'mis-branchsel';
+    sel.setAttribute('aria-label', 'Branch');
+    sel.style.cssText = 'flex:1 1 auto;width:auto;margin:0;min-height:44px';
+    sel.addEventListener('change', function () { setBranch(sel.value); });
+    d.appendChild(lab); d.appendChild(sel);
+    tb.style.flexWrap = 'wrap';
+    tb.appendChild(d);
+    fill(sel, 'All branches');
+  }
+
+  function makeField() {
+    if (!isGlobal()) return;
+    var role = document.querySelector('form select[name="role"]');
+    if (!role) return;
+    var f = role.form;
+    if (!f || f.querySelector('[name="branch_id"]')) return;
+    if (!f.querySelector('input[name="username"]')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'field';
+    wrap.id = 'mis-branchfield';
+    var lab = document.createElement('label');
+    lab.setAttribute('for', 'mis-branchform');
+    lab.textContent = 'Branch';
+    var sel = document.createElement('select');
+    sel.id = 'mis-branchform';
+    sel.name = 'branch_id';
+    sel.style.cssText = 'width:100%;min-height:44px';
+    sel.addEventListener('change', function () { setBranch(sel.value); });
+    wrap.appendChild(lab); wrap.appendChild(sel);
+    var btn = f.querySelector('button[type="submit"]');
+    if (btn) f.insertBefore(wrap, btn); else f.appendChild(wrap);
+    fill(sel, 'Choose a branch');
+  }
+
+  function sync() {
+    try {
+      makeBar(); makeField();
+      if (branches) {
+        var bar = document.getElementById('mis-branchsel');
+        if (bar && bar.options.length < 2) fill(bar, 'All branches');
+        var fs = document.getElementById('mis-branchform');
+        if (fs && fs.options.length < 2) fill(fs, 'Choose a branch');
+      }
+    } catch (e) {}
+  }
+
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    setTimeout(function () { queued = false; sync(); }, 30);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  sync();
+})();
+</script>
+</body>
+</html>
     while (sel.firstChild) sel.removeChild(sel.firstChild);
     var o = document.createElement('option');
     o.value = ''; o.textContent = blankLabel;
