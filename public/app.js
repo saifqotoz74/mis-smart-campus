@@ -133,14 +133,17 @@
   ];
   function shell(active, content) {
     const u = session.user;
-    const sel = isGlobal() ? h('select', { 'aria-label': 'Branch', onchange: (e) => { branchSel = e.target.value; sessionStorage.setItem('mis-branch', branchSel); render(); } }, h('option', { value: '' }, 'All branches'), branches.map((b) => h('option', { value: b.id, selected: String(b.id) === branchSel }, b.code + ' ' + b.name))) : null;
+    const branchSelect = (id) => h('select', { id, 'aria-label': 'Branch', onchange: (e) => { branchSel = e.target.value; sessionStorage.setItem('mis-branch', branchSel); render(); } }, h('option', { value: '' }, 'All branches'), branches.map((b) => h('option', { value: b.id, selected: String(b.id) === branchSel }, b.code + ' ' + b.name)));
+    const sel = isGlobal() ? branchSelect('branchpick') : null;
     const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, h('div', { class: 'brand' }, 'MIS Smart Campus'), sel,
       NAV.filter((n) => n[2].includes(u.role)).map((n) => h('a', { href: '#/' + n[0], class: active === n[0] ? 'on' : '', 'aria-current': active === n[0] ? 'page' : false }, n[1])),
       h('div', { class: 'who' }, u.name, h('br'), u.role.replace('_', ' ')));
-    const mainEl = h('main', { id: 'main', tabindex: '-1' }, content);
+    // On a phone the sidebar becomes a bottom bar and the picker has no room there, so global users get the same picker in a bar above the page.
+    const branchBar = isGlobal() ? h('div', { class: 'branchbar' }, h('label', { for: 'branchpickm' }, 'Branch'), branchSelect('branchpickm')) : null;
+    const mainEl = h('main', { id: 'main', tabindex: '-1' }, branchBar, content);
     $app.replaceChildren(h('a', { class: 'skip', href: '#', onclick: (e) => { e.preventDefault(); mainEl.focus(); } }, 'Skip to content'), h('div', { class: 'shell' }, nav, mainEl));
   }
-  const needBranch = () => isGlobal() && !branchSel ? h('p', { class: 'note' }, 'Pick one branch in the menu to add or change records.') : null;
+  const needBranch = () => isGlobal() && !branchSel ? h('p', { class: 'note' }, 'Pick one branch first to add or change records.') : null;
   const kv = (rows) => h('div', {}, rows.map(([k, v]) => h('div', { class: 'item' }, h('div', { class: 'muted', style: 'width:120px' }, k), h('div', { class: 'main' }, v || '-'))));
 
   // ---------- pages ----------
@@ -400,7 +403,7 @@
     if (has('super_admin', 'branch_admin')) {
       const u = (await api('GET', '/users')).users;
       const roles = has('super_admin') ? ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'parent', 'student'] : ['principal', 'teacher', 'finance', 'parent', 'student'];
-      out.append(h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Users'), h('button', { class: 'btn sm', onclick: () => dialogForm('New user', [field('Name', 'name', { required: true }), field('Username', 'username', { required: true }), field('Password (8+)', 'password', { type: 'password' }), field('Role', 'role', { options: roles.map((r) => [r, r.replace('_', ' ')]) })], (v) => api('POST', '/users', v), 'Create') }, 'Add user')),
+      out.append(h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, 'Users'), h('button', { class: 'btn sm', onclick: () => dialogForm('New user', [field('Name', 'name', { required: true }), field('Username', 'username', { required: true }), field('Password (8+)', 'password', { type: 'password' }), field('Role', 'role', { options: roles.map((r) => [r, r.replace('_', ' ')]) })].concat(isGlobal() ? [field('Branch (needed for branch roles)', 'branch_id', { options: [['', 'Choose a branch']].concat(branches.map((b) => [b.id, b.code + ' ' + b.name])), value: branchSel || '' })] : []), (v) => api('POST', '/users', v), 'Create') }, 'Add user')),
         needBranch(), u.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, x.username + ' · ' + x.role.replace('_', ' ') + (x.branch_code ? ' · ' + x.branch_code : ''))),
           x.id !== session.user.id ? h('button', { class: 'btn sm alt', onclick: () => { if (x.active && !confirm('Disable ' + x.name + '? They will be signed out and cannot sign in until you enable them again.')) return; act(() => api('PATCH', '/users/' + x.id, { active: x.active ? 0 : 1 }), x.active ? 'Disabled' : 'Enabled'); } }, x.active ? 'Disable' : 'Enable') : null, has('super_admin') ? h('button', { class: 'btn sm alt', onclick: () => act(() => api('POST', '/push/test-user', { user_id: x.id }), (r) => 'Test push to ' + x.name + ': ' + r.tokens + ' device(s), ' + r.accepted + ' accepted') }, 'Test push') : null, badge(x.active ? 'Active' : 'Disabled', x.active ? 'ok' : 'bad')))));
     }
