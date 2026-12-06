@@ -52,8 +52,9 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     Push.i.start(widget.api);
-    // The menu is built from the permissions the server reports for this role.
-    if (widget.api.perms.isEmpty) widget.api.loadPerms().then((_) => mounted ? setState(() {}) : null);
+    // The menu is built from the permissions the server reports for this role, so they
+    // are read again at every start: a stored list may belong to an older session.
+    widget.api.loadPerms().then((_) => mounted ? setState(() {}) : null);
   }
 
   String get role => '${widget.api.user?['role'] ?? ''}';
