@@ -135,7 +135,8 @@
     ['office', 'Office', ['students:read']],
     ['fees', 'Fees', ['finance:read']],
     ['academics', 'Academics', ['academics:read']],
-    ['admin', 'Admin', ['users:manage']],
+    // Admin holds two jobs: managing users, and the audit log. Either permission opens it.
+    ['admin', 'Admin', ['users:manage', 'audit:read']],
     ['account', 'Account', []]
   ];
   // Pages reached from a list, not from the menu, belong to the menu entry that links them.
