@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
+import '../icons.dart';
+import '../nav.dart';
 import '../ui.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api});
+  const HomeScreen({super.key, required this.api, this.onOpen});
   final Api api;
+
+  /// Opens a place from the shortcuts. Home is a body inside the shell, so the shell does the moving.
+  final void Function(String route)? onOpen;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -26,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
             if (d['fees_outstanding_cents'] != null) (Icons.account_balance_wallet_outlined, infoColor, infoTint, t('Fees outstanding'), (d['fees_outstanding_cents'] / 100).toStringAsFixed(2)),
           ];
           final name = '${widget.api.user?['name'] ?? ''}';
+          final role = '${widget.api.user?['role'] ?? ''}';
+          final shortcuts = shortcutsFor(role, perms: widget.api.perms);
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, sp24), children: [
@@ -56,6 +63,36 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                 ),
+              if (shortcuts.isNotEmpty) ...[
+                Rise(index: 3, child: Padding(padding: const EdgeInsets.fromLTRB(4, sp24, 4, sp8), child: Text(t('Shortcuts'), style: Theme.of(c).textTheme.titleMedium))),
+                Rise(
+                  index: 4,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (var i = 0; i < shortcuts.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          label: t(destLabel(shortcuts[i], role)),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(rCard),
+                            onTap: widget.onOpen == null ? null : () => widget.onOpen!(shortcuts[i].route),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                              decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
+                              child: Column(children: [
+                                Container(width: 40, height: 40, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(12)), child: Icon(navIcon(shortcuts[i].route), size: 20, color: brandDark)),
+                                const SizedBox(height: 8),
+                                Text(t(destLabel(shortcuts[i], role)), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(c).textTheme.labelSmall?.copyWith(color: ink, fontSize: 11.5)),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+              ],
             ]),
           );
         },

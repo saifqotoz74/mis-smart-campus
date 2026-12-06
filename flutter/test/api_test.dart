@@ -11,9 +11,9 @@ String tok(int exp) => '${base64Url.encode(utf8.encode(jsonEncode({'exp': exp}))
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('menus match roles', () {
-    expect(navFor('parent').map((n) => n[0]), ['portal', 'chat', 'lms', 'account']);
-    expect(navFor('teacher').any((n) => n[0] == 'teacher'), true);
-    expect(navFor('student').any((n) => n[0] == 'students'), false);
+    expect(destsFor('parent').map((d) => d.route), ['portal', 'chat', 'lms', 'account']);
+    expect(destsFor('teacher').any((d) => d.route == 'teacher'), true);
+    expect(destsFor('student').any((d) => d.route == 'students'), false);
   });
   test('token expiry is read', () {
     final exp = DateTime.now().add(const Duration(hours: 5)).millisecondsSinceEpoch;

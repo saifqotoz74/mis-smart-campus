@@ -1,40 +1,181 @@
+// The app menu, as domains and destinations.
+//
+// Six domains, the ones approved in the nav study (§4): Students, Study, Money,
+// Operations, Communication, Admin. A domain with a single destination is shown as
+// a direct row; two or more stay a grouped container that opens the domain page.
+//
+// Who sees a destination comes from the permission list GET /me returns (`perms`),
+// so a permission change on the server moves the menu with it. The server has no
+// permission key for a few screens (Office, Teaching, Courses, Question bank,
+// Dashboards, Homework, Academics, System admin, Home, Account, My family,
+// My exams, My homework, My library), and for those the shipped role list decides.
+// Both live in one table below; `flutter/test/nav_test.dart` checks that the result
+// is exactly the menu that ships today.
+
+/// One destination: a screen in the app.
+class Dest {
+  const Dest(this.route, this.label, this.subtitle, {this.perm, required this.roles});
+  final String route;
+
+  /// English key for t().
+  final String label;
+
+  /// One line under the label, English key for t().
+  final String subtitle;
+
+  /// Comma separated permission keys from GET /me; any one of them shows this row.
+  final String? perm;
+
+  /// The menu that ships today: used when the server has no key for this screen.
+  final List<String> roles;
+}
+
+/// A domain: a named group of destinations.
+class Domain {
+  const Domain(this.key, this.label, this.routes);
+  final String key;
+  final String label;
+  final List<String> routes;
+}
+
+/// A domain with the destinations this role can open.
+class DomainView {
+  const DomainView(this.domain, this.dests);
+  final Domain domain;
+  final List<Dest> dests;
+
+  /// One destination left: the sheet shows it as a direct row, with no domain page.
+  bool get single => dests.length == 1;
+}
+
 const _all = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
 const _staff = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher'];
+const _leaders = ['super_admin', 'executive', 'branch_admin', 'principal'];
+const _everyone = [..._all, 'parent', 'student'];
 
-/// Same menu and roles as the web apps (web/src/lib/nav.js). [route, label, roles]
-const nav = <List<Object>>[
-  ['', 'Home', _all],
-  ['portal', 'My family', ['parent', 'student']],
-  ['bi', 'Dashboards', _all],
-  ['students', 'Students', _all],
-  ['admissions', 'Admissions', ['super_admin', 'executive', 'branch_admin', 'principal']],
-  ['attendance', 'Attendance', _staff],
-  ['grades', 'Grades', _staff],
-  ['library', 'Library', _staff],
-  ['mylib', 'Library', ['student']],
-  ['events', 'Events', _all],
-  ['smartid', 'Smart ID', ['super_admin', 'branch_admin']],
-  ['comms', 'Announcements', ['super_admin', 'executive', 'branch_admin', 'principal']],
-  ['chat', 'Messages', ['super_admin', 'branch_admin', 'teacher', 'parent']],
-  ['clinic', 'Clinic', ['super_admin', 'branch_admin']],
-  ['cafeteria', 'Cafeteria', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
-  ['transport', 'Transport', ['super_admin', 'executive', 'branch_admin', 'principal']],
-  ['inventory', 'Inventory', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
-  ['procure', 'Purchasing', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance', 'teacher']],
-  ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
-  ['myexams', 'My exams', ['student']],
-  ['lms', 'Courses', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'student', 'parent']],
-  ['lmsstats', 'LMS statistics', _staff],
-  ['myhw', 'My homework', ['student']],
-  ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
-  ['teacher', 'Teaching', ['super_admin', 'branch_admin', 'principal', 'teacher']],
-  ['timetable', 'Timetable', _staff],
-  ['hr', 'Staff & pay', ['super_admin', 'executive', 'branch_admin']],
-  ['office', 'Office', _all],
-  ['fees', 'Fees', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
-  ['academics', 'Academics', ['super_admin', 'branch_admin', 'principal', 'executive']],
-  ['admin', 'Admin', ['super_admin', 'branch_admin', 'executive', 'principal']],
-  ['account', 'Account', [..._all, 'parent', 'student']],
+const dests = <Dest>[
+  Dest('', 'Home', '', roles: _all),
+  Dest('portal', 'My family', 'The student, the bills and the bus', roles: ['parent', 'student']),
+  Dest('bi', 'Dashboards', 'The numbers for your school', roles: _all),
+  Dest('students', 'Students', 'Profiles and lists', perm: 'students:read', roles: _all),
+  Dest('admissions', 'Admissions', 'Applications and interviews', perm: 'admissions:read', roles: _leaders),
+  Dest('attendance', 'Attendance', 'Mark and review the day', perm: 'attendance:read', roles: _staff),
+  Dest('grades', 'Grades', 'Enter and review marks', perm: 'grades:read', roles: _staff),
+  Dest('library', 'Library', 'Books and loans', perm: 'library:read', roles: _staff),
+  Dest('mylib', 'My library', 'My books and loans', roles: ['student']),
+  Dest('events', 'Events', 'What is on and who signed up', perm: 'events:read', roles: _all),
+  Dest('smartid', 'Smart ID', 'Issue student cards', perm: 'smartid:read', roles: ['super_admin', 'branch_admin']),
+  Dest('comms', 'Announcements', 'Send a message to the school', perm: 'comms:read', roles: _leaders),
+  Dest('chat', 'Messages', 'Talk to teachers and parents', perm: 'chat', roles: ['super_admin', 'branch_admin', 'teacher', 'parent']),
+  Dest('clinic', 'Clinic', 'Visits and vaccinations', perm: 'health:read', roles: ['super_admin', 'branch_admin']),
+  Dest('cafeteria', 'Cafeteria', 'Wallets and sales', perm: 'cafeteria:read', roles: [..._leaders, 'finance']),
+  Dest('transport', 'Transport', 'Buses and routes', perm: 'transport:read', roles: _leaders),
+  Dest('inventory', 'Inventory', 'Stock and items', perm: 'inventory:read', roles: [..._leaders, 'finance']),
+  Dest('procure', 'Purchasing', 'Purchase requests', perm: 'procure:read,procure:request', roles: [..._leaders, 'finance', 'teacher']),
+  Dest('questions', 'Question bank', 'Exam questions', roles: ['super_admin', 'executive', 'branch_admin', 'teacher']),
+  Dest('myexams', 'My exams', 'My exams and results', roles: ['student']),
+  Dest('lms', 'Courses', 'Courses and lessons', roles: ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'student', 'parent']),
+  Dest('lmsstats', 'LMS statistics', 'How the courses are doing', perm: 'bi:teacher,bi:branch,bi:executive', roles: _staff),
+  Dest('myhw', 'My homework', 'My homework and hand-ins', roles: ['student']),
+  Dest('homework', 'Homework', 'Assignments and marking', roles: ['super_admin', 'branch_admin', 'principal', 'teacher']),
+  Dest('teacher', 'Teaching', 'Lesson plans', roles: ['super_admin', 'branch_admin', 'principal', 'teacher']),
+  Dest('timetable', 'Timetable', 'The week of lessons', perm: 'timetable:read', roles: _staff),
+  Dest('hr', 'Staff & pay', 'People, pay and leave', perm: 'hr:read', roles: ['super_admin', 'executive', 'branch_admin']),
+  Dest('office', 'Office', 'Requests and visitors', roles: _all),
+  Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance']),
+  Dest('academics', 'Academics', 'Years, classes and subjects', roles: ['super_admin', 'branch_admin', 'principal', 'executive']),
+  Dest('admin', 'System admin', 'Users and branches', roles: ['super_admin', 'branch_admin', 'executive', 'principal']),
+  Dest('account', 'Account', 'Settings and language', roles: _everyone),
 ];
 
-List<List<Object>> navFor(String role) => nav.where((n) => (n[2] as List).contains(role)).toList();
+/// The six domains, in the study's order, plus the family page that only the
+/// parent and the student have.
+const domains = <Domain>[
+  Domain('family', 'My family', ['portal']),
+  Domain('students', 'Students', ['students', 'admissions', 'smartid', 'clinic']),
+  Domain('study', 'Study', ['attendance', 'grades', 'homework', 'teacher', 'timetable', 'questions', 'lms', 'lmsstats', 'academics', 'library', 'myhw', 'myexams', 'mylib']),
+  Domain('money', 'Money', ['fees', 'cafeteria']),
+  Domain('ops', 'Operations', ['inventory', 'procure', 'transport', 'office']),
+  Domain('comms', 'Communication', ['chat', 'comms', 'events']),
+  Domain('admin', 'Admin', ['hr', 'admin', 'bi']),
+];
+
+/// Domains in the order the sheet shows them: the family page first for the family.
+const _domainOrder = ['family', 'students', 'study', 'money', 'ops', 'comms', 'admin'];
+
+/// The four places in the bar, per role: from the study (§4) and the approved mocks.
+/// A route the role cannot open is skipped, so the bar never points at a page the
+/// role has no permission for.
+const bar = <String, List<String>>{
+  'super_admin': ['', 'students', 'bi', 'admin'],
+  'executive': ['', 'bi', 'students', 'fees'],
+  'branch_admin': ['', 'students', 'attendance', 'fees'],
+  'principal': ['', 'attendance', 'students', 'chat'],
+  'teacher': ['', 'students', 'attendance', 'grades'],
+  'finance': ['', 'fees', 'cafeteria', 'office'],
+  'parent': ['portal', 'chat', 'lms'],
+  'student': ['portal', 'myhw', 'myexams', 'lms'],
+};
+
+Dest destOf(String route) => dests.firstWhere((d) => d.route == route);
+
+/// A word that changes with the role: the student's family page is their own file.
+String destLabel(Dest d, String role) => d.route == 'portal' && role == 'student' ? 'My file' : d.label;
+String destSubtitle(Dest d, String role) => d.route == 'portal' && role == 'student' ? 'My details and cards' : d.subtitle;
+
+bool _allowed(Dest d, String role, List<String> perms) {
+  final p = d.perm;
+  if (p != null && perms.isNotEmpty) {
+    if (perms.contains('*')) return true;
+    return p.split(',').any(perms.contains);
+  }
+  return d.roles.contains(role);
+}
+
+/// Every destination this role can open, in menu order.
+List<Dest> destsFor(String role, {List<String> perms = const []}) => dests.where((d) => _allowed(d, role, perms)).toList();
+
+/// The role's domains, each with the destinations it can open. A domain with none is left out.
+List<DomainView> domainsFor(String role, {List<String> perms = const []}) {
+  final visible = {for (final d in destsFor(role, perms: perms)) d.route};
+  final out = <DomainView>[];
+  for (final key in _domainOrder) {
+    final dm = domains.firstWhere((x) => x.key == key);
+    final ds = [for (final r in dm.routes) if (visible.contains(r)) destOf(r)];
+    if (ds.isNotEmpty) out.add(DomainView(dm, ds));
+  }
+  return out;
+}
+
+/// The bar: at most four destinations, Home first for every role that has a home.
+List<Dest> barFor(String role, {List<String> perms = const []}) {
+  final visible = destsFor(role, perms: perms);
+  final byRoute = {for (final d in visible) d.route: d};
+  final out = [for (final r in bar[role] ?? const <String>[]) if (byRoute.containsKey(r)) byRoute[r]!];
+  if (out.isEmpty) out.addAll(visible.take(4));
+  return out.take(4).toList();
+}
+
+/// The More sheet: every domain of the role, without the places already in the bar.
+/// A domain left with one destination becomes a direct row; two or more open the domain page.
+List<DomainView> sheetFor(String role, {List<String> perms = const []}) {
+  final inBar = {for (final d in barFor(role, perms: perms)) d.route};
+  final out = <DomainView>[];
+  for (final v in domainsFor(role, perms: perms)) {
+    final ds = v.dests.where((d) => !inBar.contains(d.route)).toList();
+    if (ds.isNotEmpty) out.add(DomainView(v.domain, ds));
+  }
+  return out;
+}
+
+/// Home shortcuts: the bar without Home, then the first places of the sheet, up to four.
+List<Dest> shortcutsFor(String role, {List<String> perms = const []}) {
+  final out = [for (final d in barFor(role, perms: perms)) if (d.route != '') d];
+  for (final v in sheetFor(role, perms: perms)) {
+    for (final d in v.dests) {
+      if (out.length >= 4) break;
+      if (!out.any((x) => x.route == d.route)) out.add(d);
+    }
+  }
+  return out.take(4).toList();
+}

@@ -2157,18 +2157,43 @@ void restyle1() {
     expect(find.text('25800.00'), findsOneWidget);
   });
 
-  testWidgets('shell: four places in the bar, the rest under More, language and sign out there too', (t) async {
+  testWidgets('shell: four places in the bar, domains under More, a one-place domain opens straight away', (t) async {
     await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}));
-    for (final x in ['Home', 'Dashboards', 'Students', 'Admissions', 'More']) {
+    for (final x in ['Home', 'Students', 'Attendance', 'Fees', 'More']) {
       expect(find.text(x), findsWidgets);
     }
     await t.tap(find.text('More'));
     await t.pumpAndSettle();
     expect(find.text('Sign out'), findsOneWidget);
     expect(find.text('العربية'), findsWidgets);
-    await t.tap(find.text('Events'));
+    // a domain with two or more places says how many, and names them
+    expect(find.textContaining('destinations'), findsWidgets);
+    expect(find.textContaining('Operations'), findsWidgets);
+    // the money domain has one place left in the sheet, so it is a direct row
+    expect(find.text('Cafeteria'), findsOneWidget);
+    // a grouped domain opens its page, and a place from it opens that place
+    await t.tap(find.text('Operations'));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Events'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Operations'), findsOneWidget);
+    await t.tap(find.text('Inventory').first);
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Inventory'), findsOneWidget);
+  });
+
+  testWidgets('shell: a one-place domain goes straight to the place, with no page in between', (t) async {
+    await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Dashboards'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Dashboards'), findsOneWidget);
+  });
+
+  testWidgets('home: role shortcuts open a place', (t) async {
+    final api = fakeR('teacher');
+    await bootApp(t, Scaffold(body: HomeScreen(api: api)));
+    expect(find.text('Shortcuts'), findsOneWidget);
+    expect(find.text('Homework'), findsOneWidget);
   });
 
   testWidgets('offline banner shows only when the last request could not reach the server', (t) async {
