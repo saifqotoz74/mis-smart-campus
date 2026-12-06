@@ -65,11 +65,11 @@ class _ShellState extends State<Shell> {
     if (r.startsWith('d:')) {
       final v = domainView(r.substring(2));
       if (v == null) return EmptyBox(icon: Icons.apps, text: t('This screen is not in the app yet. Open the website in the browser to use it.'));
-      return DomainPage(view: v, role: role, onOpen: (x) => setState(() => route = x));
+      return DomainPage(view: v, role: role, onOpen: (x) => setState(() => route = x), name: _name);
     }
     switch (r) {
       case '':
-        return HomeScreen(api: widget.api, onOpen: (x) => setState(() => route = x), barNames: _plan?.labels ?? const {});
+        return HomeScreen(api: widget.api, onOpen: (x) => setState(() => route = x));
       case 'students':
         return StudentsScreen(api: widget.api);
       case 'attendance':
@@ -153,7 +153,7 @@ class _ShellState extends State<Shell> {
 
   /// "7 destinations · Homework, Teaching, Timetable…"
   String domainLine(DomainView v) {
-    final names = v.dests.take(3).map((d) => t(destLabel(d, role))).join(I18n.i.ar ? '، ' : ', ');
+    final names = v.dests.take(3).map(_name).join(I18n.i.ar ? '، ' : ', ');
     final more = v.dests.length > 3 ? '…' : '';
     return '${tf('{n} destinations', {'n': '${v.dests.length}'})} · $names$more';
   }
@@ -192,7 +192,7 @@ class _ShellState extends State<Shell> {
   Widget _domainRow(BuildContext c, DomainView v, bool first, bool last) {
     final single = v.single;
     final d = single ? v.dests.first : null;
-    final title = single ? t(destLabel(d!, role)) : t(v.domain.label);
+    final title = single ? _name(d!) : t(v.domain.label);
     final subtitle = single ? t(destSubtitle(d!, role)) : domainLine(v);
     return Container(
       decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: lineColor))),
@@ -268,8 +268,15 @@ class _ShellState extends State<Shell> {
       return tp.width;
     }
 
+    _measure = width;
     return _plan = barPlan(role, perms: perms, screenWidth: screenWidth, width: width, tr: t);
   }
+
+  /// How wide a label is in the bar's one style, from the last build.
+  LabelWidth _measure = (_) => 0;
+
+  /// The one name of a place, the same in the bar, the sheet, its tile and its page title.
+  String _name(Dest d) => destName(d, role, width: _measure, tr: t);
 
   /// The plan of the last build, for the sheet that opens from it.
   ({List<Dest> dests, Map<String, String> labels, bool Function(Dest) fits})? _plan;
@@ -285,7 +292,7 @@ class _ShellState extends State<Shell> {
     if (hub == null && !visible.any((d) => d.route == route)) route = barDests.isEmpty ? '' : barDests.first.route;
     if (route.startsWith('d:') && hub == null) route = barDests.isEmpty ? '' : barDests.first.route;
     final Dest? current = hub != null || visible.isEmpty ? null : visible.firstWhere((d) => d.route == route, orElse: () => visible.first);
-    final title = hub != null ? t(hub.domain.label) : t(current == null ? '' : destLabel(current, role));
+    final title = hub != null ? t(hub.domain.label) : (current == null ? '' : _name(current));
     bool tabOn(Dest n) => hub != null ? hub.dests.any((d) => d.route == n.route) : n.route == route;
     final moreOn = hub != null ? !barDests.any((n) => hub.dests.any((d) => d.route == n.route)) : !barDests.any((d) => d.route == route);
     Widget tab(IconData icon, String label, bool on, VoidCallback onTap) => Expanded(
@@ -322,7 +329,7 @@ class _ShellState extends State<Shell> {
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(color: cardColor.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.22), blurRadius: 30, spreadRadius: -12, offset: const Offset(0, 12))], border: Border.all(color: ink.withValues(alpha: 0.05))),
           child: Row(children: [
-            for (final n in barDests) tab(iconOf(n.route), bar.labels[n.route] ?? t(destLabel(n, role)), tabOn(n), () => setState(() => route = n.route)),
+            for (final n in barDests) tab(iconOf(n.route), bar.labels[n.route] ?? _name(n), tabOn(n), () => setState(() => route = n.route)),
             tab(Icons.more_horiz, t('More'), moreOn, more),
           ]),
         ),
@@ -365,10 +372,13 @@ class _MenuRow extends StatelessWidget {
 
 /// One domain: its destinations as rows, with the domain name above them.
 class DomainPage extends StatelessWidget {
-  const DomainPage({super.key, required this.view, required this.role, required this.onOpen});
+  const DomainPage({super.key, required this.view, required this.role, required this.onOpen, required this.name});
   final DomainView view;
   final String role;
   final void Function(String route) onOpen;
+
+  /// The one name of a place, so a row here reads the same as the bar and the page it opens.
+  final String Function(Dest) name;
 
   @override
   Widget build(BuildContext context) {
@@ -392,7 +402,7 @@ class DomainPage extends StatelessWidget {
                 decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: lineColor))),
                 child: _MenuRow(
                   icon: navIcon(view.dests[i].route),
-                  title: t(destLabel(view.dests[i], role)),
+                  title: name(view.dests[i]),
                   subtitle: t(destSubtitle(view.dests[i], role)),
                   onTap: () => onOpen(view.dests[i].route),
                 ),

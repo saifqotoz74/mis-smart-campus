@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mis_campus/nav.dart';
 
@@ -131,15 +132,26 @@ void main() {
     }
   });
 
-  test('a bar label is the full one if it fits, the short one if not, and null if neither fits', () {
-    final admin = destOf('admin'), fees = destOf('fees');
+  test('a place has one name: the short label when the full one does not fit the bar, the full one when it does', () {
+    final admin = destOf('admin'), fees = destOf('fees'), bi = destOf('bi');
     String tr(String k) => k;
-    double w(String l) => l.length * 10.0;
-    expect(barLabel(fees, 'finance', w, 100, tr), 'Fees');
-    expect(barLabel(admin, 'super_admin', w, 200, tr), 'System admin');
-    expect(barLabel(admin, 'super_admin', w, 60, tr), 'Admin');
-    expect(barLabel(admin, 'super_admin', w, 30, tr), null, reason: 'Admin is 50 wide: the place leaves the bar, the text is not shrunk');
-    expect(barLabel(fees, 'finance', w, 30, tr), null, reason: 'no short label to fall back on');
+    // Wider than barRoom: the full label does not fit, so the place is called the short name.
+    double wide(String l) => l.length * 10.0;
+    expect(destName(admin, 'super_admin', width: wide, tr: tr), 'Admin');
+    expect(destName(bi, 'super_admin', width: wide, tr: tr), 'Insights');
+    // Narrower than barRoom: the full label fits, so it is the name and no short label is used.
+    double narrow(String l) => l.length * 2.0;
+    expect(destName(admin, 'super_admin', width: narrow, tr: tr), 'System admin');
+    expect(destName(fees, 'finance', width: wide, tr: tr), 'Fees');
+  });
+
+  test('no screen can build a place name except through destName', () {
+    final files = Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
+    for (final f in files) {
+      if (f.path.endsWith('nav.dart')) continue;
+      final src = f.readAsStringSync();
+      expect(src.contains('destLabel('), false, reason: '${f.path} builds a place name by hand; use destName so a place is not called two things');
+    }
   });
 
   test('a place the bar cannot hold moves to the sheet instead of vanishing', () {

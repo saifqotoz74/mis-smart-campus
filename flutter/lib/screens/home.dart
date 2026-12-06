@@ -6,12 +6,8 @@ import '../nav.dart';
 import '../ui.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api, this.onOpen, this.barNames = const {}});
+  const HomeScreen({super.key, required this.api, this.onOpen});
   final Api api;
-
-  /// What each place is called in the bar at this width. A shortcut tile uses the same word,
-  /// so one place is not called two things on one screen.
-  final Map<String, String> barNames;
 
   /// Opens a place from the shortcuts. Home is a body inside the shell, so the shell does the moving.
   final void Function(String route)? onOpen;
@@ -82,10 +78,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final room = tile - 12 - 1;
     final labels = <String, String>{};
     bool fits(Dest d) {
-      // A place the bar already holds keeps the bar's name here.
-      final l = widget.barNames[d.route] ?? barLabel(d, role, w, room, t);
-      if (l != null) labels[d.route] = l;
-      return l != null;
+      // The tile uses the place's one name, the same word the bar and the page use.
+      final name = destName(d, role, width: w, tr: t);
+      if (w(name) > room) return false;
+      labels[d.route] = name;
+      return true;
     }
 
     final shortcuts = shortcutsFor(role, perms: widget.api.perms, fits: fits);
@@ -100,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: Semantics(
                           button: true,
-                          label: labels[shortcuts[i].route] ?? t(destLabel(shortcuts[i], role)),
+                          label: labels[shortcuts[i].route] ?? destName(shortcuts[i], role, width: w, tr: t),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(rCard),
                             onTap: widget.onOpen == null ? null : () => widget.onOpen!(shortcuts[i].route),
@@ -110,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(children: [
                                 Container(width: 40, height: 40, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(12)), child: Icon(navIcon(shortcuts[i].route), size: 20, color: brandDark)),
                                 const SizedBox(height: 8),
-                                Text(labels[shortcuts[i].route] ?? t(destLabel(shortcuts[i], role)), textAlign: TextAlign.center, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: barLabelStyle.copyWith(color: ink)),
+                                Text(labels[shortcuts[i].route] ?? destName(shortcuts[i], role, width: w, tr: t), textAlign: TextAlign.center, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: barLabelStyle.copyWith(color: ink)),
                               ]),
                             ),
                           ),

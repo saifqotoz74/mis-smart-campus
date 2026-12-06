@@ -2182,7 +2182,7 @@ void restyle1() {
 
   testWidgets('shell: four places in the bar, domains under More, a one-place domain opens straight away', (t) async {
     await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}));
-    for (final x in ['Home', 'Students', 'Attendance', 'Fees', 'More']) {
+    for (final x in ['Home', 'Students', 'Roll call', 'Fees', 'More']) {
       expect(find.text(x), findsWidgets);
     }
     await t.tap(find.text('More'));
@@ -2207,9 +2207,9 @@ void restyle1() {
     await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
     await t.tap(find.text('More'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Dashboards'));
+    await t.tap(find.text('Insights'));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Dashboards'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Insights'), findsOneWidget);
   });
 
   for (final ar in [false, true]) {
@@ -2231,7 +2231,7 @@ void restyle1() {
     await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
     await t.tap(find.text('More'));
     await t.pumpAndSettle();
-    final row = find.ancestor(of: find.text('Dashboards'), matching: find.byType(InkWell)).first;
+    final row = find.ancestor(of: find.text('Insights'), matching: find.byType(InkWell)).first;
     final icons = t.widgetList<Icon>(find.descendant(of: row, matching: find.byType(Icon))).map((x) => x.icon).toList();
     expect(icons.first, navIcon('bi'));
     expect(icons.contains(Icons.chevron_left), false);
@@ -2316,6 +2316,27 @@ void restyle1() {
         }
         // ignore: avoid_print
         print('TILELABELS ar=$ar $role ${names.join(' | ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  for (final ar in [false, true]) {
+    testWidgets('bar: a place is called the same thing in the bar and on the page it opens, every role (ar=$ar)', (t) async {
+      for (final role in allRoles) {
+        await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}), ar: ar);
+        await t.binding.setSurfaceSize(const Size(360, 800));
+        await t.pumpAndSettle();
+        final slots = find.descendant(of: find.byKey(const ValueKey('bar')), matching: find.byType(InkWell));
+        final n = slots.evaluate().length;
+        final names = [for (var i = 0; i < n - 1; i++) t.widget<Text>(labelTexts('bar').at(i)).data!];
+        for (var i = 0; i < n - 1; i++) {
+          await t.tap(slots.at(i));
+          await t.pumpAndSettle();
+          final title = t.widget<Text>(find.descendant(of: find.byType(AppBar), matching: find.byType(Text)).first).data;
+          expect(title, names[i], reason: '$role: the bar says "${names[i]}" and the page it opens says "$title"');
+        }
         await t.pumpWidget(const SizedBox());
         await t.pumpAndSettle();
       }

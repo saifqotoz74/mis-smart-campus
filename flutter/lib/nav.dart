@@ -190,19 +190,19 @@ List<Dest> shortcutsFor(String role, {List<String> perms = const [], bool Functi
 /// Measures a label in the bar's one text style, in logical pixels.
 typedef LabelWidth = double Function(String label);
 
-/// The label a place gets in the bar, or null when neither its full label nor its short
-/// one fits in [room] pixels. Text is never shrunk: a label either fits at the bar's
-/// one size or it is replaced by the short one, or the place leaves the bar.
-/// [tr] translates an English key into the current language.
-String? barLabel(Dest d, String role, LabelWidth width, double room, String Function(String) tr) {
+/// The room a slot has in the bar on the narrowest phone we target: 360 wide, five slots.
+/// A name is chosen against this, so a place is called the same thing on every screen.
+const barRoom = (360 - 2 * (16 + 7)) / 5 - 4 - 1;
+
+/// The one name of a place, used wherever it appears: the bar, its row in the sheet, its
+/// Home tile and the title of its page. A place with a short label is called the short one
+/// when the full one does not fit [barRoom] in this language, and the full one otherwise.
+/// Names never change with the width of the screen, so a place cannot be called two things.
+String destName(Dest d, String role, {required LabelWidth width, required String Function(String) tr}) {
   final full = tr(destLabel(d, role));
-  if (width(full) <= room) return full;
+  if (width(full) <= barRoom) return full;
   final short = d.short;
-  if (short != null) {
-    final s = tr(short);
-    if (width(s) <= room) return s;
-  }
-  return null;
+  return short == null ? full : tr(short);
 }
 
 /// What the bar holds at [screenWidth], and what each place is called there. The bar and the
@@ -219,10 +219,16 @@ String? barLabel(Dest d, String role, LabelWidth width, double room, String Func
   final slot = (screenWidth - 2 * (16 + 7)) / (candidates.length + 1);
   final room = slot - 4 - 1;
   final labels = <String, String>{};
+  final held = <Dest>[];
   for (final d in candidates) {
-    final l = barLabel(d, role, width, room, tr);
-    if (l != null) labels[d.route] = l;
+    final name = destName(d, role, width: width, tr: tr);
+    // A name that does not fit this screen's slot leaves the bar for the sheet. It is not
+    // shrunk and it is not given a third name.
+    if (width(name) > room) continue;
+    labels[d.route] = name;
+    held.add(d);
   }
+  final out = held.isEmpty ? candidates.take(4).toList() : held;
   bool fits(Dest d) => !candidates.any((c) => c.route == d.route) || labels.containsKey(d.route);
-  return (dests: barFor(role, perms: perms, fits: fits), labels: labels, fits: fits);
+  return (dests: out, labels: labels, fits: fits);
 }
