@@ -210,7 +210,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                                           Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(fontSize: 13, color: ink2)),
                                         ]),
                                       ),
-                                      Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                                      const Icon(forwardChevron, color: ink3),
                                     ]),
                                   ),
                                 ),

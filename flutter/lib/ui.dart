@@ -410,6 +410,16 @@ class Pick<V> extends StatelessWidget {
       );
 }
 
+/// The chevron that says "this opens something", and the one that says "back".
+///
+/// One place decides which way they point: forward is right in English and left in
+/// Arabic, and Material's chevron glyphs already mirror themselves in right-to-left
+/// (IconData.matchTextDirection is true for both). Naming a side by hand therefore
+/// flips them twice and points them backwards in Arabic. Never pick a chevron with
+/// Directionality; use these.
+const IconData forwardChevron = Icons.chevron_right;
+const IconData backChevron = Icons.chevron_left;
+
 /// One list row in the v6 look: icon tile, title, a quieter second line, a status or figure at the end and a mirrored chevron when the row opens something.
 class RowCard extends StatelessWidget {
   const RowCard({super.key, this.leading, this.title, this.subtitle, this.trailing, this.onTap, this.margin = const EdgeInsets.symmetric(vertical: 4), this.enabled = true, this.selected = false, this.isThreeLine, this.minVerticalPadding, this.dense, this.contentPadding, this.onLongPress});
@@ -423,7 +433,6 @@ class RowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     Widget? lead = leading;
     if (lead is Icon) {
       lead = Container(width: 44, height: 44, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(rChip + 2)), child: IconTheme.merge(data: const IconThemeData(color: brandDark, size: 22), child: lead));
@@ -437,7 +446,7 @@ class RowCard extends StatelessWidget {
         ]),
       ),
       if (trailing != null) ...[const SizedBox(width: 12), DefaultTextStyle.merge(style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: ink), child: trailing!)]
-      else if (onTap != null) ...[const SizedBox(width: 8), Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3)],
+      else if (onTap != null) ...[const SizedBox(width: 8), const Icon(forwardChevron, color: ink3)],
     ]);
     return Padding(
       padding: margin,

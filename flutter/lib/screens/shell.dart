@@ -167,7 +167,6 @@ class _ShellState extends State<Shell> {
 
   /// A plain row: icon tile, name, one line under it, a chevron at the end.
   Widget _menuRow(BuildContext c, {required IconData icon, required bool grouped, required String title, required String subtitle, required VoidCallback onTap}) {
-    final rtl = Directionality.of(c) == TextDirection.rtl;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -183,7 +182,7 @@ class _ShellState extends State<Shell> {
             ]),
           ),
           const SizedBox(width: 8),
-          Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+          const Icon(forwardChevron, color: ink3),
         ]),
       ),
     );
@@ -220,7 +219,7 @@ class _ShellState extends State<Shell> {
                   CircleAvatar(radius: 22, backgroundColor: saffronTint, child: Text('${widget.api.user!['name'] ?? '?'}'.characters.first.toUpperCase(), style: const TextStyle(color: warnColor, fontWeight: FontWeight.w700))),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${widget.api.user!['name'] ?? ''}', style: Theme.of(c).textTheme.titleMedium), Text(t(role.replaceAll('_', ' ')), style: Theme.of(c).textTheme.bodySmall)])),
-                  Icon(Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                  const Icon(forwardChevron, color: ink3),
                 ]),
               ),
             ),
@@ -323,7 +322,6 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -339,7 +337,7 @@ class _MenuRow extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 8),
-          Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+          const Icon(forwardChevron, color: ink3),
         ]),
       ),
     );

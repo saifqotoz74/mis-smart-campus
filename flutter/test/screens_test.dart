@@ -2192,7 +2192,7 @@ void restyle1() {
   });
 
   for (final ar in [false, true]) {
-    testWidgets('shell: the avatar arrow follows the text direction (ar=$ar)', (t) async {
+    testWidgets('shell: the avatar arrow is the forward chevron (ar=$ar)', (t) async {
       await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}), ar: ar);
       await t.tap(find.byIcon(Icons.more_horiz));
       await t.pumpAndSettle();
@@ -2202,7 +2202,7 @@ void restyle1() {
         for (final e in rows)
           for (final i in find.descendant(of: find.byWidget(e.widget), matching: find.byType(Icon)).evaluate()) (i.widget as Icon).icon!,
       ];
-      expect(arrows, [ar ? Icons.chevron_left : Icons.chevron_right], reason: ar ? 'rtl' : 'ltr');
+      expect(arrows, [forwardChevron], reason: ar ? 'rtl' : 'ltr');
     });
   }
 
@@ -2292,9 +2292,21 @@ void restyle5() {
     await t.tap(find.text('Sara'));
     expect(opened, 1);
   });
-  testWidgets('restyle R5: RowCard that opens something shows a chevron, mirrored in Arabic', (t) async {
-    await bootApp(t, Scaffold(body: RowCard(title: const Text('X'), onTap: () {})), ar: true);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+  for (final ar in [false, true]) {
+    testWidgets('restyle R5: a row that opens something shows the forward chevron (ar=$ar)', (t) async {
+      await bootApp(t, Scaffold(body: RowCard(title: const Text('X'), onTap: () {})), ar: ar);
+      expect(find.byIcon(forwardChevron), findsOneWidget);
+      // The glyph mirrors itself in right-to-left, so one constant points forward in both.
+      expect(forwardChevron.matchTextDirection, true, reason: 'it has to flip itself in Arabic');
+      expect(find.byIcon(backChevron), findsNothing);
+    });
+  }
+
+  test('no screen picks a chevron side by hand', () {
+    final byHand = RegExp(r'TextDirection\.rtl\s*\?\s*Icons\.chevron');
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      expect(byHand.hasMatch(f.readAsStringSync()), false, reason: '${f.path} picks a chevron by direction; use forwardChevron / backChevron from ui.dart');
+    }
   });
 }
 

@@ -73,7 +73,7 @@ class _AdminScreenState extends State<AdminScreen> {
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
               if (err != null) InlineError(err!),
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.download_outlined, tint: infoTint, iconColor: infoColor, title: t('Export CSV'), trailing: const Icon(Icons.chevron_right, color: ink3), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.download_outlined, tint: infoTint, iconColor: infoColor, title: t('Export CSV'), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),
               for (final x in b) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.apartment_outlined, tint: infoTint, iconColor: infoColor, title: '${x['code']} ${x['name']}', lines: ['${x['city'] ?? ''}'], trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor, icon: Icons.check_circle) : Pill(t('Closed'), color: badColor, icon: Icons.block))),
               if (u.isNotEmpty) SectionTitle(t('Users')),
