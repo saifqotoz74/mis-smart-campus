@@ -110,7 +110,7 @@ const bar = <String, List<String>>{
   'super_admin': ['', 'students', 'bi', 'admin'],
   'executive': ['', 'bi', 'students', 'fees'],
   'branch_admin': ['', 'students', 'attendance', 'fees'],
-  'principal': ['', 'attendance', 'students', 'chat'],
+  'principal': ['', 'attendance', 'students', 'grades'],
   'teacher': ['', 'students', 'attendance', 'grades'],
   'finance': ['', 'fees', 'cafeteria', 'office'],
   'parent': ['portal', 'chat', 'lms'],

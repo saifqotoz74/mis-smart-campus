@@ -64,6 +64,8 @@ import 'package:mis_campus/screens/homework.dart';
 import 'package:mis_campus/screens/timetable.dart';
 import 'package:mis_campus/screens/grades.dart';
 import 'package:mis_campus/screens/student_detail.dart';
+import 'package:mis_campus/nav.dart';
+import 'package:mis_campus/icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 
@@ -2187,6 +2189,32 @@ void restyle1() {
     await t.tap(find.text('Dashboards'));
     await t.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Dashboards'), findsOneWidget);
+  });
+
+  for (final ar in [false, true]) {
+    testWidgets('shell: the avatar arrow follows the text direction (ar=$ar)', (t) async {
+      await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}), ar: ar);
+      await t.tap(find.byIcon(Icons.more_horiz));
+      await t.pumpAndSettle();
+      // The avatar row holds one icon, the chevron at its end.
+      final rows = find.ancestor(of: find.byType(CircleAvatar), matching: find.byType(InkWell)).evaluate();
+      final arrows = [
+        for (final e in rows)
+          for (final i in find.descendant(of: find.byWidget(e.widget), matching: find.byType(Icon)).evaluate()) (i.widget as Icon).icon!,
+      ];
+      expect(arrows, [ar ? Icons.chevron_left : Icons.chevron_right], reason: ar ? 'rtl' : 'ltr');
+    });
+  }
+
+  testWidgets('shell: a one-place domain shows the place own icon, never a chevron', (t) async {
+    await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
+    final row = find.ancestor(of: find.text('Dashboards'), matching: find.byType(InkWell)).first;
+    final icons = t.widgetList<Icon>(find.descendant(of: row, matching: find.byType(Icon))).map((x) => x.icon).toList();
+    expect(icons.first, navIcon('bi'));
+    expect(icons.contains(Icons.chevron_left), false);
+    expect(icons.contains(Icons.grid_view_rounded), false);
   });
 
   testWidgets('home: role shortcuts open a place', (t) async {

@@ -197,7 +197,7 @@ class _ShellState extends State<Shell> {
     final subtitle = single ? t(destSubtitle(d!, role)) : domainLine(v);
     return Container(
       decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: lineColor))),
-      child: _menuRow(c, icon: single ? Icons.chevron_left : Icons.grid_view_rounded, grouped: !single, title: title, subtitle: subtitle, onTap: () => Navigator.pop(c, single ? d!.route : 'd:${v.domain.key}')),
+      child: _menuRow(c, icon: single ? navIcon(d!.route) : Icons.grid_view_rounded, grouped: !single, title: title, subtitle: subtitle, onTap: () => Navigator.pop(c, single ? d!.route : 'd:${v.domain.key}')),
     );
   }
 
@@ -220,7 +220,7 @@ class _ShellState extends State<Shell> {
                   CircleAvatar(radius: 22, backgroundColor: saffronTint, child: Text('${widget.api.user!['name'] ?? '?'}'.characters.first.toUpperCase(), style: const TextStyle(color: warnColor, fontWeight: FontWeight.w700))),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${widget.api.user!['name'] ?? ''}', style: Theme.of(c).textTheme.titleMedium), Text(t(role.replaceAll('_', ' ')), style: Theme.of(c).textTheme.bodySmall)])),
-                  const Icon(Icons.chevron_left, color: ink3),
+                  Icon(Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
                 ]),
               ),
             ),

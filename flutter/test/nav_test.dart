@@ -82,6 +82,24 @@ void main() {
     expect(s.single.dests.single.route, 'mylib');
   });
 
+  test('every place the bar names is one its role can open', () {
+    // The bar list is a config, not a filter: a key the role has no permission for
+    // would silently shorten the bar instead of failing, so check the config itself.
+    for (final e in bar.entries) {
+      final can = destsFor(e.key).map((d) => d.route).toSet();
+      for (final r in e.value) {
+        expect(can.contains(r), true, reason: '${e.key} -> $r');
+      }
+    }
+  });
+
+  test('every role fills four tabs wherever it has four places to put there', () {
+    for (final role in legacy.keys) {
+      final places = destsFor(role).where((d) => d.route != 'account').length;
+      expect(barFor(role).length, places >= 4 ? 4 : places, reason: role);
+    }
+  });
+
   test('the bar never points at a page the role cannot open', () {
     for (final role in legacy.keys) {
       final can = destsFor(role).map((d) => d.route).toSet();
