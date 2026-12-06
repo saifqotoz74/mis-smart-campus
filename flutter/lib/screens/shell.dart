@@ -159,6 +159,30 @@ class _ShellState extends State<Shell> {
         child: Icon(icon, size: 22, color: grouped ? brandDark : warnColor),
       );
 
+  /// A plain row: icon tile, name, one line under it, a chevron at the end.
+  Widget _menuRow(BuildContext c, {required IconData icon, required bool grouped, required String title, required String subtitle, required VoidCallback onTap}) {
+    final rtl = Directionality.of(c) == TextDirection.rtl;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+        child: Row(children: [
+          _tile(icon, grouped),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: Theme.of(c).textTheme.titleMedium),
+              if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(c).textTheme.bodySmall),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+        ]),
+      ),
+    );
+  }
+
   /// One row of the More sheet: a domain, or the single destination it collapsed to.
   Widget _domainRow(BuildContext c, DomainView v, bool first, bool last) {
     final single = v.single;
@@ -167,14 +191,7 @@ class _ShellState extends State<Shell> {
     final subtitle = single ? t(destSubtitle(d!, role)) : domainLine(v);
     return Container(
       decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: lineColor))),
-      child: RowCard(
-        leading: _tile(single ? (Icons.chevron_left) : Icons.grid_view_rounded, !single),
-        title: Text(title),
-        subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        margin: EdgeInsets.zero,
-        minVerticalPadding: 14,
-        onTap: () => Navigator.pop(c, single ? d!.route : 'd:${v.domain.key}'),
-      ),
+      child: _menuRow(c, icon: single ? Icons.chevron_left : Icons.grid_view_rounded, grouped: !single, title: title, subtitle: subtitle, onTap: () => Navigator.pop(c, single ? d!.route : 'd:${v.domain.key}')),
     );
   }
 
@@ -206,14 +223,7 @@ class _ShellState extends State<Shell> {
                 for (var i = 0; i < sheet.length; i++) _domainRow(c, sheet[i], i == 0, i == sheet.length - 1),
                 if (sheet.isEmpty) const SizedBox(height: sp8),
                 const Divider(height: 24),
-                RowCard(
-                  leading: const Icon(Icons.person_outline),
-                  title: Text(t('Account')),
-                  subtitle: Text(t('Settings and language')),
-                  margin: EdgeInsets.zero,
-                  minVerticalPadding: 12,
-                  onTap: () => Navigator.pop(c, 'account'),
-                ),
+                _menuRow(c, icon: Icons.person_outline, grouped: true, title: t('Account'), subtitle: t('Settings and language'), onTap: () => Navigator.pop(c, 'account')),
               ]),
             ),
             const Divider(height: 16),
@@ -293,6 +303,39 @@ class _ShellState extends State<Shell> {
   }
 }
 
+/// A row in the domain page: same shape as a row in the sheet.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+        child: Row(children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 22, color: brandDark)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+        ]),
+      ),
+    );
+  }
+}
+
 /// One domain: its destinations as rows, with the domain name above them.
 class DomainPage extends StatelessWidget {
   const DomainPage({super.key, required this.view, required this.role, required this.onOpen});
@@ -319,17 +362,10 @@ class DomainPage extends StatelessWidget {
             for (var i = 0; i < view.dests.length; i++)
               Container(
                 decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: lineColor))),
-                child: RowCard(
-                  leading: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(13)),
-                    child: Icon(navIcon(view.dests[i].route), size: 22, color: brandDark),
-                  ),
-                  title: Text(t(destLabel(view.dests[i], role))),
-                  subtitle: Text(t(destSubtitle(view.dests[i], role)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  margin: EdgeInsets.zero,
-                  minVerticalPadding: 14,
+                child: _MenuRow(
+                  icon: navIcon(view.dests[i].route),
+                  title: t(destLabel(view.dests[i], role)),
+                  subtitle: t(destSubtitle(view.dests[i], role)),
                   onTap: () => onOpen(view.dests[i].route),
                 ),
               ),
