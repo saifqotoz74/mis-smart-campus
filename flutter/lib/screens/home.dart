@@ -26,7 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final marked = a.values.fold<num>(0, (x, y) => x + (y as num));
           // The first figure is the hero. The rest are rows with an icon tile.
           final rows = <(IconData, Color, Color, String, String)>[
-            if (d['attendance_today'] != null) (Icons.how_to_reg_outlined, okColor, okTint, t('Present today (marked)'), '${(a['present'] ?? 0) + (a['late'] ?? 0)} / $marked'),
+            if (d['attendance_today'] != null) (Icons.how_to_reg_outlined, okColor, okTint, t('Present today (marked)'), tf('{n} of {m}', {'n': '${(a['present'] ?? 0) + (a['late'] ?? 0)}', 'm': '$marked'})),
             if (d['open_applications'] != null) (Icons.assignment_outlined, warnColor, saffronTint, t('Open applications'), '${d['open_applications']}'),
             if (d['fees_outstanding_cents'] != null) (Icons.account_balance_wallet_outlined, infoColor, infoTint, t('Fees outstanding'), (d['fees_outstanding_cents'] / 100).toStringAsFixed(2)),
           ];

@@ -451,6 +451,7 @@ const Map<String, String> arExtra = {
   "Scores saved.": "تم حفظ الدرجات.",
   "Search name, number or national ID": "ابحث بالاسم أو الرقم أو الرقم القومي",
   "Signing in...": "جارٍ تسجيل الدخول...",
+  "{n} of {m}": "{n} من {m}",
   "Smart ID": "الهوية الذكية",
   "Teaching": "التدريس",
   "This screen is not in the app yet. Open the website in the browser to use it.": "هذه الشاشة ليست في التطبيق بعد. افتح الموقع في المتصفح لاستخدامها.",
