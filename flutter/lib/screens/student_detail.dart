@@ -123,7 +123,7 @@ class _ReportCardState extends State<ReportCard> {
                 ),
               Row(children: [
                 Expanded(child: _kv(t('Overall'), rep['overall'] == null ? '-' : '${rep['overall']}%  ${rep['letter'] ?? ''}')),
-                Expanded(child: _kv('GPA', '${rep['gpa'] ?? '-'}')),
+                Expanded(child: _kv(t('GPA'), '${rep['gpa'] ?? '-'}')),
                 Expanded(child: _kv(t('Rank'), rep['class_rank'] == null ? '-' : '${rep['class_rank']} / ${rep['ranked_of']}')),
               ]),
               const Divider(height: 24),

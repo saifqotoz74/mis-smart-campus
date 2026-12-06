@@ -268,7 +268,7 @@ class _VisitorsState extends State<_Visitors> {
                 iconColor: infoColor,
                 title: '${x['full_name']}',
                 lines: ['${x['purpose'] ?? ''}${'${x['host'] ?? ''}'.isEmpty ? '' : ' · ${x['host']}'}'],
-                trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: ink2, icon: Icons.logout) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('Check out'))) : Pill(t('inside'), color: warnColor, icon: Icons.login),
+                trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: ink2, icon: Icons.logout) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('End visit'))) : Pill(t('inside'), color: warnColor, icon: Icons.login),
               )),
           ]),
         );

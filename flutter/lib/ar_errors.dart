@@ -1,6 +1,8 @@
 // Arabic for the known server error texts: the not-found family, field-name templates and the date of birth check.
 // Other server texts stay in English. Used by serverText() in ui.dart.
 const Map<String, String> arErrors = {
+  // Thrown by the client when the session ends, and shown through niceError like the server texts.
+  "Session ended. Please sign in again.": "انتهت الجلسة. سجّل الدخول من جديد.",
   "Alert not found": "لم يتم العثور على التنبيه",
   "Answer not found": "لم يتم العثور على الإجابة",
   "Application not found": "لم يتم العثور على طلب التقديم",

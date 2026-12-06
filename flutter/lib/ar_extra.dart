@@ -1,5 +1,21 @@
 // Arabic for the texts that only the app uses. The web dictionary is assets/ar.json.
 const Map<String, String> arExtra = {
+  // Text the screens showed in English: dialog titles and buttons that go through confirm(), snackbars
+  // that go through run()/showMsg(), status values rendered as chips, and one label printed without t().
+  // The last entry is different: "Check out" already had Arabic, but it means lending a book, and the
+  // visitor row in Office used the same key. The visitor button now asks for its own words.
+  "Partly paid": "مدفوع جزئيًا",
+  "Transfer": "تحويل",
+  "held": "معلّقة",
+  "Sign out other devices?": "تسجيل الخروج من الأجهزة الأخرى؟",
+  "Every other device will need to sign in again.": "كل جهاز آخر سيحتاج إلى تسجيل الدخول من جديد.",
+  "Record this payment?": "تسجيل هذه الدفعة؟",
+  "Record": "تسجيل",
+  "Rejected.": "تم الرفض.",
+  "Order placed.": "تم إرسال أمر الشراء.",
+  "End visit": "إنهاء الزيارة",
+  "GPA": "المعدل التراكمي",
+  "This file is too large. Import up to 1000 rows at a time.": "الملف أكبر من المسموح. استورد 1000 صف في المرة الواحدة.",
   "Attach a file": "إرفاق ملف",
   "Correct answer": "الإجابة الصحيحة",
   "JPG, PNG, PDF or text, up to 300 KB.": "JPG أو PNG أو PDF أو نص، حتى 300 ك.ب.",
@@ -366,7 +382,7 @@ const Map<String, String> arExtra = {
   "Waiting": "بانتظار الدور",
   "Books": "الكتب",
   "Loans": "الاستعارات",
-  "Desk": "المكتب",
+  "Desk": "مكتب الإعارة",
   "Unpaid fines": "غرامات غير مدفوعة",
   "Amount must be above zero": "يجب أن يكون المبلغ أكبر من صفر",
   "At least 8 characters": "8 أحرف على الأقل",
