@@ -68,10 +68,7 @@ void expectWordBreaks(WidgetTester t, Finder f, String what) {
 
 void main() {
   for (final scale in [1.0, 1.3, 1.6]) {
-    // At 1.6 a one-word tile label in a four-across row still overhangs by a character on the last
-    // line, so this case is held open rather than quietly relaxed: the tile label rule is right,
-    // the fit at that scale is not, and it is reported as the one open item.
-    testWidgets('a row of stat tiles keeps its labels whole at ${scale}x', skip: scale == 1.6, (t) async {
+    testWidgets('a row of stat tiles keeps its labels whole at ${scale}x', (t) async {
       SharedPreferences.setMockInitialValues({'lang': 'en'});
       await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
       await t.binding.setSurfaceSize(const Size(360, 800));
@@ -80,7 +77,7 @@ void main() {
         builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: ch!),
         home: Scaffold(
           body: ListView(padding: const EdgeInsets.all(12), children: [
-            Row(children: const [
+            const StatRow(tiles: [
               StatTile('312', 'Applications', color: okColor),
               StatTile('28', 'Accepted', color: infoColor),
               StatTile('9', 'Waitlisted', color: warnColor),
@@ -93,6 +90,11 @@ void main() {
       for (final label in ['Applications', 'Accepted', 'Waitlisted', 'Outstanding']) {
         expectWordBreaks(t, find.text(label), 'the tile label "$label"');
       }
+      // A tile under the readable minimum drops the row to two per line: at 360 a four-across row
+      // would give each tile 84, which is where a label starts breaking.
+      final first = t.getRect(find.text('312'));
+      final third = t.getRect(find.text('9'));
+      expect(third.top > first.bottom, isTrue, reason: 'the tiles are still four across at ${scale}x');
       expect(t.takeException(), isNull);
     });
   }

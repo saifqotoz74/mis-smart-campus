@@ -702,6 +702,36 @@ class Pill extends StatelessWidget {
       );
 }
 
+
+/// A row of stat tiles that lays itself out by the width each tile actually gets, not by the text
+/// scale. A tile narrower than [minTileWidth] is not readable, so the row drops to two per line and,
+/// if that is still too narrow, to one. The rule is width, so it holds on a narrow phone at 1.0 as
+/// well as on a wider one at 1.6, and it does not need a new threshold when a tile is added.
+class StatRow extends StatelessWidget {
+  const StatRow({super.key, required this.tiles, this.minTileWidth = 96, this.crossAxisAlignment = CrossAxisAlignment.center});
+  final List<Widget> tiles;
+  final double minTileWidth;
+  final CrossAxisAlignment crossAxisAlignment;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (c, box) {
+        final width = box.maxWidth;
+        var per = tiles.length;
+        while (per > 1 && width / per < minTileWidth) {
+          per = per > 2 ? 2 : 1;
+        }
+        if (per >= tiles.length) return Row(crossAxisAlignment: crossAxisAlignment, children: tiles);
+        final rows = <Widget>[];
+        for (var i = 0; i < tiles.length; i += per) {
+          final chunk = tiles.sublist(i, i + per > tiles.length ? tiles.length : i + per);
+          rows.add(Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : gapCard),
+            child: Row(crossAxisAlignment: crossAxisAlignment, children: chunk),
+          ));
+        }
+        return Column(children: rows);
+      });
+}
+
 /// A label that never breaks inside a word. Text wraps between words as usual; when one word is
 /// wider than the space, the type shrinks (down to [minScale]) instead of splitting the word, and
 /// past that the word is ellipsized. "Applicatio" over "ns" in a stat card is what this stops.

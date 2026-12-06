@@ -22,7 +22,7 @@ class LmsStatsScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
-              Row(children: [StatTile(pctText(learners['active_7d_rate']), t('Active this week')), StatTile(pctText(comp['avg_progress']), t('Average progress')), StatTile(pctText(comp['completion_rate']), t('Courses completed'))]),
+              StatRow(tiles: [StatTile(pctText(learners['active_7d_rate']), t('Active this week')), StatTile(pctText(comp['avg_progress']), t('Average progress')), StatTile(pctText(comp['completion_rate']), t('Courses completed'))]),
               SectionTitle(t('Courses')),
               Panel(children: [
                 row('Published', '${content['courses_published'] ?? 0}'),

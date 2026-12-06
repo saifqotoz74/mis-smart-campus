@@ -70,7 +70,7 @@ List<Widget> _executive(Map d) {
     // The three cards are the same height because StatTile reserves two lines of label in the
     // reader's own text size. Wrapping them in an IntrinsicHeight asked each tile for an intrinsic
     // height, and a tile cannot answer that: its label measures itself in a LayoutBuilder.
-    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    StatRow(crossAxisAlignment: CrossAxisAlignment.start, tiles: [
       StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?), flush: true),
       StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
       StatTile(tf('{n} of {m}', {'n': '${today['bus_boarded_today'] ?? 0}', 'm': '${today['bus_riders'] ?? 0}'}), t('Bus boarded'), flush: true),

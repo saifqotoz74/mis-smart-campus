@@ -57,7 +57,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             load: () async => (await widget.api.call('GET', '/admissions/funnel')) as Map,
             builder: (c, d, _) {
               final f = (d['funnel'] as Map?) ?? {};
-              return Row(children: [
+              return StatRow(tiles: [
                 StatTile('${d['total'] ?? 0}', t('Applications')),
                 StatTile('${f['review'] ?? 0}', t('In review'), color: infoColor),
                 StatTile('${f['accepted'] ?? 0}', t('Accepted'), color: okColor),

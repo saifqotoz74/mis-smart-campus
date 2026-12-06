@@ -122,7 +122,7 @@ class _FeesScreenState extends State<FeesScreen> {
         builder: (c, d, _) => Column(children: [
           Rise(child: HeroCard(eyebrow: t('Outstanding'), figure: money(d['outstanding_cents'] as num?), line: '${t('Billed')} ${money(d['billed_cents'] as num?)}')),
           const SizedBox(height: gapCard),
-          Rise(index: 1, child: Row(children: [StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor), StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor)])),
+          Rise(index: 1, child: StatRow(tiles: [StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor), StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor)])),
         ]),
       );
 }
@@ -173,7 +173,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 const SizedBox(height: gapCard),
                 Rise(
                   index: 2,
-                  child: Row(children: [
+                  child: StatRow(tiles: [
                     StatTile(money(i['amount_cents'] as num?), t('Billed')),
                     StatTile(money(i['discount_cents'] as num?), t('Discount')),
                     StatTile(money(i['paid_cents'] as num?), t('Paid'), color: okColor),

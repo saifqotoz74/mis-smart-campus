@@ -141,7 +141,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
         SecondaryAction(t('Check the file'), onPressed: busy ? null : check, expand: true),
         if (result != null) ...[
           SectionTitle(t('Check result')),
-          Row(children: [
+          StatRow(tiles: [
             StatTile('${result!['rows'] ?? 0}', t('Rows')),
             StatTile('$valid', t('Ready'), color: okColor),
             StatTile('${errors.length}', t('Problems'), color: errors.isEmpty ? okColor : badColor),

@@ -43,7 +43,7 @@ class StudentDetailScreen extends StatelessWidget {
                   ]),
                 ]),
                 SectionTitle(t('Last 30 days')),
-                Row(children: [
+                StatRow(tiles: [
                   StatTile('${att['present'] ?? 0}', t('Present'), color: okColor),
                   StatTile('${att['absent'] ?? 0}', t('Absent'), color: badColor),
                   StatTile('${att['late'] ?? 0}', t('Late'), color: warnColor),
@@ -63,7 +63,7 @@ class StudentDetailScreen extends StatelessWidget {
                 ]),
                 if (fees != null && fees['billed'] != null) ...[
                   SectionTitle(t('Fees')),
-                  Row(children: [
+                  StatRow(tiles: [
                     StatTile(money(fees['billed']), t('Billed')),
                     StatTile(money(fees['paid']), t('Paid'), color: okColor),
                     StatTile(money((fees['billed'] as num) - (fees['paid'] as num)), t('Balance'), color: (fees['billed'] as num) > (fees['paid'] as num) ? badColor : null),

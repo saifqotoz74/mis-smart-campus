@@ -340,7 +340,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
-                Row(children: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
+                StatRow(tiles: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
                 const SizedBox(height: gapCard),
                 for (final x in l)
                   Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(

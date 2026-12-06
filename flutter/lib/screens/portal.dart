@@ -75,7 +75,7 @@ class _PortalScreenState extends State<PortalScreen> {
               ),
               const SizedBox(height: 4),
               SectionTitle(t('Attendance, last 30 days')),
-              Row(children: [
+              StatRow(tiles: [
                 StatTile('${att['present'] ?? 0}', t('Present'), color: okColor),
                 StatTile('${att['late'] ?? 0}', t('Late'), color: warnColor),
                 StatTile('${att['absent'] ?? 0}', t('Absent'), color: badColor),
@@ -152,7 +152,7 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
   final tx = ((k['transactions'] as List?) ?? []).cast<Map>();
   final limit = (w['daily_limit_cents'] as num?) ?? 0;
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [
+    StatRow(tiles: [
       StatTile(money(w['balance_cents'] as num?), t('Balance')),
       StatTile(money(w['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
       StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),

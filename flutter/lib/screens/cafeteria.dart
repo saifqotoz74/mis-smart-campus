@@ -96,7 +96,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
-                      Row(children: [
+                      StatRow(tiles: [
                         StatTile(money(total), t('Sales, 30 days'), color: okColor),
                         StatTile('$tx', t('Purchases')),
                         StatTile(money(d['wallet_liability_cents'] as num?), t('In wallets'), color: warnColor),
@@ -250,7 +250,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 qty.clear();
               }), child: Text(t('Change')))),
           if (wallet != null) ...[
-            Row(children: [
+            StatRow(tiles: [
               StatTile(money(wallet!['balance_cents'] as num?), t('Balance')),
               StatTile(money(wallet!['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
               StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),

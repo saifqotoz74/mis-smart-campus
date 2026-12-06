@@ -155,7 +155,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (d != null)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: gutter - 4),
-          child: Row(children: [
+          child: StatRow(tiles: [
             StatTile('${d.count('present')}', t('Present'), color: okColor),
             StatTile('${d.count('absent')}', t('Absent'), color: badColor),
             StatTile('${d.count('late')}', t('Late'), color: warnColor),
