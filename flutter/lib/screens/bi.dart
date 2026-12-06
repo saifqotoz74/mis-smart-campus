@@ -66,11 +66,14 @@ List<Widget> _executive(Map d) {
   final maxC = coll.fold<num>(1, (a, x) => ((x['cents'] as num?) ?? 0) > a ? x['cents'] as num : a);
   final fc = (d['forecast'] as Map?) ?? {};
   return [
-    Row(children: [
-      StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?)),
-      StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
-      StatTile('${today['bus_boarded_today'] ?? 0}/${today['bus_riders'] ?? 0}', t('Bus boarded')),
-    ]),
+    // Same height for the three cards: a label that wraps to two lines used to make one card taller.
+    IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?), flush: true),
+        StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
+        StatTile(tf('{n} of {m}', {'n': '${today['bus_boarded_today'] ?? 0}', 'm': '${today['bus_riders'] ?? 0}'}), t('Bus boarded'), flush: true),
+      ]),
+    ),
     SectionTitle(t('Branches')),
     for (final b in branches)
       Panel(children: [

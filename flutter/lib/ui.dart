@@ -341,20 +341,27 @@ class Pill extends StatelessWidget {
 }
 
 class StatTile extends StatelessWidget {
-  const StatTile(this.value, this.label, {super.key, this.color});
+  const StatTile(this.value, this.label, {super.key, this.color, this.flush = false});
   final String value;
   final String label;
   final Color? color;
+
+  /// Drop the outer half of the gap so a row of tiles lines up with the page gutter instead of sitting 4 in.
+  final bool flush;
   @override
   Widget build(BuildContext context) => Expanded(
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
+          margin: EdgeInsets.symmetric(horizontal: flush ? 0 : 4),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
           decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
-          child: Column(children: [
-            Text(value, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.3), textAlign: TextAlign.center),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            // A money figure such as 10000.00 is wider than the cell at 25 and used to wrap onto two lines.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, maxLines: 1, softWrap: false, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
+            ),
+            const SizedBox(height: 6),
+            Text(label, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25), textAlign: TextAlign.center),
           ]),
         ),
       );
