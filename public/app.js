@@ -18,13 +18,14 @@
   const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const todayStr = () => new Date().toLocaleDateString('en-CA');
   let session = null, branches = [], branchSel = '';
+  // What the server says this person may do (GET /me). The menu and every write button follow this, not a role list.
+  // Cleared on every sign-in and sign-out, so a second person in the same tab never inherits the first person's permissions.
+  let perms = [];
   try { session = JSON.parse(sessionStorage.getItem('mis-session') || 'null'); } catch { session = null; }
-  const save = (s) => { session = s; if (s) sessionStorage.setItem('mis-session', JSON.stringify(s)); else sessionStorage.removeItem('mis-session'); };
+  const save = (s) => { session = s; perms = []; if (s) sessionStorage.setItem('mis-session', JSON.stringify(s)); else sessionStorage.removeItem('mis-session'); };
   const isGlobal = () => session && ['super_admin', 'executive'].includes(session.user.role);
   const role = () => session.user.role;
   const has = (...r) => r.includes(role());
-  // What the server says this person may do (GET /me). The menu and every write button follow this, not a role list.
-  let perms = [];
   const can = (p) => perms.includes('*') || perms.includes(p);
   const canAny = (...ps) => ps.some(can);
 
@@ -141,10 +142,17 @@
   ];
   // Pages reached from a list, not from the menu, belong to the menu entry that links them.
   const PARENT_PAGE = { student: 'students', report: 'grades', ttplan: 'timetable' };
+  // A page opened from a list belongs to a menu entry, and may name permissions of its own. The report card is
+  // linked from My family and from a student page, so portal (family) or students:read opens it, and the API
+  // still decides per student whether this person may see the record.
+  const PAGE_EXTRA = { report: ['portal', 'students:read'] };
   // A page is open when the person holds one of the permissions it needs; family pages stay family pages.
-  const pageAllowed = (key) => {
+  // A page the menu does not know is closed, so a new route cannot open for everyone by accident.
+  const pageAllowed = (page, key) => {
+    const extra = PAGE_EXTRA[page];
+    if (extra && canAny(...extra)) return true;
     const n = NAV.find((x) => x[0] === key);
-    if (!n) return true;
+    if (!n) return false;
     if (n[3] && !n[3].includes(role())) return false;
     return !n[2].length || canAny(...n[2]);
   };
@@ -153,7 +161,7 @@
     const branchSelect = (id) => h('select', { id, 'aria-label': 'Branch', onchange: (e) => { branchSel = e.target.value; sessionStorage.setItem('mis-branch', branchSel); render(); } }, h('option', { value: '' }, 'All branches'), branches.map((b) => h('option', { value: b.id, selected: String(b.id) === branchSel }, b.code + ' ' + b.name)));
     const sel = isGlobal() ? branchSelect('branchpick') : null;
     const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, h('div', { class: 'brand' }, 'MIS Smart Campus'), sel,
-      NAV.filter((n) => pageAllowed(n[0])).map((n) => h('a', { href: '#/' + n[0], class: active === n[0] ? 'on' : '', 'aria-current': active === n[0] ? 'page' : false }, n[1])),
+      NAV.filter((n) => pageAllowed(n[0], n[0])).map((n) => h('a', { href: '#/' + n[0], class: active === n[0] ? 'on' : '', 'aria-current': active === n[0] ? 'page' : false }, n[1])),
       h('div', { class: 'who' }, u.name, h('br'), u.role.replace('_', ' ')));
     // On a phone the sidebar becomes a bottom bar and the picker has no room there, so global users get the same picker in a bar above the page.
     const branchBar = isGlobal() ? h('div', { class: 'branchbar' }, h('label', { for: 'branchpickm' }, 'Branch'), branchSelect('branchpickm')) : null;
@@ -1299,7 +1307,7 @@
       const map = { teacher: () => teaching(hash[1]), office: () => office(hash[1]), bi: () => bi(hash[1]), events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => hash[1] === 'sub' && hash[2] ? hwSubmissions(hash[2]) : homework(hash[1]), lms: () => hash[1] === 'c' && hash[3] ? lmsLesson(hash[2], hash[3]) : lms(hash[1], hash[2]), lmsstats: () => lmsStats(), ttplan: () => hash[1] === 'date' ? ttPlan(null, hash[2]) : ttPlan(hash[1]), myhw: () => myHomework(), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
       const fn = map[p] || home, pageKey = PARENT_PAGE[p] || p;
       let r;
-      if (!pageAllowed(pageKey)) r = [pageKey, h('div', { class: 'card' }, h('h1', {}, 'Not available'), h('p', { class: 'muted' }, 'This page is not part of your role. An admin can give you the permission if you need it.'))];
+      if (!pageAllowed(p, pageKey)) r = [pageKey, h('div', { class: 'card' }, h('h1', {}, 'Not available'), h('p', { class: 'muted' }, 'This page is not part of your role. An admin can give you the permission if you need it.'))];
       else { try { r = await (typeof fn === 'function' ? fn() : fn); } catch (e) { if (/Session ended/.test(String(e.message))) throw e; r = [pageKey, pageError(e)]; } }
       const [active, content] = r || ['', h('p', {}, 'Not found')];
       if (p === 'admin' && !hash[1] && can('audit:read')) content.append(h('p', {}, h('a', { href: '#/admin/audit' }, 'View audit log')));
