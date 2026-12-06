@@ -2302,12 +2302,27 @@ void restyle5() {
     });
   }
 
-  test('no screen picks a chevron side by hand', () {
-    final byHand = RegExp(r'TextDirection\.rtl\s*\?\s*Icons\.chevron');
+  test('only ui.dart flips an icon, and nothing picks an icon by direction', () {
+    final byHand = RegExp(r'TextDirection\.rtl\s*\?\s*Icons\.');
+    final flip = RegExp(r'Transform\.flip|flipX:');
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
-      expect(byHand.hasMatch(f.readAsStringSync()), false, reason: '${f.path} picks a chevron by direction; use forwardChevron / backChevron from ui.dart');
+      final src = f.readAsStringSync();
+      expect(byHand.hasMatch(src), false, reason: '${f.path} picks an icon by direction; use forwardChevron, backChevron or DirectionalIcon from ui.dart');
+      if (!f.path.endsWith('lib/ui.dart')) {
+        expect(flip.hasMatch(src), false, reason: '${f.path} flips an icon by hand; use DirectionalIcon from ui.dart');
+      }
     }
   });
+
+  for (final ar in [false, true]) {
+    testWidgets('directional icons: marked ones are mirrored once, the rest are flipped once (ar=$ar)', (t) async {
+      await bootApp(t, Scaffold(body: Column(children: const [DirectionalIcon(Icons.send), DirectionalIcon(Icons.logout), DirectionalIcon(Icons.chevron_right)])), ar: ar);
+      bool flipped(Finder icon) => find.ancestor(of: icon, matching: find.byType(Transform)).evaluate().isNotEmpty;
+      expect(flipped(find.byIcon(Icons.send)), false, reason: 'send mirrors itself; flipping it again points it backwards');
+      expect(flipped(find.byIcon(Icons.chevron_right)), false, reason: 'so does the chevron');
+      expect(flipped(find.byIcon(Icons.logout)), ar, reason: 'logout is not marked, so DirectionalIcon is the one place that flips it');
+    });
+  }
 }
 
 void restyle6() {

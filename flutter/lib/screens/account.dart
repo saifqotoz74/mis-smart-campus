@@ -103,7 +103,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   Expanded(child: Text('${s['device'] ?? t('Device')}${s['current'] == true ? ' · ${t('This device')}' : ''}\n${s['created_at']}', style: const TextStyle(fontSize: 13))),
                 ]),
               ),
-            if (l.length > 1) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: revokeOthers, icon: const Icon(Icons.logout), label: Text(t('Sign out other devices')))),
+            if (l.length > 1) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: revokeOthers, icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out other devices')))),
           ]);
         },
       ),
@@ -113,7 +113,7 @@ class _AccountScreenState extends State<AccountScreen> {
           await widget.api.logout();
           widget.onSignedOut();
         },
-        icon: const Icon(Icons.logout),
+        icon: const DirectionalIcon(Icons.logout),
         label: Text(t('Sign out')),
       )),
       const SizedBox(height: 24),

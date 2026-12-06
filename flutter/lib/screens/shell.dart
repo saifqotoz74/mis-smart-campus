@@ -241,7 +241,7 @@ class _ShellState extends State<Shell> {
               child: Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
                 const SizedBox(width: 12),
-                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':out'), icon: const Icon(Icons.logout), label: Text(t('Sign out')))),
+                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':out'), icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out')))),
               ]),
             ),
           ]),

@@ -333,7 +333,7 @@ class Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) Icon(icon, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
@@ -419,6 +419,31 @@ class Pick<V> extends StatelessWidget {
 /// Directionality; use these.
 const IconData forwardChevron = Icons.chevron_right;
 const IconData backChevron = Icons.chevron_left;
+
+/// An icon that points somewhere: an arrow, a send, a sign-in or a sign-out.
+///
+/// This is the only place in the app allowed to flip an icon. Material marks most
+/// direction icons as mirroring themselves in right-to-left (`matchTextDirection`),
+/// and those are left alone so the framework mirrors them once. The few that point
+/// somewhere but are not marked are flipped here. Never wrap an icon in a flip
+/// yourself, and never pick a side with Directionality.
+class DirectionalIcon extends StatelessWidget {
+  const DirectionalIcon(this.icon, {super.key, this.size, this.color, this.semanticLabel});
+  final IconData icon;
+  final double? size;
+  final Color? color;
+  final String? semanticLabel;
+
+  /// Icons that point somewhere but are not marked as mirroring themselves.
+  static const pointsSomewhere = <IconData>[Icons.login, Icons.logout, Icons.play_arrow_rounded];
+
+  @override
+  Widget build(BuildContext context) {
+    final drawn = Icon(icon, size: size, color: color, semanticLabel: semanticLabel);
+    final flip = pointsSomewhere.contains(icon) && Directionality.of(context) == TextDirection.rtl;
+    return flip ? Transform.flip(flipX: true, child: drawn) : drawn;
+  }
+}
 
 /// One list row in the v6 look: icon tile, title, a quieter second line, a status or figure at the end and a mirrored chevron when the row opens something.
 class RowCard extends StatelessWidget {

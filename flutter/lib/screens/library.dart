@@ -266,9 +266,9 @@ class _DeskState extends State<_Desk> {
           if (done != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineOk(done!)),
         ]),
         const SizedBox(height: 16),
-        SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : () => go(true), icon: const Icon(Icons.logout), label: Text(t('Check out')))),
+        SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : () => go(true), icon: const DirectionalIcon(Icons.logout), label: Text(t('Check out')))),
         const SizedBox(height: 10),
-        SizedBox(height: 52, child: OutlinedButton.icon(onPressed: busy ? null : () => go(false), icon: const Icon(Icons.login), label: Text(t('Return')))),
+        SizedBox(height: 52, child: OutlinedButton.icon(onPressed: busy ? null : () => go(false), icon: const DirectionalIcon(Icons.login), label: Text(t('Return')))),
       ]);
 }
 

@@ -257,7 +257,7 @@ class _VisitorsState extends State<_Visitors> {
           child: ListView(padding: const EdgeInsets.all(gutter), children: [
             Row(children: [
               Expanded(child: Text(tf('Today: {n} inside', {'n': '${d['inside'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700))),
-              if (adm) FilledButton.icon(onPressed: checkIn, icon: const Icon(Icons.login), label: Text(t('Check in a visitor'))),
+              if (adm) FilledButton.icon(onPressed: checkIn, icon: const DirectionalIcon(Icons.login), label: Text(t('Check in a visitor'))),
             ]),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.groups_outlined, text: t('No visitors today.'))),
