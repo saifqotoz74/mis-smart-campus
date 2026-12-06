@@ -32,7 +32,7 @@ class _MyHomeworkScreenState extends State<MyHomeworkScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+              padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
@@ -192,7 +192,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
+                          padding: EdgeInsets.fromLTRB(gutter, bandGap, gutter, fabClearance(c)),
                           itemCount: l.length,
                           separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                           itemBuilder: (c, i) {

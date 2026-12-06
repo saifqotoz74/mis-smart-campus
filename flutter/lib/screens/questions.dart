@@ -47,7 +47,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, bandGap, 12, navBarClearance),
+                  padding: EdgeInsets.fromLTRB(12, bandGap, 12, fabClearance(c)),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {

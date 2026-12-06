@@ -71,7 +71,7 @@ class _AdminScreenState extends State<AdminScreen> {
           if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('No user or branch is listed for your role.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               if (err != null) InlineError(err!),
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.download_outlined, tint: infoTint, iconColor: infoColor, title: t('Export CSV'), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),

@@ -63,7 +63,7 @@ class _StockState extends State<_Stock> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, navBarClearance),
+                  padding: EdgeInsets.fromLTRB(gutter, 8, gutter, fabClearance(c)),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
@@ -221,7 +221,7 @@ class _Assets extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+              padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {

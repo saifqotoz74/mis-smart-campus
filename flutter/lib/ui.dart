@@ -457,6 +457,17 @@ class DestructiveAction extends StatelessWidget {
 /// The primary action of a whole screen, floating above the bar. Same brand fill, same radius and the
 /// same label style as [PrimaryAction]: a screen whose action floats and a screen whose action sits in
 /// the body read as the same decision, which is the rule the floating buttons used to break.
+
+/// How much room a list needs at its foot so its last card can be scrolled clear of the floating
+/// primary. It is derived from the button's own label at the reader's text scale plus the bar under
+/// it, not from a fixed number: at 1.6 the pill is taller than the constant was and sat on top of
+/// the last card.
+double fabClearance(BuildContext context) {
+  final line = MediaQuery.textScalerOf(context).scale(14) * 1.25;
+  final fab = (line + 2 * 16).clamp(56.0, 128.0);
+  return navBarClearance + fab + sp8;
+}
+
 FloatingActionButton primaryFab(String label, {required Widget icon, required VoidCallback? onPressed, String? tooltip}) => FloatingActionButton.extended(
       backgroundColor: brand,
       foregroundColor: Colors.white,
@@ -634,6 +645,23 @@ class Panel extends StatelessWidget {
       );
 }
 
+/// A figure that never wraps and never splits. It renders on one line at whatever size fits the
+/// width it has, so a money value can never break at the decimal point and read as two numbers.
+/// The system text scale is capped for figures: a number that fills the page is not more readable,
+/// it just takes the page. Labels are not figures and keep their full scale.
+class FigureText extends StatelessWidget {
+  const FigureText(this.text, {super.key, required this.style, this.alignment = AlignmentDirectional.centerStart, this.maxScale = 1.15});
+  final String text;
+  final TextStyle style;
+  final AlignmentGeometry alignment;
+  final double maxScale;
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxScale)),
+        child: FittedBox(fit: BoxFit.scaleDown, alignment: alignment, child: Text(text, maxLines: 1, softWrap: false, style: style)),
+      );
+}
+
 /// Big green block with one number. Eyebrow above, the figure in the display face, a line below.
 class HeroCard extends StatelessWidget {
   const HeroCard({super.key, required this.eyebrow, required this.figure, this.line, this.unit});
@@ -647,8 +675,8 @@ class HeroCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.82))),
           const SizedBox(height: 8),
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Flexible(child: Text(figure, style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 44, fontWeight: FontWeight.w600, color: Colors.white, height: 1.1, fontFeatures: [FontFeature.liningFigures()]))),
+          Row(children: [
+            Flexible(child: FigureText(figure, alignment: AlignmentDirectional.centerStart, style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 44, fontWeight: FontWeight.w600, color: Colors.white, height: 1.1, fontFeatures: [FontFeature.liningFigures()]))),
             if (unit != null) ...[const SizedBox(width: 8), Text(unit!, style: TextStyle(fontSize: 17, color: Colors.white.withValues(alpha: 0.85)))],
           ]),
           if (line != null) ...[const SizedBox(height: 6), Text(line!, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.88)))],
@@ -703,9 +731,19 @@ class FitLabel extends StatelessWidget {
       var size = base.fontSize ?? 12.5;
       if (box.maxWidth.isFinite && box.maxWidth > 0) {
         final widest = _widestWord(base.copyWith(fontSize: size), scaler);
-        if (widest > box.maxWidth) size = size * (box.maxWidth / widest).clamp(minScale, 1.0);
+        // A single word has no space to break at, so it keeps shrinking past the usual floor
+        // instead of being cut or split. Multi-word labels shrink to the floor and then wrap.
+        final floor = text.trim().contains(' ') ? minScale : 0.3;
+        if (widest > box.maxWidth) size = size * (box.maxWidth / widest * 0.95).clamp(floor, 1.0);
       }
-      return Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: textAlign, style: base.copyWith(fontSize: size));
+      // A word wider than the space it has is split by the text layoutter, which is how "Applicati"
+      // and "ons" ended up on two lines. Past the shrink floor the word is clipped with an ellipsis
+      // rather than broken in half.
+      final stillWide = box.maxWidth.isFinite && box.maxWidth > 0 && _widestWord(base.copyWith(fontSize: size), scaler) > box.maxWidth;
+      // One word cannot wrap between words, so it is never allowed to split: it shrinks, and past
+      // the floor it is ellipsized.
+      final singleWord = !text.trim().contains(' ');
+      return Text(text, maxLines: maxLines, softWrap: !(stillWide || singleWord), overflow: TextOverflow.ellipsis, textAlign: textAlign, style: base.copyWith(fontSize: size));
     });
   }
 }
@@ -726,14 +764,11 @@ class StatTile extends StatelessWidget {
           decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             // A money figure such as 10000.00 is wider than the cell at 25 and used to wrap onto two lines.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value, maxLines: 1, softWrap: false, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
-            ),
+            FigureText(value, alignment: AlignmentDirectional.center, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
             const SizedBox(height: 6),
             // Two lines are reserved even when the label needs one, so the cards in a row are the
             // same height and the row cannot go ragged. The label itself never splits a word.
-            ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(12.5) * 1.25 * 2), child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
+            ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(12.5) * 1.25 * 2), child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, minScale: 0.45, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
           ]),
         ),
       );

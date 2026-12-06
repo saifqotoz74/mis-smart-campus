@@ -52,7 +52,7 @@ class _ChatScreenState extends State<ChatScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, navBarClearance),
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, fabClearance(c)),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {

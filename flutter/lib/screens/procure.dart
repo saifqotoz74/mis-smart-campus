@@ -78,7 +78,7 @@ class _RequestsState extends State<_Requests> {
           final l = ((d['requests'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, fabClearance(c)), children: [
               Text(tf('Requests above {n} need a second approval from a super admin. Nobody approves their own request.', {'n': '${d['level2_over'] ?? ''}'}), style: const TextStyle(color: ink2, fontSize: 13)),
               const SizedBox(height: 8),
               if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No purchase request has been made yet.'))),
@@ -333,7 +333,7 @@ class _OrdersState extends State<_Orders> {
           if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No purchase order has been placed yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               for (final o in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
@@ -384,7 +384,7 @@ class _SuppliersState extends State<_Suppliers> {
           if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No supplier is recorded yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               for (final s in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.storefront_outlined,

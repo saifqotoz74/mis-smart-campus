@@ -69,7 +69,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
         Widget none() => Padding(padding: const EdgeInsets.all(8), child: Text(t('None yet.')));
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+          child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
             if (err != null) InlineError(err!),
             SectionTitle(t('Academic years')),
             if (ls('years').isEmpty) none(),

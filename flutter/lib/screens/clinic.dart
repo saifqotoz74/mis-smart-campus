@@ -54,7 +54,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, navBarClearance),
+                      padding: EdgeInsets.fromLTRB(gutter, 18, gutter, fabClearance(c)),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) {
@@ -95,7 +95,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+                      padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) => Rise(index: i < 6 ? i : 0, child: Panel(children: [

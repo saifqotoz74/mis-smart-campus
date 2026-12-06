@@ -102,7 +102,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
           final l = ((d['cards'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               Row(children: [
                 Expanded(child: TextField(controller: code, textInputAction: TextInputAction.search, onSubmitted: (_) => lookup(), decoration: InputDecoration(labelText: t('Card code'), filled: true, fillColor: cardColor))),
                 const SizedBox(width: 8),

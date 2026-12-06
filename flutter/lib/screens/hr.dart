@@ -35,7 +35,7 @@ class _Staff extends StatelessWidget {
           if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No employee is recorded yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: countOf(l.length, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')),
               SectionTitle(t('Staff')),
               for (var i = 0; i < l.length; i++)
@@ -117,7 +117,7 @@ class _LeaveState extends State<_Leave> {
           if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave request has been made yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               HeroCard(eyebrow: t('Leave'), figure: '${l.where((x) => x['status'] == 'pending').length}', line: t('pending')),
               const SizedBox(height: 16),
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),

@@ -95,7 +95,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   final tx = daily.fold<num>(0, (a, x) => a + ((x['tx'] as num?) ?? 0));
                   return RefreshIndicator(
                     onRefresh: reload,
-                    child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+                    child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
                       Row(children: [
                         StatTile(money(total), t('Sales, 30 days'), color: okColor),
                         StatTile('$tx', t('Purchases')),
@@ -119,7 +119,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+                      padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) {
