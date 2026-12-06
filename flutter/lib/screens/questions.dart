@@ -43,7 +43,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
             builder: (c, d, reload) {
               var l = ((d['questions'] as List?) ?? []).cast<Map>();
               if (q.isNotEmpty) l = l.where((x) => '${x['text']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: Icons.help_outline, text: t('No questions found.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.help_outline : Icons.search_off, text: q.isEmpty ? t('No questions yet.') : t('Nothing matches.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(

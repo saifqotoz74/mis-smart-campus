@@ -59,7 +59,7 @@ class _StockState extends State<_Stock> {
               var l = ((d['items'] as List?) ?? []).cast<Map>();
               if (lowOnly) l = l.where((x) => x['low'] == true).toList();
               if (q.isNotEmpty) l = l.where((x) => '${x['name']} ${x['sku']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: Icons.inventory_2_outlined, text: t('No items found.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.inventory_2_outlined : Icons.search_off, text: q.isEmpty ? t('No items yet.') : t('Nothing matches.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(

@@ -94,6 +94,7 @@ class _AccountScreenState extends State<AccountScreen> {
         builder: (c, d, _) {
           final l = ((d['sessions'] as List?) ?? []).cast<Map>();
           return Panel(children: [
+            if (l.length <= 1) Text(t('No other devices.'), style: const TextStyle(color: ink2)),
             for (final s in l)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),

@@ -75,6 +75,7 @@ List<Widget> _executive(Map d) {
       ]),
     ),
     SectionTitle(t('Branches')),
+    if (branches.isEmpty) Panel(children: [Text(t('No data for this period.'), style: const TextStyle(color: ink2))]),
     for (final b in branches)
       Panel(children: [
         Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -83,6 +84,7 @@ List<Widget> _executive(Map d) {
         RateRow(t('Fees collected'), b['collection_rate'] as num?, color: rateColor(b['collection_rate'] as num?)),
       ]),
     SectionTitle(t('Collections by month')),
+    if (coll.isEmpty) Panel(children: [Text(t('No data for this period.'), style: const TextStyle(color: ink2))]),
     Panel(children: [for (final m in coll) RateRow('${m['month']}', ((m['cents'] as num?) ?? 0) * 100 / maxC, trailing: money(m['cents'] as num?), color: infoColor)]),
     SectionTitle(t('Forecast')),
     Panel(children: [

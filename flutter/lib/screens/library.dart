@@ -46,7 +46,7 @@ class _BooksState extends State<_Books> {
             load: () async => (await widget.api.call('GET', '/books?q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['books'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.menu_book_outlined, text: t('No books found.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No books yet.') : t('Nothing matches.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -323,6 +323,7 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
               if (res.isNotEmpty) SectionTitle(t('Reservations')),
               for (final r in res) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['title']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
               SectionTitle(t('Catalogue')),
+              if (cat.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No books in the catalogue yet.'))),
               for (final b in cat)
                 Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
                     icon: Icons.auto_stories_outlined,

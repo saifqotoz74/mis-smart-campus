@@ -38,7 +38,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
               if (s.connectionState != ConnectionState.done) return const Skeleton();
               if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => q = '$q '.trimRight()));
               final l = (s.data as Map)['students'] as List;
-              if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: t('No students found.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No students yet.') : t('Nothing matches.'));
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                 itemCount: l.length,
