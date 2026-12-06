@@ -18,7 +18,7 @@ class HrScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 5,
         child: Column(children: [
-          TabBand(child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
+          TabStrip(tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))]),
           Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), PayrollTab(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );

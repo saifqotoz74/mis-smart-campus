@@ -12,7 +12,7 @@ class InventoryScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('Stock')), Tab(text: t('Assets'))])),
+          TabStrip(tabs: [Tab(text: t('Stock')), Tab(text: t('Assets'))]),
           Expanded(child: TabBarView(children: [_Stock(api: api), _Assets(api: api)])),
         ]),
       );

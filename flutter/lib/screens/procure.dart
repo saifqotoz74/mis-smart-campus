@@ -48,7 +48,7 @@ class _ProcureScreenState extends State<ProcureScreen> {
         backgroundColor: Colors.transparent,
         floatingActionButton: canRequest(role) ? primaryFab(t('New request'), icon: const Icon(Icons.add), onPressed: newRequest) : null,
         body: Column(children: [
-          if (showMore) TabBand(child: TabBar(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))])),
+          if (showMore) TabStrip(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))]),
           Expanded(
             child: showMore
                 ? TabBarView(children: [_Requests(api: widget.api, version: version), _Orders(api: widget.api), _Suppliers(api: widget.api)])

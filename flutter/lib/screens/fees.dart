@@ -32,25 +32,10 @@ class _FeesScreenState extends State<FeesScreen> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        // The summary, the search and the filter strip scroll together in the space the list does
-        // not need. A fixed header plus a chip band that keeps its own height (the chips are 48
-        // tall) left the page 5 over at 360 wide, and a larger system text would leave it further
-        // over; here the header takes what it needs while it fits and scrolls when it does not.
-        Flexible(
-          child: SingleChildScrollView(
-            child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
-          child: Loader<Map>(
-            reloadKey: version,
-            load: () async => (await widget.api.call('GET', '/finance/summary')) as Map,
-            builder: (c, d, _) => Column(children: [
-              Rise(child: HeroCard(eyebrow: t('Outstanding'), figure: money(d['outstanding_cents'] as num?), line: '${t('Billed')} ${money(d['billed_cents'] as num?)}')),
-              const SizedBox(height: gapCard),
-              Rise(index: 1, child: Row(children: [StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor), StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor)])),
-            ]),
-          ),
-        ),
+        // The search and the filter strip are the controls for the list under them, so they stay
+        // where the eye leaves them: pinned above it, not scrolled away with the summary. The
+        // summary and the invoices share the one scroll view this screen has; a second scroll
+        // area stacked above the list is not a layout anyone can find their way around.
         Padding(
           padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
           child: TextField(
@@ -61,9 +46,6 @@ class _FeesScreenState extends State<FeesScreen> {
         ChipBand(children: [
           for (final s in const ['', 'open', 'partial', 'overdue', 'paid']) ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
         ]),
-            ]),
-          ),
-        ),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$state-$version',
@@ -71,18 +53,28 @@ class _FeesScreenState extends State<FeesScreen> {
             builder: (c, d, reload) {
               var l = ((d['invoices'] as List?) ?? []).cast<Map>();
               if (q.isNotEmpty) l = l.where((x) => '${x['student_name']} ${x['student_no']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.receipt_long_outlined : Icons.search_off, text: q.isEmpty ? t('No invoice has been issued yet.') : t('No invoice matches this search.'));
+              final summary = _summary();
+              if (l.isEmpty) {
+                return ListView(padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, navBarClearance), children: [
+                  summary,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(gutter, gapSection, gutter, 0),
+                    child: EmptyBox(icon: q.isEmpty ? Icons.receipt_long_outlined : Icons.search_off, text: q.isEmpty ? t('No invoice has been issued yet.') : t('No invoice matches this search.')),
+                  ),
+                ]);
+              }
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
-                  itemCount: l.length,
+                  padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, navBarClearance),
+                  itemCount: l.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
-                    final x = l[i];
+                    if (i == 0) return summary;
+                    final x = l[i - 1];
                     final st = invState('${x['state']}');
                     return Rise(
-                      index: i,
+                      index: i - 1,
                       child: Material(
                         color: cardColor,
                         borderRadius: BorderRadius.circular(rCard),
@@ -123,6 +115,16 @@ class _FeesScreenState extends State<FeesScreen> {
           ),
         ),
       ]);
+
+  Widget _summary() => Loader<Map>(
+        reloadKey: version,
+        load: () async => (await widget.api.call('GET', '/finance/summary')) as Map,
+        builder: (c, d, _) => Column(children: [
+          Rise(child: HeroCard(eyebrow: t('Outstanding'), figure: money(d['outstanding_cents'] as num?), line: '${t('Billed')} ${money(d['billed_cents'] as num?)}')),
+          const SizedBox(height: gapCard),
+          Rise(index: 1, child: Row(children: [StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor), StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor)])),
+        ]),
+      );
 }
 
 class InvoiceScreen extends StatefulWidget {

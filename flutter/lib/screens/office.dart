@@ -31,7 +31,7 @@ class OfficeScreen extends StatelessWidget {
     return DefaultTabController(
       length: org ? 3 : 1,
       child: Column(children: [
-        if (org) TabBand(child: TabBar(tabs: [Tab(text: t('Approvals')), Tab(text: t('Visitors')), Tab(text: t('Alumni'))])),
+        if (org) TabStrip(tabs: [Tab(text: t('Approvals')), Tab(text: t('Visitors')), Tab(text: t('Alumni'))]),
         Expanded(child: org ? TabBarView(children: [_Approvals(api: api), _Visitors(api: api), _Alumni(api: api)]) : _Approvals(api: api)),
       ]),
     );

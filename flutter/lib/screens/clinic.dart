@@ -42,7 +42,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
       body: DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
+          TabStrip(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))]),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(

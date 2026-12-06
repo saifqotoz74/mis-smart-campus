@@ -8,7 +8,7 @@ String bookCount(Map b) => tf('{a} of {n} available', {'a': '${b['available'] ??
 Widget _tabs(List<String> names, List<Widget> views) => DefaultTabController(
       length: names.length,
       child: Column(children: [
-        TabBand(child: TabBar(tabs: [for (final n in names) Tab(text: t(n))])),
+        TabStrip(tabs: [for (final n in names) Tab(text: t(n))]),
         Expanded(child: TabBarView(children: views)),
       ]),
     );

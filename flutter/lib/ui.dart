@@ -516,6 +516,16 @@ class TabBand extends StatelessWidget {
       );
 }
 
+/// The tab strip a screen uses above its list. The tabs scroll sideways and size to their labels
+/// instead of sharing the width, so no tab ever shows a word with its tail cut off: "Approva" was
+/// what a fixed-width strip did to "Approvals" at 1.6.
+class TabStrip extends StatelessWidget {
+  const TabStrip({super.key, required this.tabs});
+  final List<Widget> tabs;
+  @override
+  Widget build(BuildContext context) => TabBand(child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: tabs));
+}
+
 /// A band of filter chips on the tab strip: it scrolls sideways when the labels do not fit and it
 /// grows downwards with the reader's system text size. A fixed 52-high box around a horizontal list
 /// clipped the chip label at 1.6, and a clipped filter is a filter the reader cannot use.
@@ -902,17 +912,27 @@ class InfoCard extends StatelessWidget {
   final String? tileText;
   @override
   Widget build(BuildContext context) {
+    // Past 1.25 the badge moves under the title instead of beside it. A status pill is secondary
+    // information and at a larger system text it was taking the width the description needed,
+    // leaving one word per line.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final head = <Widget>[
+      Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: tileText != null ? Center(child: Text(tileText!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: iconColor))) : Icon(icon, color: iconColor)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _ltrAware(title, Theme.of(context).textTheme.titleMedium),
+        for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
+        if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
+      ])),
+    ];
     final card = Panel(children: [
-      Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: tileText != null ? Center(child: Text(tileText!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: iconColor))) : Icon(icon, color: iconColor)),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _ltrAware(title, Theme.of(context).textTheme.titleMedium),
-          for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
-          if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
-        ])),
-        if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
-      ]),
+      if (stacked)
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: head),
+          if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 56, top: 8), child: trailing),
+        ])
+      else
+        Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [...head, if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing)]),
       if (footer != null) ...[const Divider(height: 28), footer!],
     ]);
     if (onTap == null) return card;

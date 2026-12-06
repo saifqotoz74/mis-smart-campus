@@ -1,0 +1,98 @@
+// 1.6: nothing clipped, nothing broken mid-word, and a badge never takes width from the text.
+//
+// Three things the rig caught at 1.6 on the way in: a tab reading "Approva" because the strip
+// shared its width between fixed tabs, "Fees outstanding" broken as "Fees out / standing", and a
+// status pill on an approvals card squeezing the description to one word a line. These are the
+// checks that keep them fixed.
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mis_campus/api.dart';
+import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/theme.dart';
+import 'package:mis_campus/ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:mis_campus/screens/home.dart';
+import 'package:mis_campus/screens/hr.dart';
+import 'package:mis_campus/screens/inventory.dart';
+import 'package:mis_campus/screens/library.dart';
+import 'package:mis_campus/screens/office.dart';
+
+Api apiWith(String role, Map<String, Object?> Function(String path) body) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    return http.Response(jsonEncode(body(p)), 200, headers: {'content-type': 'application/json'});
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'Nour', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double scale}) async {
+  SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+  await t.binding.setSurfaceSize(const Size(360, 800));
+  await t.pumpWidget(MaterialApp(
+    theme: buildTheme(I18n.i.ar),
+    builder: (c, ch) => MediaQuery(
+      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
+    ),
+    home: Scaffold(body: w),
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  final tabs = <String, Widget Function(Api)>{
+    'office': (a) => OfficeScreen(api: a),
+    'hr': (a) => HrScreen(api: a),
+    'inventory': (a) => InventoryScreen(api: a),
+    'library': (a) => LibraryScreen(api: a),
+  };
+  for (final ar in [false, true]) {
+    for (final e in tabs.entries) {
+      testWidgets('${e.key} tabs read in full at 1.6 in ${ar ? 'Arabic' : 'English'}', (t) async {
+        await boot(t, e.value(apiWith('super_admin', (_) => {})), ar: ar, scale: 1.6);
+        final labels = find.descendant(of: find.byType(Tab), matching: find.byType(RichText));
+        expect(labels, findsWidgets);
+        for (final el in labels.evaluate()) {
+          final p = el.renderObject! as RenderParagraph;
+          expect(p.didExceedMaxLines, isFalse, reason: 'a tab label is cut off: "${p.text.toPlainText()}"');
+        }
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the home figures keep their labels on word boundaries at 1.6 in ${ar ? 'Arabic' : 'English'}', (t) async {
+      final api = apiWith('super_admin', (p) => p == '/dashboard'
+          ? {'students': 312, 'attendance_today': {'present': 280, 'late': 4}, 'open_applications': 12, 'fees_outstanding_cents': 1240000}
+          : {});
+      await boot(t, HomeScreen(api: api), ar: ar, scale: 1.6);
+      // The label goes through FitLabel, which never splits a word: it wraps between words and
+      // shrinks the type only when a single word is wider than the space it has.
+      expect(find.byType(FitLabel), findsWidgets, reason: 'the row labels are plain text again, so a word can be split');
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('an approvals badge sits under the title at 1.6 in ${ar ? 'Arabic' : 'English'}', (t) async {
+      final api = apiWith('super_admin', (p) => p == '/approvals'
+          ? {
+              'requests': [
+                {'id': 1, 'kind': 'grade_change', 'old_value': 7, 'amount': 8, 'student': 'عمر خالد', 'status': 'pending', 'reason': 'The answer was marked wrong by mistake and the head of department agreed.', 'requested_name': 'Sara Adel'}
+              ]
+            }
+          : {});
+      await boot(t, OfficeScreen(api: api), ar: ar, scale: 1.6);
+      final pill = t.getRect(find.byType(Pill).last);
+      final title = t.getRect(find.textContaining(ar ? 'الدرجة' : 'Score').first);
+      expect(pill.top >= title.bottom, isTrue, reason: 'the badge is still beside the title at 1.6');
+      expect(t.takeException(), isNull);
+    });
+  }
+}

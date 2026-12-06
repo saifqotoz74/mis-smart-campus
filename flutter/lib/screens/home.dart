@@ -59,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: LayoutBuilder(builder: (c, box) => Row(children: [
                             Container(width: 44, height: 44, decoration: BoxDecoration(color: rows[i].$3, borderRadius: BorderRadius.circular(13)), child: Icon(rows[i].$1, color: rows[i].$2)),
                             const SizedBox(width: 14),
-                            Expanded(child: Text(rows[i].$4, style: Theme.of(c).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
+                            Expanded(child: FitLabel(rows[i].$4, maxLines: 3, textAlign: TextAlign.start, style: Theme.of(c).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
                             const SizedBox(width: 8),
                             ConstrainedBox(
                               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.42),

@@ -82,7 +82,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
   Widget _tabs() => DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('Sales')), Tab(text: t('Menu'))])),
+          TabStrip(tabs: [Tab(text: t('Sales')), Tab(text: t('Menu'))]),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(

@@ -23,7 +23,7 @@ class TeachingScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))])),
+          TabStrip(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))]),
           Expanded(child: TabBarView(children: [_Queue(api: api), _Plans(api: api)])),
         ]),
       );
