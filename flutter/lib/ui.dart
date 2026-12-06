@@ -69,6 +69,42 @@ String serverText(String m) {
   return m;
 }
 
+/// A server timestamp as a person reads it: local time, "today" and "yesterday" spelled out.
+String niceWhen(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return iso;
+  final now = DateTime.now();
+  final hh = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  final time = '$hh:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? (I18n.i.ar ? 'ص' : 'am') : (I18n.i.ar ? 'م' : 'pm')}';
+  bool same(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
+  if (same(now)) return tf('Today {t}', {'t': time});
+  if (same(now.subtract(const Duration(days: 1)))) return tf('Yesterday {t}', {'t': time});
+  return '${d.day}/${d.month}/${d.year} · $time';
+}
+
+const _monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// A date the server sends as YYYY-MM-DD or as a timestamp. The month is spelled, so the day and the month
+/// cannot be read the other way round, and an ISO string cannot be reordered by the Arabic bidi pass
+/// ("2026-10-01" is shown as "01-10-2026" inside an RTL paragraph).
+String niceDay(String raw) {
+  final d = DateTime.tryParse(raw)?.toLocal();
+  if (d == null) return raw;
+  final now = DateTime.now();
+  if (d.year == now.year && d.month == now.month && d.day == now.day) return t('Today');
+  final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
+  return '${d.day} $m ${d.year}';
+}
+
+/// The session list stores whatever the client sent as its user agent. A school user needs a word.
+String deviceLabel(String raw) {
+  final r = raw.toLowerCase();
+  if (r.contains('dart:io') || r.contains('dart/')) return t('The app');
+  if (r.contains('mozilla') || r.contains('chrome') || r.contains('safari') || r.contains('firefox')) return t('A browser');
+  return raw.isEmpty ? t('Device') : raw;
+}
+
 String niceError(Object e) {
   if (e is ApiError) return serverText(e.message);
   return t('Could not reach the server. Check your connection and try again.');
