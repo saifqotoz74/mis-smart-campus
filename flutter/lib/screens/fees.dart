@@ -32,6 +32,13 @@ class _FeesScreenState extends State<FeesScreen> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
+        // The summary, the search and the filter strip scroll together in the space the list does
+        // not need. A fixed header plus a chip band that keeps its own height (the chips are 48
+        // tall) left the page 5 over at 360 wide, and a larger system text would leave it further
+        // over; here the header takes what it needs while it fits and scrolls when it does not.
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
           child: Loader<Map>(
@@ -54,6 +61,9 @@ class _FeesScreenState extends State<FeesScreen> {
         ChipBand(children: [
           for (final s in const ['', 'open', 'partial', 'overdue', 'paid']) ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
         ]),
+            ]),
+          ),
+        ),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$state-$version',
