@@ -23,6 +23,10 @@
   const isGlobal = () => session && ['super_admin', 'executive'].includes(session.user.role);
   const role = () => session.user.role;
   const has = (...r) => r.includes(role());
+  // What the server says this person may do (GET /me). The menu and every write button follow this, not a role list.
+  let perms = [];
+  const can = (p) => perms.includes('*') || perms.includes(p);
+  const canAny = (...ps) => ps.some(can);
 
   async function api(method, path, body, raw) {
     const qs = (isGlobal() && branchSel && method === 'GET' && !path.includes('branch_id=')) ? (path.includes('?') ? '&' : '?') + 'branch_id=' + branchSel : '';
@@ -48,6 +52,7 @@
   const toast = (msg) => { const t = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); setTimeout(() => t.remove(), 6000); };
   function modal(title, body) { const dlg = h('dialog', {}, h('h1', {}, title), body); dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); return dlg; }
   const errBox = () => h('div', { class: 'err', role: 'alert', hidden: true });
+  const pageError = (e) => h('div', { class: 'card' }, h('h2', {}, 'This page did not load'), h('p', { class: 'err' }, String((e && e.message) || e)), h('button', { class: 'btn alt', onclick: () => render() }, 'Try again'));
   function form(fields, onSubmit, label, extra) {
     const err = errBox(), btn = h('button', { class: 'btn', type: 'submit' }, label);
     const f = h('form', { novalidate: true, onsubmit: async (e) => { e.preventDefault(); err.hidden = true; btn.disabled = true; try { await onSubmit(Object.fromEntries(new FormData(f).entries())); } catch (x) { err.textContent = x.message; err.hidden = false; } finally { btn.disabled = false; } } }, err, fields, h('div', { class: 'row' }, btn, extra));
@@ -97,46 +102,57 @@
   }
 
   // ---------- shell ----------
+  // [key, label, permissions (any one opens the page), family-only roles].
+  // Built from the same permissions the API checks, so the menu cannot offer a page the API will refuse.
   const NAV = [
-    ['', 'Home', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
-    ['portal', 'My family', ['parent', 'student']],
-    ['bi', 'Dashboards', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
-    ['students', 'Students', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
-    ['admissions', 'Admissions', ['super_admin', 'executive', 'branch_admin', 'principal']],
-    ['attendance', 'Attendance', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
-    ['grades', 'Grades', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
-    ['library', 'Library', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
-    ['mylib', 'Library', ['student']],
-    ['events', 'Events', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
-    ['smartid', 'Smart ID', ['super_admin', 'branch_admin']],
-    ['comms', 'Announcements', ['super_admin', 'executive', 'branch_admin', 'principal']],
-    ['chat', 'Messages', ['super_admin', 'branch_admin', 'teacher', 'parent']],
-    ['clinic', 'Clinic', ['super_admin', 'branch_admin']],
-    ['cafeteria', 'Cafeteria', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
-    ['transport', 'Transport', ['super_admin', 'executive', 'branch_admin', 'principal']],
-    ['inventory', 'Inventory', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
-    ['procure', 'Purchasing', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance', 'teacher']],
-    ['questions', 'Question bank', ['super_admin', 'executive', 'branch_admin', 'teacher']],
-    ['myexams', 'My exams', ['student']],
-    ['lms', 'Courses', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'student', 'parent']],
-    ['lmsstats', 'LMS statistics', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
-    ['myhw', 'My homework', ['student']],
-    ['homework', 'Homework', ['super_admin', 'branch_admin', 'principal', 'teacher']],
-    ['teacher', 'Teaching', ['super_admin', 'branch_admin', 'principal', 'teacher']],
-    ['timetable', 'Timetable', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher']],
-    ['hr', 'Staff & pay', ['super_admin', 'executive', 'branch_admin']],
-    ['office', 'Office', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance']],
-    ['fees', 'Fees', ['super_admin', 'executive', 'branch_admin', 'principal', 'finance']],
-    ['academics', 'Academics', ['super_admin', 'branch_admin', 'principal', 'executive']],
-    ['admin', 'Admin', ['super_admin', 'branch_admin', 'executive', 'principal']],
-    ['account', 'Account', ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'parent', 'student']]
+    ['', 'Home', ['attendance:read', 'finance:read']],
+    ['portal', 'My family', ['portal'], ['parent', 'student']],
+    ['bi', 'Dashboards', ['bi:executive', 'bi:branch', 'bi:teacher', 'finance:read', 'insights']],
+    ['students', 'Students', ['students:read']],
+    ['admissions', 'Admissions', ['admissions:read']],
+    ['attendance', 'Attendance', ['attendance:read']],
+    ['grades', 'Grades', ['grades:read']],
+    ['library', 'Library', ['library:read']],
+    ['mylib', 'Library', ['portal'], ['student']],
+    ['events', 'Events', ['events:read']],
+    ['smartid', 'Smart ID', ['smartid:read']],
+    ['comms', 'Announcements', ['comms:read']],
+    ['chat', 'Messages', ['chat']],
+    ['clinic', 'Clinic', ['health:read']],
+    ['cafeteria', 'Cafeteria', ['cafeteria:read']],
+    ['transport', 'Transport', ['transport:read']],
+    ['inventory', 'Inventory', ['inventory:read']],
+    ['procure', 'Purchasing', ['procure:read', 'procure:request']],
+    ['questions', 'Question bank', ['grades:read']],
+    ['myexams', 'My exams', ['portal'], ['student']],
+    ['lms', 'Courses', ['grades:read', 'portal']],
+    ['lmsstats', 'LMS statistics', ['insights']],
+    ['myhw', 'My homework', ['portal'], ['student']],
+    ['homework', 'Homework', ['grades:read']],
+    ['teacher', 'Teaching', ['homework:write', 'grades:read']],
+    ['timetable', 'Timetable', ['timetable:read']],
+    ['hr', 'Staff & pay', ['hr:read']],
+    ['office', 'Office', ['students:read']],
+    ['fees', 'Fees', ['finance:read']],
+    ['academics', 'Academics', ['academics:read']],
+    ['admin', 'Admin', ['users:manage']],
+    ['account', 'Account', []]
   ];
+  // Pages reached from a list, not from the menu, belong to the menu entry that links them.
+  const PARENT_PAGE = { student: 'students', report: 'grades', ttplan: 'timetable' };
+  // A page is open when the person holds one of the permissions it needs; family pages stay family pages.
+  const pageAllowed = (key) => {
+    const n = NAV.find((x) => x[0] === key);
+    if (!n) return true;
+    if (n[3] && !n[3].includes(role())) return false;
+    return !n[2].length || canAny(...n[2]);
+  };
   function shell(active, content) {
     const u = session.user;
     const branchSelect = (id) => h('select', { id, 'aria-label': 'Branch', onchange: (e) => { branchSel = e.target.value; sessionStorage.setItem('mis-branch', branchSel); render(); } }, h('option', { value: '' }, 'All branches'), branches.map((b) => h('option', { value: b.id, selected: String(b.id) === branchSel }, b.code + ' ' + b.name)));
     const sel = isGlobal() ? branchSelect('branchpick') : null;
     const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, h('div', { class: 'brand' }, 'MIS Smart Campus'), sel,
-      NAV.filter((n) => n[2].includes(u.role)).map((n) => h('a', { href: '#/' + n[0], class: active === n[0] ? 'on' : '', 'aria-current': active === n[0] ? 'page' : false }, n[1])),
+      NAV.filter((n) => pageAllowed(n[0])).map((n) => h('a', { href: '#/' + n[0], class: active === n[0] ? 'on' : '', 'aria-current': active === n[0] ? 'page' : false }, n[1])),
       h('div', { class: 'who' }, u.name, h('br'), u.role.replace('_', ' ')));
     // On a phone the sidebar becomes a bottom bar and the picker has no room there, so global users get the same picker in a bar above the page.
     const branchBar = isGlobal() ? h('div', { class: 'branchbar' }, h('label', { for: 'branchpickm' }, 'Branch'), branchSelect('branchpickm')) : null;
@@ -229,8 +245,8 @@
   async function students() {
     const q = new URLSearchParams((location.hash.split('?')[1] || '')).get('q') || '';
     const d = await api('GET', '/students?q=' + encodeURIComponent(q));
-    const add = has('super_admin', 'branch_admin') ? h('button', { class: 'btn', onclick: addStudent }, 'Add student') : null;
-    return ['students', h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Students'), h('div', { class: 'actions' }, has('super_admin', 'branch_admin') ? h('button', { class: 'btn alt', onclick: customFieldsDlg }, 'Extra fields') : null, add)), needBranch(),
+    const add = can('students:write') ? h('button', { class: 'btn', onclick: addStudent }, 'Add student') : null;
+    return ['students', h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Students'), h('div', { class: 'actions' }, can('students:write') ? h('button', { class: 'btn alt', onclick: customFieldsDlg }, 'Extra fields') : null, add)), needBranch(),
       h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); location.hash = '#/students?q=' + encodeURIComponent(e.target.q.value); } }, h('input', { name: 'q', value: q, placeholder: 'Search name, number or national ID', class: 'grow', 'aria-label': 'Search' }), h('button', { class: 'btn alt' }, 'Search')),
       h('div', { class: 'card' }, d.students.length ? d.students.map((s) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/student/' + s.id }, s.full_name), h('div', { class: 'muted small' }, s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : 'no class')))))
         : h('p', { class: 'muted' }, 'No students found.')))];
@@ -241,7 +257,7 @@
       (v) => api('POST', '/students', v), 'Save');
   }
   async function student(id) {
-    const d = await api('GET', '/students/' + id), s = d.student, w = has('super_admin', 'branch_admin');
+    const d = await api('GET', '/students/' + id), s = d.student, w = can('students:write');
     const cls = w ? (await api('GET', '/classes?branch_id=' + s.branch_id)).classes : [];
     const myS = has('super_admin', 'branch_admin', 'finance') ? (await api('GET', '/students/' + id + '/scholarships')).scholarships : null, allS = w ? (await api('GET', '/scholarships?branch_id=' + s.branch_id)).scholarships.filter((x) => x.active) : [];
     return ['students', h('div', {}, h('a', { href: '#/students' }, 'All students'), h('div', { class: 'row sp' }, h('h1', {}, s.full_name), badge(s.status, ST[s.status])),
@@ -267,7 +283,7 @@
     let dlg = modal('Extra student fields', body);
   }
   async function sisCards(id, s) {
-    const out = [], adm = has('super_admin', 'branch_admin'), office = has('super_admin', 'branch_admin', 'principal', 'executive');
+    const out = [], adm = can('students:write'), office = has('super_admin', 'branch_admin', 'principal', 'executive');
     const kindName = (k) => k.replace(/_/g, ' ');
     if (office) {
       const d = await api('GET', '/students/' + id + '/documents');
@@ -306,7 +322,7 @@
   async function admissions() {
     const status = new URLSearchParams((location.hash.split('?')[1] || '')).get('status') || '';
     const [d, f] = await Promise.all([api('GET', '/applications' + (status ? '?status=' + status : '')), api('GET', '/admissions/funnel')]);
-    const canW = has('super_admin', 'branch_admin'), canD = has('super_admin', 'branch_admin', 'principal');
+    const canW = can('admissions:write'), canD = can('admissions:decide');
     const c = h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Admissions'), canW ? h('button', { class: 'btn', onclick: addApp }, 'New application') : null), needBranch(),
       h('div', { class: 'funnel', style: 'margin-bottom:14px' }, Object.entries(f.funnel).map(([k, n]) => h('a', { class: 'fstage', href: '#/admissions?status=' + k }, h('b', {}, n), h('span', {}, k)))),
       f.conversion !== null ? h('p', { class: 'muted small' }, 'Conversion of decided applications: ' + f.conversion + '%') : null,
@@ -342,7 +358,7 @@
     if (classId) {
       const d = await api('GET', '/classes/' + classId + '/attendance?day=' + day);
       const marks = {}; d.roster.forEach((r) => { marks[r.student_id] = r.status || 'present'; });
-      const w = has('super_admin', 'branch_admin', 'teacher');
+      const w = can('attendance:write');
       const rows = d.roster.map((r) => {
         const seg = h('div', { class: 'seg' }); const draw = () => seg.replaceChildren(...[['present', 'P', 'ok'], ['late', 'L', 'warn'], ['absent', 'A', 'bad'], ['excused', 'E', '']].map(([k, t, c]) => h('button', { type: 'button', class: 'segbtn ' + c + (marks[r.student_id] === k ? ' on' : ''), disabled: !w, 'aria-label': k, 'aria-pressed': marks[r.student_id] === k, onclick: () => { marks[r.student_id] = k; draw(); } }, t)));
         draw(); return h('div', { class: 'item' }, h('div', { class: 'main' }, h('a', { class: 't', href: '#/student/' + r.student_id }, r.full_name), h('div', { class: 'muted small' }, r.status ? 'Saved: ' + r.status : 'Not marked yet')), seg);
@@ -356,14 +372,14 @@
   async function fees() {
     const state = new URLSearchParams((location.hash.split('?')[1] || '')).get('state') || '';
     const [sum, plans, inv] = await Promise.all([api('GET', '/finance/summary'), api('GET', '/fee-plans'), api('GET', '/invoices' + (state ? '?state=' + state : ''))]);
-    const w = has('super_admin', 'branch_admin', 'finance');
+    const w = can('finance:write');
     return ['fees', h('div', {}, h('div', { class: 'row sp' }, h('h1', {}, 'Fees'), w ? h('button', { class: 'btn', onclick: addPlan }, 'New fee plan') : null), needBranch(),
       h('div', { class: 'stats' }, stat(money(sum.billed_cents), 'Billed'), stat(money(sum.collected_cents), 'Collected'), stat(money(sum.outstanding_cents), 'Outstanding'), stat(money(sum.overdue_cents), 'Overdue', sum.overdue_cents ? 'neg' : '')),
       h('div', { class: 'card' }, h('h2', {}, 'Fee plans'), plans.plans.length ? plans.plans.map((p) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, p.name + ' · ' + p.grade_name), h('div', { class: 'muted small' }, p.year_name + ' · ' + money(p.amount_cents) + ' · due ' + p.due_on + ' · ' + p.invoices + ' invoices')), w ? h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/fee-plans/' + p.id + '/generate', {}), (r) => r.created + ' invoice(s) created') }, 'Generate invoices') : null)) : h('p', { class: 'muted' }, 'No plans yet.')),
-      has('super_admin', 'branch_admin', 'finance') ? await scholarshipsCard(has('super_admin', 'branch_admin')) : null,
+      can('finance:read') ? await scholarshipsCard(can('finance:write')) : null,
       h('div', { class: 'tabs' }, [['', 'All'], ['open', 'Open'], ['partial', 'Partial'], ['overdue', 'Overdue'], ['paid', 'Paid']].map(([k, t]) => h('a', { href: '#/fees' + (k ? '?state=' + k : ''), class: state === k ? 'on' : '' }, t))),
       h('div', { class: 'card' }, inv.invoices.length ? inv.invoices.map((i) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, i.student_name), h('div', { class: 'muted small' }, i.description + ' · due ' + i.due_on + ' · balance ' + money(i.balance_cents) + ' of ' + money(i.amount_cents - i.discount_cents)),
-        w && i.balance_cents > 0 ? h('div', { class: 'actions', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: () => payDlg(i) }, 'Take payment'), h('button', { class: 'btn sm alt', onclick: () => installDlg(i) }, 'Installments'), has('super_admin', 'branch_admin', 'finance') ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Discount', [field('Total discount', 'amount', { type: 'number', step: '0.01', value: i.discount_cents / 100 }), field('Reason', 'reason')], (v) => api('POST', '/invoices/' + i.id + '/discount', v), 'Save') }, 'Discount') : null) : null), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.')))];
+        w && i.balance_cents > 0 ? h('div', { class: 'actions', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: () => payDlg(i) }, 'Take payment'), h('button', { class: 'btn sm alt', onclick: () => installDlg(i) }, 'Installments'), can('finance:write') ? h('button', { class: 'btn sm alt', onclick: () => dialogForm('Discount', [field('Total discount', 'amount', { type: 'number', step: '0.01', value: i.discount_cents / 100 }), field('Reason', 'reason')], (v) => api('POST', '/invoices/' + i.id + '/discount', v), 'Save') }, 'Discount') : null) : null), badge(i.state, ST[i.state]))) : h('p', { class: 'muted' }, 'No invoices.')))];
   }
   async function installDlg(i) {
     const d = await api('GET', '/invoices/' + i.id + '/installments');
@@ -387,7 +403,7 @@
 
   async function academics() {
     const [y, g, s, c] = await Promise.all([api('GET', '/years'), api('GET', '/grades'), api('GET', '/subjects'), api('GET', '/classes')]);
-    const w = has('super_admin', 'branch_admin');
+    const w = can('academics:write');
     const sec = (title, addLabel, onAdd, rows) => h('div', { class: 'card' }, h('div', { class: 'row sp', style: 'margin:0 0 6px' }, h('h2', { style: 'margin:0' }, title), w && addLabel ? h('button', { class: 'btn sm', onclick: onAdd }, addLabel) : null), rows.length ? rows : h('p', { class: 'muted' }, 'None yet.'));
     return ['academics', h('div', {}, h('h1', {}, 'Academics'), needBranch(),
       sec('Academic years', 'Add year', () => dialogForm('Academic year', [field('Name', 'name', { value: '2026-27', required: true }), field('Starts', 'starts_on', { type: 'date' }), field('Ends', 'ends_on', { type: 'date' })], (v) => api('POST', '/years', v), 'Save'),
@@ -469,7 +485,7 @@
 
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const classPicker = (cls, id, base) => h('select', { 'aria-label': 'Class', onchange: (e) => { location.hash = '#/' + base + (e.target.value ? '/' + e.target.value : ''); } }, h('option', { value: '' }, 'Choose a class'), cls.map((c) => h('option', { value: c.id, selected: String(c.id) === String(id) }, c.grade_name + ' ' + c.name)));
-  const canTeach = () => has('super_admin', 'branch_admin', 'teacher');
+  const canTeach = () => can('grades:write');
 
   async function grades(classId, assessId) {
     const cls = (await api('GET', '/classes')).classes;
@@ -501,7 +517,7 @@
     return ['homework', out];
   }
   async function timetable(classId) {
-    const out = h('div', {}, h('h1', {}, 'Timetable'), needBranch(), has('super_admin', 'branch_admin') ? h('p', {}, h('a', { class: 'btn alt sm', href: '#/ttplan' }, 'Rooms, cover and automatic timetable')) : null);
+    const out = h('div', {}, h('h1', {}, 'Timetable'), needBranch(), can('timetable:write') ? h('p', {}, h('a', { class: 'btn alt sm', href: '#/ttplan' }, 'Rooms, cover and automatic timetable')) : null);
     if (role() === 'teacher') {
       const d = await api('GET', '/my/timetable');
       const cv = (await api('GET', '/timetable/substitutions')).substitutions;
@@ -513,7 +529,7 @@
     out.append(classPicker(cls, classId, 'timetable'));
     if (classId) {
       const [d, c] = await Promise.all([api('GET', '/classes/' + classId + '/timetable'), api('GET', '/classes/' + classId)]);
-      const w = has('super_admin', 'branch_admin');
+      const w = can('timetable:write');
       const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((p) => h('tr', {}, h('th', {}, 'P' + p), [0, 1, 2, 3, 4].map((day) => { const x = d.slots.find((s) => s.weekday === day && s.period === p); return h('td', {}, w ? h('button', { class: 'btn sm ' + (x ? '' : 'alt'), style: 'min-width:60px', onclick: () => dialogForm(DAYS[day] + ' period ' + p, [field('Subject', 'subject_id', { options: opt(c.subjects.map((s) => ({ id: s.subject_id, name: s.name })), (s) => s.name), value: x && x.subject_id }), field('Room', 'room', { value: x ? x.room : '' }), field('Remove this period', 'clear', { options: [['', 'No'], ['1', 'Yes']] })], (v) => api('PUT', '/classes/' + classId + '/timetable', { weekday: day, period: p, subject_id: v.subject_id, room: v.room, clear: !!v.clear }), 'Save') }, x ? x.subject_name : '+') : (x ? x.subject_name : '')); })));
       out.append(h('div', { class: 'card scroll' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, ''), [0, 1, 2, 3, 4].map((x) => h('th', {}, DAYS[x]))), rows), c.subjects.length ? null : h('p', { class: 'muted' }, 'Assign subjects and teachers to this class first (Academics).')));
     }
@@ -565,7 +581,7 @@
   }
 
   async function hr(sub, id) {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('hr:write');
     const tabs = h('div', { class: 'tabs' }, [['', 'Staff'], ['leave', 'Leave'], ['payroll', 'Payroll'], ['recruit', 'Hiring'], ['reviews', 'Reviews'], ['training', 'Training']].map(([k, t]) => h('a', { href: '#/hr' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t)));
     const out = h('div', {}, h('h1', {}, 'Staff and pay'), needBranch(), tabs);
     if (sub === 'payroll' && id) {
@@ -664,7 +680,7 @@
   }
 
   async function library(sub, id) {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('library:write');
     const tabs = h('div', { class: 'tabs' }, [['', 'Catalogue'], ['desk', 'Desk'], ['loans', 'Loans']].filter((t) => w || t[0] !== 'desk').map(([k, t]) => h('a', { href: '#/library' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t)));
     const out = h('div', {}, h('h1', {}, 'Library'), needBranch(), tabs);
     if (sub === 'desk' && w) {
@@ -702,7 +718,7 @@
   }
 
   async function inventory(sub, id) {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('inventory:write');
     const out = h('div', {}, h('h1', {}, 'Inventory'), needBranch(), h('div', { class: 'tabs' }, [['', 'Stock'], ['low', 'Low stock'], ['assets', 'Assets']].map(([k, t]) => h('a', { href: '#/inventory' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t))));
     if (sub === 'assets') {
       const d = await api('GET', '/assets');
@@ -718,8 +734,11 @@
     return ['inventory', out];
   }
   async function procure(sub, id) {
-    const adm = has('super_admin', 'branch_admin'), req = has('teacher', 'branch_admin', 'finance');
-    const out = h('div', {}, h('h1', {}, 'Purchasing'), needBranch(), h('div', { class: 'tabs' }, [['', 'Requests'], ['orders', 'Orders'], ['suppliers', 'Suppliers']].map(([k, t]) => h('a', { href: '#/procure' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t))));
+    const adm = can('procure:approve'), req = can('procure:request'), read = can('procure:read');
+    // Orders and suppliers need procure:read. Someone who can only raise requests gets the requests tab alone.
+    const tabs = [['', 'Requests']].concat(read ? [['orders', 'Orders'], ['suppliers', 'Suppliers']] : []);
+    const tab = read && (sub === 'orders' || sub === 'suppliers') ? sub : '';
+    const out = h('div', {}, h('h1', {}, 'Purchasing'), needBranch(), h('div', { class: 'tabs' }, tabs.map(([k, t]) => h('a', { href: '#/procure' + (k ? '/' + k : ''), class: tab === k ? 'on' : '' }, t))));
     const st = (x) => badge(x.replace('_', ' '), x === 'approved' || x === 'received' ? 'ok' : x === 'rejected' ? 'bad' : 'warn');
     if (sub === 'view' && id) {
       const d = await api('GET', '/requests/' + id), p = d.request;
@@ -730,10 +749,10 @@
         d.order ? h('p', { class: 'muted small' }, 'Order to ' + d.order.supplier + ', expected ' + d.order.expected_on + ', ' + d.order.status) : null,
         adm && (p.status === 'pending' || p.status === 'pending_l2') ? h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => act(() => api('POST', '/requests/' + id + '/decide', { decision: 'approved' }), (r) => 'Now ' + r.status.replace('_', ' ')) }, 'Approve'), h('button', { class: 'btn alt', onclick: () => dialogForm('Reject', [field('Reason', 'note')], (v) => api('POST', '/requests/' + id + '/decide', { decision: 'rejected', note: v.note }), 'Reject') }, 'Reject')) : null,
         adm && p.status === 'approved' ? h('button', { class: 'btn', onclick: () => dialogForm('Place order', [field('Supplier', 'supplier_id', { options: opt(sup, (x) => x.name) }), field('Expected on', 'expected_on', { type: 'date' })], (v) => api('POST', '/requests/' + id + '/order', { supplier_id: Number(v.supplier_id), expected_on: v.expected_on }), 'Order') }, 'Create order') : null));
-    } else if (sub === 'orders') {
+    } else if (tab === 'orders') {
       const d = await api('GET', '/orders');
       out.append(h('div', { class: 'card' }, d.orders.length ? d.orders.map((o) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, o.title), h('div', { class: 'muted small' }, o.supplier + ' · ' + money(o.total_cents) + ' · expected ' + o.expected_on)), st(o.status), adm && o.status === 'ordered' ? h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/orders/' + o.id + '/receive', {}), (r) => 'Received, ' + r.units_stocked + ' units stocked') }, 'Receive') : null)) : h('p', { class: 'muted' }, 'No orders yet.')));
-    } else if (sub === 'suppliers') {
+    } else if (tab === 'suppliers') {
       const d = await api('GET', '/suppliers');
       out.append(adm ? h('p', {}, h('button', { class: 'btn', onclick: () => dialogForm('Add supplier', [field('Name', 'name', { required: true }), field('Contact', 'contact'), field('Phone', 'phone'), field('Email', 'email', { type: 'email' })], (v) => api('POST', '/suppliers', v), 'Save') }, 'Add supplier')) : '',
         h('div', { class: 'card' }, d.suppliers.length ? d.suppliers.map((x) => h('div', { class: 'item' }, h('div', { class: 'main' }, h('b', {}, x.name), h('div', { class: 'muted small' }, [x.contact, x.phone, x.email].filter(Boolean).join(' · ') + ' · ' + x.orders + ' orders')), x.on_time_percent === null ? h('span', { class: 'muted small' }, 'no deliveries yet') : badge(x.on_time_percent + '% on time', x.on_time_percent >= 80 ? 'ok' : 'warn'))) : h('p', { class: 'muted' }, 'No suppliers yet.')));
@@ -787,7 +806,7 @@
   }
 
   async function cafeteria(sub, id) {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('cafeteria:write');
     const out = h('div', {}, h('h1', {}, 'Cafeteria'), needBranch(), tabs('cafeteria', sub === 's' ? '' : sub, [['', 'Wallets'], ['menu', 'Menu'], ['sales', 'Sales']]));
     if (sub === 's' && id) {
       const [d, m] = await Promise.all([api('GET', '/cafeteria/students/' + id), api('GET', '/cafeteria/menu')]), wl = d.wallet, cart = {};
@@ -815,7 +834,7 @@
   }
 
   async function transport(sub, id) {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('transport:write');
     const out = h('div', {}, h('h1', {}, 'Transport'), needBranch());
     if (sub === 'r' && id) {
       const d = await api('GET', '/transport/routes/' + id), r = d.route;
@@ -846,7 +865,7 @@
   const qrBox = (code, label) => { const d = h('div', { class: 'qrbox' }); d.innerHTML = window.MIS_QR.svg(code, 200); d.append(h('div', { class: 'muted small' }, label || code)); return d; };
 
   async function events(sub, id) {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('events:write');
     const out = h('div', {}, h('h1', {}, 'Events'), needBranch());
     if (sub === 'e' && id) {
       const d = await api('GET', '/events/' + id), e = d.event, open = e.status === 'open';
@@ -879,7 +898,7 @@
   }
 
   async function comms() {
-    const w = has('super_admin', 'branch_admin');
+    const w = can('comms:write');
     const [d, ob] = await Promise.all([api('GET', '/comms/messages'), api('GET', '/comms/outbox')]);
     const out = h('div', {}, h('h1', {}, 'Announcements'), needBranch());
     out.append(w ? h('p', {}, h('button', { class: 'btn', onclick: async () => { const cl = (await api('GET', '/classes')).classes; dialogForm('New announcement', [field('Type', 'kind', { options: [['announcement', 'Announcement'], ['emergency', 'Emergency alert (needs acknowledgement)']] }), field('To', 'audience', { options: [['all', 'Everyone in the branch'], ['parents', 'Parents'], ['staff', 'Staff'], ['students', 'Students'], ['class', 'One class']] }), field('Class (only for One class)', 'class_id', { options: opt(cl, (c) => c.grade_name + ' ' + c.name, 'None') }), field('Title', 'title', { required: true, max: 120 }), field('Message', 'body', { area: true, max: 2000, required: true }), field('Also queue SMS (sent by hand until a provider is connected)', 'sms', { options: [['', 'No'], ['1', 'Yes']] }), field('Also queue WhatsApp', 'wa', { options: [['', 'No'], ['1', 'Yes']] }), field('Also queue email', 'em', { options: [['', 'No'], ['1', 'Yes']] })],
@@ -1108,14 +1127,16 @@
   }
   // ----- teaching: grading queue and weekly lesson plans -----
   async function teaching(sub) {
-    const rev = has('super_admin', 'branch_admin', 'principal'), tch = has('teacher');
-    const out = h('div', {}, h('h1', {}, 'Teaching'), needBranch(), h('div', { class: 'tabs' }, [['', 'To mark'], ['plans', 'Lesson plans']].map(([k, t]) => h('a', { href: '#/teacher' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t))));
-    if (sub === 'plans') {
+    const tch = has('teacher'), rev = can('academics:read') && !tch, canMark = can('homework:write');
+    // The marking queue needs homework:write. A reviewer without it opens on lesson plans instead of a 403.
+    const tab = sub === 'plans' || !canMark ? 'plans' : '';
+    const out = h('div', {}, h('h1', {}, 'Teaching'), needBranch(), h('div', { class: 'tabs' }, [['', 'To mark'], ['plans', 'Lesson plans']].filter(([k]) => k !== '' || canMark).map(([k, t]) => h('a', { href: '#/teacher' + (k ? '/' + k : ''), class: tab === k ? 'on' : '' }, t))));
+    if (tab === 'plans') {
       const d = await api('GET', '/lesson-plans');
       const fields = (p = {}) => [field('Topic', 'topic', { required: true, max: 150, value: p.topic }), field('Objectives', 'objectives', { area: true, max: 1000, value: p.objectives }), field('Activities', 'activities', { area: true, max: 1500, value: p.activities }), field('Resources', 'resources', { max: 500, value: p.resources }), field('Homework', 'homework_note', { max: 500, value: p.homework_note })];
       const add = async () => { const cls = (await api('GET', '/classes')).classes, subs = (await api('GET', '/subjects')).subjects; dialogForm('New lesson plan', [field('Class', 'class_id', { options: cls.map((c) => [c.id, c.grade_name + ' ' + c.name]) }), field('Subject', 'subject_id', { options: subs.map((x) => [x.id, x.name]) }), field('Any day in the week', 'week_of', { type: 'date', required: true })].concat(fields()), (v) => api('POST', '/lesson-plans', { ...v, class_id: Number(v.class_id), subject_id: Number(v.subject_id) }), 'Save draft'); };
       const colour = { draft: '', submitted: 'warn', approved: 'ok', returned: 'bad' };
-      out.append(tch ? h('p', {}, h('button', { class: 'btn', onclick: add }, 'New lesson plan')) : null, h('div', { class: 'card' }, d.plans.length ? d.plans.map((p) => h('div', { class: 'item', style: 'flex-wrap:wrap' }, h('div', { class: 'main' }, h('b', {}, p.topic), h('div', { class: 'muted small' }, ['Week of ' + p.week_of, p.grade_name + ' ' + p.class_name, p.subject_name, rev ? p.teacher_name : ''].filter(Boolean).join(' · ')), p.objectives ? h('div', { class: 'small' }, p.objectives) : null, p.review_note ? h('div', { class: 'note' }, 'Reviewer: ' + p.review_note) : null), badge(p.status, colour[p.status]),
+      out.append(tch ? h('p', {}, h('button', { class: 'btn', onclick: add }, 'New lesson plan')) : '', h('div', { class: 'card' }, d.plans.length ? d.plans.map((p) => h('div', { class: 'item', style: 'flex-wrap:wrap' }, h('div', { class: 'main' }, h('b', {}, p.topic), h('div', { class: 'muted small' }, ['Week of ' + p.week_of, p.grade_name + ' ' + p.class_name, p.subject_name, rev ? p.teacher_name : ''].filter(Boolean).join(' · ')), p.objectives ? h('div', { class: 'small' }, p.objectives) : null, p.review_note ? h('div', { class: 'note' }, 'Reviewer: ' + p.review_note) : null), badge(p.status, colour[p.status]),
         h('div', { class: 'actions', style: 'width:100%;margin-top:6px' }, tch && (p.status === 'draft' || p.status === 'returned') ? [h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/lesson-plans/' + p.id + '/submit', {}), 'Sent for review') }, 'Submit'), ' ', h('button', { class: 'btn sm alt', onclick: () => dialogForm('Edit lesson plan', fields(p), (v) => api('PUT', '/lesson-plans/' + p.id, v), 'Save') }, 'Edit'), ' ', h('button', { class: 'btn sm alt', onclick: () => confirm('Delete this plan?') && act(() => api('DELETE', '/lesson-plans/' + p.id), 'Deleted') }, 'Delete')] : null,
           rev && p.status === 'submitted' ? [h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/lesson-plans/' + p.id + '/review', { decision: 'approved' }), 'Approved') }, 'Approve'), ' ', h('button', { class: 'btn sm alt', onclick: () => dialogForm('Return the plan', [field('What should change?', 'note', { required: true, max: 400 })], (v) => api('POST', '/lesson-plans/' + p.id + '/review', { decision: 'returned', note: v.note }), 'Return') }, 'Return')] : null))) : h('p', { class: 'muted' }, 'No lesson plans yet.')));
     } else {
@@ -1128,7 +1149,7 @@
   }
   // ----- office: approvals, visitors, alumni, student import -----
   async function office(sub) {
-    const adm = has('super_admin', 'branch_admin'), org = has('super_admin', 'branch_admin', 'principal', 'executive');
+    const adm = can('students:write'), org = has('super_admin', 'branch_admin', 'principal', 'executive');
     const tabs = [['', 'Approvals']].concat(org ? [['visitors', 'Visitors'], ['alumni', 'Alumni']] : []).concat(adm ? [['import', 'Import students']] : []);
     const out = h('div', {}, h('h1', {}, 'Office'), needBranch(), h('div', { class: 'tabs' }, tabs.map(([k, t]) => h('a', { href: '#/office' + (k ? '/' + k : ''), class: (sub || '') === k ? 'on' : '' }, t))));
     if (sub === 'visitors' && org) {
@@ -1270,13 +1291,16 @@
     if (!session) return authScreen();
     try {
       if (!branches.length || !session.loaded) { branches = (await api('GET', '/branches')).branches; session.loaded = true; branchSel = sessionStorage.getItem('mis-branch') || (branches.length === 1 && isGlobal() ? String(branches[0].id) : ''); }
+      if (!perms.length) perms = (await api('GET', '/me')).perms || [];
       const hash = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), p = hash[0] || '';
       if (!p && has('parent', 'student')) return (location.hash = '#/portal');
       const map = { teacher: () => teaching(hash[1]), office: () => office(hash[1]), bi: () => bi(hash[1]), events: () => events(hash[1], hash[2]), smartid: () => smartid(), comms: () => comms(), chat: () => chat(hash[1], hash[2]), clinic: () => clinic(hash[1], hash[2]), cafeteria: () => cafeteria(hash[1], hash[2]), transport: () => transport(hash[1], hash[2]), inventory: () => inventory(hash[1], hash[2]), procure: () => procure(hash[1], hash[2]), library: () => library(hash[1], hash[2]), mylib: () => myLibrary(), questions: () => questionBank(), myexams: () => myExams(hash[1]), hr: () => hr(hash[1], hash[2]), grades: () => grades(hash[1], hash[2]), homework: () => hash[1] === 'sub' && hash[2] ? hwSubmissions(hash[2]) : homework(hash[1]), lms: () => hash[1] === 'c' && hash[3] ? lmsLesson(hash[2], hash[3]) : lms(hash[1], hash[2]), lmsstats: () => lmsStats(), ttplan: () => hash[1] === 'date' ? ttPlan(null, hash[2]) : ttPlan(hash[1]), myhw: () => myHomework(), timetable: () => timetable(hash[1]), report: () => reportCard(hash[1]), '': home, students: () => hash[1] ? null : students(), student: () => student(hash[1]), admissions, attendance: () => attendance(hash[1]), fees, academics, admin: () => hash[1] === 'audit' ? auditPage() : admin(), portal, account };
-      const fn = map[p] || home;
-      const r = await (typeof fn === 'function' ? fn() : fn);
+      const fn = map[p] || home, pageKey = PARENT_PAGE[p] || p;
+      let r;
+      if (!pageAllowed(pageKey)) r = [pageKey, h('div', { class: 'card' }, h('h1', {}, 'Not available'), h('p', { class: 'muted' }, 'This page is not part of your role. An admin can give you the permission if you need it.'))];
+      else { try { r = await (typeof fn === 'function' ? fn() : fn); } catch (e) { if (/Session ended/.test(String(e.message))) throw e; r = [pageKey, pageError(e)]; } }
       const [active, content] = r || ['', h('p', {}, 'Not found')];
-      if (p === 'admin' && !hash[1] && has('super_admin', 'branch_admin', 'executive', 'principal')) content.append(h('p', {}, h('a', { href: '#/admin/audit' }, 'View audit log')));
+      if (p === 'admin' && !hash[1] && can('audit:read')) content.append(h('p', {}, h('a', { href: '#/admin/audit' }, 'View audit log')));
       try { const al = (await api('GET', '/my/alerts')).alerts.filter((a) => !a.acked); if (al.length) content.prepend(...al.map((a) => h('div', { class: 'err', role: 'alert' }, h('b', {}, 'Emergency: ' + a.title), h('div', {}, a.body), h('button', { class: 'btn sm', onclick: () => act(() => api('POST', '/my/alerts/' + a.id + '/ack', {}), 'Thank you, noted') }, 'I have read this')))); } catch { /* alerts are best effort */ }
       shell(active, content); updateChatBadge();
     } catch (e) { if (session) $app.replaceChildren(h('main', {}, h('div', { class: 'err' }, e.message), h('button', { class: 'btn alt', onclick: render }, 'Try again'), ' ', h('button', { class: 'btn alt', onclick: () => { save(null); render(); } }, 'Sign out'))); }
