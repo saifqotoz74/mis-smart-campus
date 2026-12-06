@@ -67,16 +67,16 @@ List<Widget> _executive(Map d) {
   final maxC = coll.fold<num>(1, (a, x) => ((x['cents'] as num?) ?? 0) > a ? x['cents'] as num : a);
   final fc = (d['forecast'] as Map?) ?? {};
   return [
-    // Same height for the three cards: a label that wraps to two lines used to make one card taller.
-    IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?), flush: true),
-        StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
-        StatTile(tf('{n} of {m}', {'n': '${today['bus_boarded_today'] ?? 0}', 'm': '${today['bus_riders'] ?? 0}'}), t('Bus boarded'), flush: true),
-      ]),
-    ),
+    // The three cards are the same height because StatTile reserves two lines of label in the
+    // reader's own text size. Wrapping them in an IntrinsicHeight asked each tile for an intrinsic
+    // height, and a tile cannot answer that: its label measures itself in a LayoutBuilder.
+    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?), flush: true),
+      StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
+      StatTile(tf('{n} of {m}', {'n': '${today['bus_boarded_today'] ?? 0}', 'm': '${today['bus_riders'] ?? 0}'}), t('Bus boarded'), flush: true),
+    ]),
     SectionTitle(t('Branches')),
-    if (branches.isEmpty) Panel(children: [Text(t('No data for this period.'), style: const TextStyle(color: ink2))]),
+    if (branches.isEmpty) Panel(children: [Text(t('Nothing was recorded in this period.'), style: const TextStyle(color: ink2))]),
     for (final b in branches)
       Panel(children: [
         Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -85,7 +85,7 @@ List<Widget> _executive(Map d) {
         RateRow(t('Fees collected'), b['collection_rate'] as num?, color: rateColor(b['collection_rate'] as num?)),
       ]),
     SectionTitle(t('Collections by month')),
-    if (coll.isEmpty) Panel(children: [Text(t('No data for this period.'), style: const TextStyle(color: ink2))]),
+    if (coll.isEmpty) Panel(children: [Text(t('Nothing was recorded in this period.'), style: const TextStyle(color: ink2))]),
     Panel(children: [for (final m in coll) RateRow('${m['month']}', ((m['cents'] as num?) ?? 0) * 100 / maxC, trailing: money(m['cents'] as num?), color: infoColor)]),
     SectionTitle(t('Forecast')),
     Panel(children: [
@@ -127,7 +127,7 @@ List<Widget> _teacher(Map d) {
     SectionTitle(t('Grade spread')),
     Panel(children: [for (final b in dist) RateRow('${b['band']}', ((b['students'] as num?) ?? 0) * 100 / maxN, trailing: '${b['students']}', color: infoColor)]),
     SectionTitle(t('Students to check on')),
-    if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('Nobody is flagged right now.'))),
+    if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No student is flagged right now.'))),
     for (final r in risk)
       Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
           icon: Icons.insights_outlined,

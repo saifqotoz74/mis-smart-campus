@@ -28,7 +28,7 @@ class _MyHomeworkScreenState extends State<MyHomeworkScreen> {
         load: () async => (await widget.api.call('GET', '/my/homework')) as Map,
         builder: (c, d, reload) {
           final l = (d['homework'] as List?) ?? [];
-          if (l.isEmpty) return EmptyBox(icon: Icons.assignment_turned_in_outlined, text: t('No homework. Enjoy.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.assignment_turned_in_outlined, text: t('No homework is set for you.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -188,7 +188,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                     load: () async => (await widget.api.call('GET', '/classes/${cls!['id']}/homework')) as Map,
                     builder: (c, d, reload) {
                       final l = (d['homework'] as List?) ?? [];
-                      if (l.isEmpty) return EmptyBox(icon: Icons.assignment_outlined, text: t('No homework for this class yet.'));
+                      if (l.isEmpty) return EmptyBox(icon: Icons.assignment_outlined, text: t('No homework is set for this class yet.'));
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(

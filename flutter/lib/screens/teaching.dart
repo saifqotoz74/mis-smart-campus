@@ -49,7 +49,7 @@ class _QueueState extends State<_Queue> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
-              Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing waiting. All marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing is waiting to be marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
               SectionTitle(tf('Homework hand-ins ({n})', {'n': '${hw.length}'})),
               for (final x in hw)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
@@ -149,7 +149,7 @@ class _PlansState extends State<_Plans> {
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plans yet.'))),
+              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plan has been submitted yet.'))),
               for (final p in l)
                 Card(
                   child: Padding(

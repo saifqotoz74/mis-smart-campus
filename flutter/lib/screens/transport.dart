@@ -12,7 +12,7 @@ class TransportScreen extends StatelessWidget {
         load: () async => (await api.call('GET', '/transport/routes')) as Map,
         builder: (c, d, reload) {
           final l = ((d['routes'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.directions_bus_outlined, text: t('No routes yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.directions_bus_outlined, text: t('No bus route has been added yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(

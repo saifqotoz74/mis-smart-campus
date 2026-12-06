@@ -26,7 +26,7 @@ class _StaffEvents extends StatelessWidget {
         load: () async => (await api.call('GET', '/events')) as Map,
         builder: (c, d, reload) {
           final l = ((d['events'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.event_outlined, text: t('No events yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.event_outlined, text: t('No event is scheduled yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -137,7 +137,7 @@ class _EventScreenState extends State<EventScreen> {
                     ]),
                   ),
                 SectionTitle(t('Registered')),
-                if (regs.isEmpty) Text(t('Nobody has registered yet.')),
+                if (regs.isEmpty) Text(t('Nobody has registered for this event yet.')),
                 for (final r in regs)
                   Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.person_outline,
@@ -190,7 +190,7 @@ class _MyEventsState extends State<_MyEvents> {
         load: () async => (await widget.api.call('GET', '/my/events')) as Map,
         builder: (c, d, reload) {
           final kids = ((d['children'] as List?) ?? []).cast<Map>();
-          if (kids.every((k) => ((k['events'] as List?) ?? []).isEmpty)) return EmptyBox(icon: Icons.event_outlined, text: t('No events yet.'));
+          if (kids.every((k) => ((k['events'] as List?) ?? []).isEmpty)) return EmptyBox(icon: Icons.event_outlined, text: t('No event is scheduled yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance), children: [

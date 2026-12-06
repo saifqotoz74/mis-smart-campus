@@ -102,7 +102,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                         StatTile(money(d['wallet_liability_cents'] as num?), t('In wallets'), color: warnColor),
                       ]),
                       SectionTitle(t('Best sellers')),
-                      if (top.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No sales yet.'))),
+                      if (top.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No sale has been made today.'))),
                       for (final x in top) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.restaurant_outlined, tint: infoTint, iconColor: infoColor, title: '${x['name']}', lines: [money(x['revenue_cents'] as num?)], trailing: Pill('× ${x['qty']}', color: infoColor, icon: Icons.shopping_bag_outlined))),
                       SectionTitle(t('Days')),
                       for (final x in daily.reversed) RowCard(leading: const Icon(Icons.restaurant_outlined), dense: true, title: Text(niceDay('${x['day']}')), trailing: Text(money(x['sales_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -115,7 +115,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                 load: () async => (await api.call('GET', '/cafeteria/menu')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['items'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.restaurant_menu, text: t('The menu is empty.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.restaurant_menu, text: t('The menu has no item yet.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
@@ -257,7 +257,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             ]),
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: busy ? null : setLimit, icon: const Icon(Icons.speed), label: Text(t('Set daily limit')))),
             SectionTitle(t('Menu')),
-            if (menu.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('The menu is empty.'))),
+            if (menu.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('The menu has no item yet.'))),
             for (final m in menu)
               RowCard(leading: const Icon(Icons.restaurant_outlined), 
                   title: Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),

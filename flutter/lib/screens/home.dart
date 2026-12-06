@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Rise(index: 1, child: HeroCard(eyebrow: t('Active students'), figure: '${d['students'] ?? 0}')),
               const SizedBox(height: sp16),
               if (rows.isEmpty)
-                Rise(index: 2, child: Panel(children: [Text(t('Nothing else to show for your role today.'), style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: ink2))]))
+                Rise(index: 2, child: Panel(children: [Text(t('No attendance, applications or fees to report today.'), style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: ink2))]))
               else
                 Rise(
                   index: 2,

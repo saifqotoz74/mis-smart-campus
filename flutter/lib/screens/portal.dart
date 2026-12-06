@@ -142,7 +142,7 @@ class _Section extends StatelessWidget {
           if (s.connectionState != ConnectionState.done) return const Skeleton();
           if (s.hasError) return Panel(children: [Text(niceError(s.error!), style: const TextStyle(color: badColor))]);
           final m = childById(((s.data as Map)['children'] as List?) ?? [], id);
-          return m == null ? Panel(children: [Text(t('Nothing to show.'))]) : show(m);
+          return m == null ? Panel(children: [Text(t('There is nothing to show for this child yet.'))]) : show(m);
         },
       );
 }

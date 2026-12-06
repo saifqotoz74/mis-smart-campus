@@ -48,7 +48,7 @@ class _ChatScreenState extends State<ChatScreen> {
         builder: (c, d, reload) {
           final l = (d[0] as List).cast<Map>();
           final unread = d[1] as Map;
-          if (l.isEmpty) return EmptyBox(icon: Icons.chat_bubble_outline, text: t('No conversations yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.chat_bubble_outline, text: t('You have not started a conversation yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -109,7 +109,7 @@ class _NewChat extends StatelessWidget {
           load: () async => (await api.call('GET', '/chat/teachers')) as Map,
           builder: (c, d, _) {
             final l = ((d['people'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.person_off_outlined, text: t('Nobody to message yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.person_off_outlined, text: t('There is nobody you can message yet.'));
             return ListView(children: [
               Padding(padding: const EdgeInsets.all(16), child: Text(t('Who do you want to message?'), style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600))),
               for (final p in l)
@@ -237,7 +237,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 : Column(children: [
                     Expanded(
                       child: msgs.isEmpty
-                          ? EmptyBox(icon: Icons.chat_bubble_outline, text: t('Say hello.'))
+                          ? EmptyBox(icon: Icons.chat_bubble_outline, text: t('No message yet. Say hello to start.'))
                           : ListView.builder(
                               controller: scroll,
                               padding: const EdgeInsets.all(gutter),

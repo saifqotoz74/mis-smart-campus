@@ -32,7 +32,7 @@ class _Staff extends StatelessWidget {
         load: () async => (await api.call('GET', '/employees')) as Map,
         builder: (c, d, reload) {
           final l = ((d['employees'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No staff yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No employee is recorded yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
@@ -114,7 +114,7 @@ class _LeaveState extends State<_Leave> {
         builder: (c, d, reload) {
           final l = ((d['leave'] as List?) ?? []).cast<Map>();
           final can = canDecideLeave(widget.api.user?['role'] as String?);
-          if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave requests.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave request has been made yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [

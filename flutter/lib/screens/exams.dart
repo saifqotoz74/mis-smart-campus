@@ -22,7 +22,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
         load: () async => (await widget.api.call('GET', '/my/exams')) as Map,
         builder: (c, d, reload) {
           final l = ((d['exams'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.quiz_outlined, text: t('No open exams right now.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.quiz_outlined, text: t('No exam is open right now.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(

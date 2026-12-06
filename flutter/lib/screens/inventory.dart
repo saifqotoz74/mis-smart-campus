@@ -59,7 +59,7 @@ class _StockState extends State<_Stock> {
               var l = ((d['items'] as List?) ?? []).cast<Map>();
               if (lowOnly) l = l.where((x) => x['low'] == true).toList();
               if (q.isNotEmpty) l = l.where((x) => '${x['name']} ${x['sku']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.inventory_2_outlined : Icons.search_off, text: q.isEmpty ? t('No items yet.') : t('Nothing matches.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.inventory_2_outlined : Icons.search_off, text: q.isEmpty ? t('No item is in stock yet.') : t('No item matches this search.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -213,7 +213,7 @@ class _Assets extends StatelessWidget {
         load: () async => (await api.call('GET', '/assets')) as Map,
         builder: (c, d, reload) {
           final l = ((d['assets'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.devices_other, text: t('No assets yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.devices_other, text: t('No asset is recorded yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(

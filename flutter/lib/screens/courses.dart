@@ -17,7 +17,7 @@ class CoursesScreen extends StatelessWidget {
         builder: (c, d, reload) {
           final l = (d['courses'] as List?) ?? [];
           final staff = !['student', 'parent'].contains(api.user?['role']);
-          if (l.isEmpty) return EmptyBox(icon: Icons.menu_book_outlined, text: t('No courses yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.menu_book_outlined, text: t('No course has been published yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -137,7 +137,7 @@ class _CourseScreenState extends State<CourseScreen> {
                   if (d['certificate'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Pill('${t('Certificate')}: ${(d['certificate'] as Map)['code']}', color: okColor, icon: Icons.workspace_premium_outlined)),
                 ]),
                 SectionTitle(t('Lessons')),
-                if (lessons.isEmpty) Panel(children: [Text(t('No lessons yet.'), style: const TextStyle(color: ink2))]),
+                if (lessons.isEmpty) Panel(children: [Text(t('This course has no lesson yet.'), style: const TextStyle(color: ink2))]),
                 for (final l in lessons)
                   Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked,
@@ -149,7 +149,7 @@ class _CourseScreenState extends State<CourseScreen> {
                       onTap: () => open(l as Map),
                     )),
                 SectionTitle(t('Quizzes')),
-                if (quizzes.isEmpty) Panel(children: [Text(t('No quizzes yet.'), style: const TextStyle(color: ink2))]),
+                if (quizzes.isEmpty) Panel(children: [Text(t('This course has no quiz yet.'), style: const TextStyle(color: ink2))]),
                 for (final z in quizzes)
                   Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.quiz_outlined,

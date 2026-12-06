@@ -50,7 +50,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                 load: () async => (await api.call('GET', '/clinic/visits')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['visits'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.local_hospital_outlined, text: t('No clinic visits yet.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.local_hospital_outlined, text: t('No student has visited the clinic yet.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
@@ -91,7 +91,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                 load: () async => (await api.call('GET', '/clinic/overdue')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['overdue'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.vaccines_outlined, text: t('No vaccines are overdue.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.vaccines_outlined, text: t('No vaccine is overdue for any student.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(

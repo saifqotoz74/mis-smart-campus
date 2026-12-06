@@ -59,7 +59,7 @@ class _PayrollTabState extends State<PayrollTab> {
           load: () async => (await widget.api.call('GET', '/payroll')) as Map,
           builder: (c, d, reload) {
             final l = ((d['runs'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.payments_outlined, text: t('No payroll runs yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.payments_outlined, text: t('No payroll run has been made yet.'));
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [

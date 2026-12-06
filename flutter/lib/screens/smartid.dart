@@ -202,7 +202,7 @@ class _IssueCardScreenState extends State<IssueCardScreen> {
           if (users != null && list.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(q.text.trim().isEmpty ? t('No students or staff yet.') : t('Nothing matches.'), style: const TextStyle(color: ink2)),
+              child: Text(q.text.trim().isEmpty ? t('No student or staff record is available yet.') : t('No card matches this search.'), style: const TextStyle(color: ink2)),
             ),
           for (final u in list) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.badge_outlined, title: '${u['name']}', lines: ['${u['username']}'], onTap: busy ? null : () => issue('${u['name']}', {'user_id': u['id']}))),
         ],

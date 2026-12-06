@@ -71,7 +71,7 @@ class _FeesScreenState extends State<FeesScreen> {
             builder: (c, d, reload) {
               var l = ((d['invoices'] as List?) ?? []).cast<Map>();
               if (q.isNotEmpty) l = l.where((x) => '${x['student_name']} ${x['student_no']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.receipt_long_outlined : Icons.search_off, text: q.isEmpty ? t('No invoices yet.') : t('Nothing matches.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.receipt_long_outlined : Icons.search_off, text: q.isEmpty ? t('No invoice has been issued yet.') : t('No invoice matches this search.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -183,7 +183,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 ],
                 SectionTitle(t('Payments')),
                 Panel(children: [
-                  if (pays.isEmpty) Text(t('No payments yet.'), style: const TextStyle(color: ink2)),
+                  if (pays.isEmpty) Text(t('No payment has been recorded yet.'), style: const TextStyle(color: ink2)),
                   for (final p in pays)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),

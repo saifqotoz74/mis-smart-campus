@@ -68,7 +68,7 @@ class _AdminScreenState extends State<AdminScreen> {
           final b = ((d['branches'] as List?) ?? []).cast<Map>();
           final u = ((d['users'] as List?) ?? []).cast<Map>();
           final me = widget.api.user?['id'];
-          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('Nothing to show for your role.'));
+          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('No user or branch is listed for your role.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [

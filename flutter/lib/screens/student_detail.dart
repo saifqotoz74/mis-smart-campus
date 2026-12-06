@@ -107,7 +107,7 @@ class _ReportCardState extends State<ReportCard> {
           builder: (c, d, _) {
             final rep = d['report'] as Map?;
             final terms = (d['terms'] as List?) ?? [];
-            if (rep == null) return Panel(children: [Text(t('No grades yet.'), style: const TextStyle(color: ink2))]);
+            if (rep == null) return Panel(children: [Text(t('No grade has been recorded yet.'), style: const TextStyle(color: ink2))]);
             final subjects = (rep['subjects'] as List?) ?? [];
             final term = d['term'] as Map?;
             return Panel(children: [
@@ -127,7 +127,7 @@ class _ReportCardState extends State<ReportCard> {
                 Expanded(child: _kv(t('Rank'), rep['class_rank'] == null ? '-' : '${rep['class_rank']} / ${rep['ranked_of']}')),
               ]),
               const Divider(height: 24),
-              if (subjects.isEmpty) Text(t('No grades yet.'), style: const TextStyle(color: ink2)),
+              if (subjects.isEmpty) Text(t('No grade has been recorded yet.'), style: const TextStyle(color: ink2)),
               for (final x in subjects) _subject(x as Map),
             ]);
           },

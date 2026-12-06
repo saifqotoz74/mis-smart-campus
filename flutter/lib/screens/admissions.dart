@@ -83,7 +83,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             load: () async => (await widget.api.call('GET', '/applications?${st.isEmpty ? '' : 'status=$st&'}q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['applications'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.how_to_reg_outlined, text: t('No applications found.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.how_to_reg_outlined, text: t('No application matches this filter.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(

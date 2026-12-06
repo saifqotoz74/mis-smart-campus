@@ -65,7 +65,7 @@ class _Week extends StatelessWidget {
   final Future<void> Function() onRefresh;
   @override
   Widget build(BuildContext context) {
-    if (slots.isEmpty) return EmptyBox(icon: Icons.calendar_month_outlined, text: t('No timetable yet.'));
+    if (slots.isEmpty) return EmptyBox(icon: Icons.calendar_month_outlined, text: t('No timetable has been set for this week.'));
     final days = byDay(slots);
     final today = DateTime.now().weekday % 7;
     return RefreshIndicator(

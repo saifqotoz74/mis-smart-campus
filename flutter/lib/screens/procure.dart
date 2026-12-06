@@ -81,7 +81,7 @@ class _RequestsState extends State<_Requests> {
             child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance), children: [
               Text(tf('Requests above {n} need a second approval from a super admin. Nobody approves their own request.', {'n': '${d['level2_over'] ?? ''}'}), style: const TextStyle(color: ink2, fontSize: 13)),
               const SizedBox(height: 8),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No requests yet.'))),
+              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No purchase request has been made yet.'))),
               for (final p in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.shopping_cart_outlined,
@@ -330,7 +330,7 @@ class _OrdersState extends State<_Orders> {
         builder: (c, d, reload) {
           final l = ((d['orders'] as List?) ?? []).cast<Map>();
           final role = widget.api.user?['role'] as String?;
-          if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No orders yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No purchase order has been placed yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
@@ -381,7 +381,7 @@ class _SuppliersState extends State<_Suppliers> {
         load: () async => (await api.call('GET', '/suppliers')) as Map,
         builder: (c, d, reload) {
           final l = ((d['suppliers'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No suppliers yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No supplier is recorded yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
@@ -392,7 +392,7 @@ class _SuppliersState extends State<_Suppliers> {
                     iconColor: infoColor,
                     title: '${s['name']}',
                     lines: [[atomName('${s['contact'] ?? ''}'), s['phone'], s['email']].where((x) => x != null && '$x'.isNotEmpty).join(' · '), tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
-                    trailing: s['on_time_percent'] == null ? Text(t('No deliveries yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor, icon: ((s['on_time_percent'] as num) >= 80) ? Icons.check_circle : Icons.schedule),
+                    trailing: s['on_time_percent'] == null ? Text(t('No delivery has arrived yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor, icon: ((s['on_time_percent'] as num) >= 80) ? Icons.check_circle : Icons.schedule),
                   )),
             ]),
           );

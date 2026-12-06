@@ -56,7 +56,7 @@ class _GradesScreenState extends State<GradesScreen> {
                     load: () async => (await widget.api.call('GET', '/classes/${cls!['id']}/assessments')) as Map,
                     builder: (c, d, reload) {
                       final l = (d['assessments'] as List?) ?? [];
-                      if (l.isEmpty) return EmptyBox(icon: Icons.fact_check_outlined, text: t('No assessments for this class yet.'));
+                      if (l.isEmpty) return EmptyBox(icon: Icons.fact_check_outlined, text: t('This class has no assessment yet.'));
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
@@ -223,7 +223,7 @@ class _ScoresScreenState extends State<ScoresScreen> {
                       ),
                       Expanded(
                         child: roster.isEmpty
-                            ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
+                            ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'))
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                                 itemCount: roster.length,

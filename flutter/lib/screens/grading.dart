@@ -33,7 +33,7 @@ class _GradingScreenState extends State<GradingScreen> {
           load: () async => (await widget.api.call('GET', '/lms/quizzes/${widget.id}/grading')) as Map,
           builder: (c, d, reload) {
             final l = ((d['answers'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.rate_review_outlined, text: t('No written answers yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.rate_review_outlined, text: t('No student has answered in writing yet.'));
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.all(gutter), children: [

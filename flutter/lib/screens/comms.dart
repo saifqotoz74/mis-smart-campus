@@ -39,7 +39,7 @@ class _CommsScreenState extends State<CommsScreen> {
           load: () async => (await widget.api.call('GET', '/comms/messages')) as Map,
           builder: (c, d, reload) {
             final l = ((d['messages'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.campaign_outlined, text: t('No announcements yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.campaign_outlined, text: t('No announcement has been sent yet.'));
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView.separated(

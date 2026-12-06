@@ -103,7 +103,7 @@ class _HiringTabState extends State<HiringTab> {
         load: () async => (await widget.api.call('GET', '/openings')) as Map,
         builder: (c, d, reload) {
           final l = ((d['openings'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.work_outline, text: t('No job openings yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.work_outline, text: t('No job opening has been posted yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
@@ -210,7 +210,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (l.isEmpty) EmptyBox(icon: Icons.person_search_outlined, text: t('No candidates yet.')),
+              if (l.isEmpty) EmptyBox(icon: Icons.person_search_outlined, text: t('No candidate has applied yet.')),
               for (final x in l)
                 Padding(
                   padding: const EdgeInsets.only(bottom: gapCard),
@@ -263,7 +263,7 @@ class _TrainingTabState extends State<TrainingTab> {
         load: () async => (await widget.api.call('GET', '/trainings')) as Map,
         builder: (c, d, reload) {
           final l = ((d['trainings'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No trainings yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No training has been scheduled yet.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
@@ -348,7 +348,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (l.isEmpty) EmptyBox(icon: Icons.people_outline, text: t('No attendees yet.')),
+              if (l.isEmpty) EmptyBox(icon: Icons.people_outline, text: t('Nobody has signed up yet.')),
               for (final a in l)
                 Padding(
                   padding: const EdgeInsets.only(bottom: gapCard),
@@ -399,7 +399,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           return ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
             Panel(children: [Text('${widget.employee['job_title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)), Text(tf('{n} training hours', {'n': '${d[1]['total_hours'] ?? 0}'}))]),
             SectionTitle(t('Reviews')),
-            if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No reviews yet.'))),
+            if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No review has been written yet.'))),
             for (final r in rv)
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                   icon: Icons.star_outline,
@@ -408,7 +408,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                   trailing: Text('${r['average']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 )),
             SectionTitle(t('Training')),
-            if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No trainings yet.'))),
+            if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No training has been scheduled yet.'))),
             for (final x in tr)
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                   icon: Icons.school_outlined,

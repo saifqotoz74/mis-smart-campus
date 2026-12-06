@@ -112,7 +112,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final unread = (n['unread'] as num?)?.toInt() ?? 0;
           final alerts = (d[1] as List).cast<Map>().where((a) => a['acked'] == null).toList();
           if (items.isEmpty && alerts.isEmpty) {
-            return EmptyBox(icon: Icons.notifications_none, text: t('Nothing yet.'));
+            return EmptyBox(icon: Icons.notifications_none, text: t('You have no notification yet.'));
           }
           return RefreshIndicator(
             onRefresh: () async => setState(() => version++),

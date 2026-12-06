@@ -46,7 +46,7 @@ class _BooksState extends State<_Books> {
             load: () async => (await widget.api.call('GET', '/books?q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['books'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No books yet.') : t('Nothing matches.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No book is in the catalogue yet.') : t('No book matches this search.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -159,7 +159,7 @@ class _LoansState extends State<_Loans> {
             load: () async => (await widget.api.call('GET', '/loans?status=$st')) as Map,
             builder: (c, d, reload) {
               final l = ((d['loans'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.swap_horiz, text: t('No loans here.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.swap_horiz, text: t('No loan matches this filter.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
