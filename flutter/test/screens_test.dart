@@ -2302,20 +2302,37 @@ void restyle5() {
     });
   }
 
-  test('nothing picks a chevron by hand, and only ui.dart flips an icon', () {
-    // The shapes that were in the tree, and the shapes a fix tends to come back as:
-    // a ternary on Directionality, a ternary on a local, a ternary between the two
-    // constants, and a flip wrapped around an icon that already mirrors itself.
-    final chevrons = RegExp(r'\?(?![?.])[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)[^?;:]{0,200}?:[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)');
-    final flips = RegExp(r'Transform\.flip|Transform\.scale|flipX:|flipY:|Matrix4\.[A-Za-z]*[sS]cale|scale\(-1');
+  test('only ui.dart decides which way something points', () {
+    // The rule: forwardChevron, backChevron and DirectionalIcon in ui.dart are the only
+    // places a direction is chosen. Each pattern below is a shape that has appeared, or
+    // that a fix tends to come back as. It is a text check because a widget test can
+    // only see the widgets it pumps; the limits are written under the test.
+    final ternaryOnChevrons = RegExp(r'\?(?![?.])[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)[^?;:]{0,200}?:[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)');
+    final outsideUi = <String, RegExp>{
+      'uses a chevron directly': RegExp(r'Icons\.chevron_(left|right)'),
+      'names a horizontal direction': RegExp(r'Icons\.\w*(left|right|forward|next|before)\w*'),
+      'flips or transforms an icon': RegExp(r'Transform\s*\(|Matrix4|flipX\s*:|flipY\s*:'),
+      'rotates an icon': RegExp(r'RotatedBox'),
+      'builds an icon by hand': RegExp(r'IconData\s*\('),
+      'draws a reading-direction icon without DirectionalIcon': RegExp(r'Icons\.(login|logout)'),
+    };
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
-      // One line, so a ternary split over three lines is read as one expression.
-      final src = f.readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
-      expect(chevrons.hasMatch(src), false, reason: '${f.path} picks a chevron by hand; use forwardChevron or backChevron from ui.dart');
-      if (!f.path.endsWith('lib/ui.dart')) {
-        expect(flips.hasMatch(src), false, reason: '${f.path} flips or scales an icon by hand; use DirectionalIcon from ui.dart');
+      // One line, so a ternary or a switch split over several lines is read as one expression.
+      var src = f.readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+      // Handing the icon to DirectionalIcon, directly or as Pill's icon, is the one
+      // allowed way to draw it; both draw through DirectionalIcon.
+      src = src.replaceAll(RegExp(r'DirectionalIcon\(\s*Icons\.(login|logout)'), 'DirectionalIcon(');
+      src = src.replaceAll(RegExp(r'icon\s*:\s*Icons\.(login|logout)'), 'icon: handOff');
+      expect(ternaryOnChevrons.hasMatch(src), false, reason: '${f.path} picks a chevron by hand; use forwardChevron or backChevron from ui.dart');
+      if (f.path.endsWith('lib/ui.dart')) continue;
+      for (final e in outsideUi.entries) {
+        expect(e.value.hasMatch(src), false, reason: '${f.path} ${e.key}; use forwardChevron, backChevron or DirectionalIcon from ui.dart');
       }
     }
+    // Known limits, on purpose: this reads text, so it cannot see a direction decided by
+    // data (an icon name from a map or the server), an arrow drawn by a CustomPainter, or
+    // anything inside ui.dart itself. A Transform for something that is not an icon will
+    // also be flagged; put it in ui.dart rather than loosening the rule.
   });
 
   for (final ar in [false, true]) {
