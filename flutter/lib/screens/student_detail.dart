@@ -211,7 +211,7 @@ class _BehaviourListState extends State<BehaviourList> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${n['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${_style('${n['kind']}').$3} · ${n['points']} · ${n['happened_on']}${n['by_name'] != null ? ' · ${n['by_name']}' : ''}', style: const TextStyle(fontSize: 12, color: ink2)),
+                        Text('${_style('${n['kind']}').$3} · ${n['points']} · ${niceDay('${n['happened_on']}')}${n['by_name'] != null ? ' · ${n['by_name']}' : ''}', style: const TextStyle(fontSize: 12, color: ink2)),
                         if ('${n['details'] ?? ''}'.isNotEmpty) Text('${n['details']}'),
                       ]),
                     ),

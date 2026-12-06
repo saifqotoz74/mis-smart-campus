@@ -196,7 +196,7 @@ class _ItemScreenState extends State<ItemScreen> {
                     tint: ((m['delta'] as num?) ?? 0) < 0 ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: ((m['delta'] as num?) ?? 0) < 0 ? badColor : brandDark,
                     title: '${m['reason']}',
-                    lines: ['${'${m['ts']}'.split('T').first} · ${m['by'] ?? ''}'],
+                    lines: ['${niceDay('${m['ts']}')} · ${m['by'] ?? ''}'],
                     trailing: Directionality(textDirection: TextDirection.ltr, child: Text('${((m['delta'] as num?) ?? 0) > 0 ? '+' : ''}${m['delta']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: ((m['delta'] as num?) ?? 0) < 0 ? badColor : okColor))),
                   )),
             ]);
@@ -237,7 +237,7 @@ class _Assets extends StatelessWidget {
                     ]),
                   ]),
                   const Divider(height: 28),
-                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${t('Bought')} ${a['purchased_on']} · ${money(a['cost_cents'] as num?)}', style: const TextStyle(color: ink2)))]),
+                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${t('Bought')} ${niceDay('${a['purchased_on']}')} · ${money(a['cost_cents'] as num?)}', style: const TextStyle(color: ink2)))]),
                 ]));
               },
             ),

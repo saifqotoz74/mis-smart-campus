@@ -183,7 +183,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                 row('Guardian', '${a['guardian_name'] ?? ''}'),
                 row('Phone', '${a['guardian_phone'] ?? ''}'),
                 row('Email', '${a['guardian_email'] ?? ''}'),
-                row('Interview', '${a['interview_at'] ?? ''}'.replaceFirst('T', ' ')),
+                row('Interview', niceWhen('${a['interview_at'] ?? ''}')),
                 row('Notes', '${a['notes'] ?? ''}'),
               ]),
               if (next.isNotEmpty) ...[

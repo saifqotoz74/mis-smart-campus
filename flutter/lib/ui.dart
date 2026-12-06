@@ -79,7 +79,8 @@ String niceWhen(String iso) {
   bool same(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
   if (same(now)) return tf('Today {t}', {'t': time});
   if (same(now.subtract(const Duration(days: 1)))) return tf('Yesterday {t}', {'t': time});
-  return '${d.day}/${d.month}/${d.year} · $time';
+  final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
+  return '${d.day} $m ${d.year} · $time';
 }
 
 const _monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];

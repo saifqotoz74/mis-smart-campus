@@ -70,7 +70,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
-                              Text('${v['student_no']} · ${'${v['ts']}'.split('T').first}', style: const TextStyle(color: ink2)),
+                              Text('${v['student_no']} · ${niceDay('${v['ts']}')}', style: const TextStyle(color: ink2)),
                               const Divider(height: 28),
                               Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),
