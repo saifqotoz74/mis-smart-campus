@@ -357,7 +357,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     tint: a['status'] == 'absent' ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: a['status'] == 'absent' ? badColor : (a['status'] == 'completed' ? okColor : brandDark),
                     title: '${a['full_name']}',
-                    trailing: Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor),
+                    trailing: Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Registered'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor),
                     footer: (admin && a['status'] != 'completed')
                         ? Wrap(spacing: 8, runSpacing: gapCard, children: [OutlinedButton(onPressed: () => setStatus(a, 'completed'), child: Text(t('Completed'))), if (a['status'] != 'absent') OutlinedButton(onPressed: () => setStatus(a, 'absent'), child: Text(t('Absent')))])
                         : null,

@@ -135,9 +135,8 @@ class _LeaveState extends State<_Leave> {
                       if (can && x['status'] == 'pending')
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Row(children: [
+                          child: Wrap(spacing: 8, runSpacing: 8, children: [
                             FilledButton(onPressed: () => decide(x, 'approved'), child: Text(t('Approve'))),
-                            const SizedBox(width: 8),
                             OutlinedButton(onPressed: () => decide(x, 'rejected'), child: Text(t('Reject'))),
                           ]),
                         ),

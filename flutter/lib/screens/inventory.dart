@@ -177,7 +177,11 @@ class _ItemScreenState extends State<ItemScreen> {
                 Text('${i['name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 Text('${i['sku']}', style: const TextStyle(color: ink2)),
                 const SizedBox(height: 8),
-                Row(children: [Text(isoLtr('${i['qty']} ${i['unit'] ?? ''}'), style: Theme.of(c).textTheme.headlineSmall), const Spacer(), Text('${t('Reorder at')} ${i['reorder_level']}')]),
+                Row(children: [
+                  Flexible(child: Text(isoLtr('${i['qty']} ${i['unit'] ?? ''}'), style: Theme.of(c).textTheme.headlineSmall)),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text('${t('Reorder at')} ${i['reorder_level']}', textAlign: TextAlign.end)),
+                ]),
               ]),
               if (canWrite) ...[
                 SectionTitle(t('Change stock')),

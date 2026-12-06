@@ -89,7 +89,9 @@ class _GradesScreenState extends State<GradesScreen> {
                                         Row(children: [
                                           Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
                                           const SizedBox(width: 8),
-                                          Text('${t('Max')} ${a['max_score']} · ${t('Weight')} ${a['weight']}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                          Expanded(
+                                            child: Text('${t('Max')} ${a['max_score']} · ${t('Weight')} ${a['weight']}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                          ),
                                         ]),
                                       ]),
                                     ),
