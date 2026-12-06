@@ -43,14 +43,18 @@ class _StockState extends State<_Stock> {
       );
 
   Widget _body() => Column(children: [
-        PinnedStrip(child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: TextField(
-            decoration: InputDecoration(hintText: t('Search name or SKU'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
-            onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
-          ),
-        )),
-        TabBand(child: Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: FilterChip(label: Text(t('Low stock only')), selected: lowOnly, onSelected: (v) => setState(() => lowOnly = v))))),
+        PinnedStrip(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: TextField(
+                decoration: InputDecoration(hintText: t('Search name or SKU'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
+                onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
+              ),
+            ),
+            TabBand(border: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: FilterChip(label: Text(t('Low stock only')), selected: lowOnly, onSelected: (v) => setState(() => lowOnly = v))))),
+          ]),
+        ),
         Expanded(
           child: Loader<Map>(
             reloadKey: version,

@@ -515,13 +515,16 @@ class SectionTitle extends StatelessWidget {
 /// The tab strip under the app bar. It gets its own surface and a 1px divider, so it reads as a band
 /// of chrome and the content below starts on a clean edge instead of running into the tabs.
 class TabBand extends StatelessWidget {
-  const TabBand({super.key, required this.child});
+  const TabBand({super.key, required this.child, this.border = true});
   final Widget child;
+
+  /// A band inside a [PinnedStrip] leaves the rule to the strip, so the group draws one line.
+  final bool border;
   @override
   Widget build(BuildContext context) => Material(
         color: cardColor,
         child: DecoratedBox(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
+          decoration: BoxDecoration(border: border ? const Border(bottom: BorderSide(color: lineColor)) : null),
           child: child,
         ),
       );
@@ -538,10 +541,15 @@ class PinnedStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: paper,
-        child: DecoratedBox(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
-          child: child,
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child,
+          // The one rule for the whole pinned group sits here, and a few pixels of page background
+          // follow it, so content scrolling up is clipped below the line instead of touching it.
+          Container(
+            height: 6,
+            decoration: const BoxDecoration(color: paper, border: Border(top: BorderSide(color: lineColor))),
+          ),
+        ]),
       );
 }
 
@@ -559,11 +567,13 @@ class TabStrip extends StatelessWidget {
 /// grows downwards with the reader's system text size. A fixed 52-high box around a horizontal list
 /// clipped the chip label at 1.6, and a clipped filter is a filter the reader cannot use.
 class ChipBand extends StatelessWidget {
-  const ChipBand({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8)});
+  const ChipBand({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8), this.border = true});
   final List<Widget> children;
   final EdgeInsets padding;
+  final bool border;
   @override
   Widget build(BuildContext context) => TabBand(
+        border: border,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: padding,

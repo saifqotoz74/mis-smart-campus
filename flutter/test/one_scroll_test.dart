@@ -100,18 +100,26 @@ void main() {
   }
 
   for (final e in {'fees': cases['fees']!, 'students': cases['students']!, 'inventory': cases['inventory']!}.entries) {
-    testWidgets('the pinned strip on ${e.key} reads as a bar, not as a bare gap', (t) async {
+    testWidgets('the pinned strip on ${e.key} reads as one bar, not as a bare gap', (t) async {
       // A card scrolling up under a strip with no surface of its own is cut flush against the
-      // chips below it and reads as a broken layout. The strip carries the page background and a
-      // hairline under it, so whatever passes under it is visibly going under something.
+      // chips below it and reads as a broken layout. The strip carries the page background, one
+      // hairline under the whole group, and a few pixels of page under the line so nothing that
+      // passes under it touches the rule.
       await boot(t, e.value(emptyApi('super_admin')), ar: false, scale: 1.3);
       final strip = find.byType(PinnedStrip).first;
       expect(strip, findsOneWidget);
       final material = t.widget<Material>(find.descendant(of: strip, matching: find.byType(Material)).first);
-      expect(material.color, isNotNull, reason: 'the strip has no surface behind it');
       expect(material.color!.a, 1.0, reason: 'the strip surface is not opaque, so text shows through it');
-      final box = t.widget<DecoratedBox>(find.descendant(of: strip, matching: find.byType(DecoratedBox)).first);
-      expect((box.decoration as BoxDecoration).border, isNotNull, reason: 'the strip has no hairline under it');
+      final rules = t
+          .widgetList<DecoratedBox>(find.descendant(of: strip, matching: find.byType(DecoratedBox)))
+          .where((b) => b.decoration is BoxDecoration && (b.decoration as BoxDecoration).border != null)
+          .length;
+      expect(rules, 1, reason: 'the pinned group draws $rules rules, not one');
+      final gap = t
+          .widgetList<Container>(find.descendant(of: strip, matching: find.byType(Container)))
+          .where((b) => b.constraints?.maxHeight == 6)
+          .length;
+      expect(gap, 1, reason: 'there is no page background between the rule and the clipped content');
     });
   }
 
