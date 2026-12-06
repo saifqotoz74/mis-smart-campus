@@ -6,8 +6,12 @@ import '../nav.dart';
 import '../ui.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api, this.onOpen});
+  const HomeScreen({super.key, required this.api, this.onOpen, this.barNames = const {}});
   final Api api;
+
+  /// What each place is called in the bar at this width. A shortcut tile uses the same word,
+  /// so one place is not called two things on one screen.
+  final Map<String, String> barNames;
 
   /// Opens a place from the shortcuts. Home is a body inside the shell, so the shell does the moving.
   final void Function(String route)? onOpen;
@@ -32,7 +36,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ];
           final name = '${widget.api.user?['name'] ?? ''}';
           final role = '${widget.api.user?['role'] ?? ''}';
-          final shortcuts = shortcutsFor(role, perms: widget.api.perms);
           return RefreshIndicator(
             onRefresh: reload,
             // 96 clears the floating bar under the shortcuts.
@@ -64,17 +67,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                 ),
-              if (shortcuts.isNotEmpty) ...[
+              LayoutBuilder(builder: (c, box) => _shortcuts(c, role, box.maxWidth)),
+            ]),
+          );
+        },
+      );
+
+  /// The four shortcut tiles. Every tile uses the bar's one label style on one line, so all
+  /// tiles are the same height; a label that does not fit in a tile is replaced by its
+  /// short form, and a place with neither is skipped for the next one.
+  Widget _shortcuts(BuildContext c, String role, double width) {
+    double w(String s) => (TextPainter(text: TextSpan(text: s, style: barLabelStyle), textDirection: Directionality.of(c), textScaler: MediaQuery.of(c).textScaler, maxLines: 1)..layout()).width;
+    final tile = (width - 3 * 8) / 4;
+    final room = tile - 12 - 1;
+    final labels = <String, String>{};
+    bool fits(Dest d) {
+      // A place the bar already holds keeps the bar's name here.
+      final l = widget.barNames[d.route] ?? barLabel(d, role, w, room, t);
+      if (l != null) labels[d.route] = l;
+      return l != null;
+    }
+
+    final shortcuts = shortcutsFor(role, perms: widget.api.perms, fits: fits);
+    if (shortcuts.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Rise(index: 3, child: Padding(padding: const EdgeInsets.fromLTRB(4, sp24, 4, sp8), child: Text(t('Shortcuts'), style: Theme.of(c).textTheme.titleMedium))),
                 Rise(
                   index: 4,
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Row(key: const ValueKey('shortcuts'), crossAxisAlignment: CrossAxisAlignment.start, children: [
                     for (var i = 0; i < shortcuts.length; i++) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
                         child: Semantics(
                           button: true,
-                          label: t(destLabel(shortcuts[i], role)),
+                          label: labels[shortcuts[i].route] ?? t(destLabel(shortcuts[i], role)),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(rCard),
                             onTap: widget.onOpen == null ? null : () => widget.onOpen!(shortcuts[i].route),
@@ -84,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(children: [
                                 Container(width: 40, height: 40, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(12)), child: Icon(navIcon(shortcuts[i].route), size: 20, color: brandDark)),
                                 const SizedBox(height: 8),
-                                Text(t(destLabel(shortcuts[i], role)), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(c).textTheme.labelSmall?.copyWith(color: ink, fontSize: 11.5)),
+                                Text(labels[shortcuts[i].route] ?? t(destLabel(shortcuts[i], role)), textAlign: TextAlign.center, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: barLabelStyle.copyWith(color: ink)),
                               ]),
                             ),
                           ),
@@ -93,9 +119,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ]),
                 ),
-              ],
-            ]),
-          );
-        },
-      );
+    ]);
+  }
 }

@@ -69,7 +69,7 @@ class _ShellState extends State<Shell> {
     }
     switch (r) {
       case '':
-        return HomeScreen(api: widget.api, onOpen: (x) => setState(() => route = x));
+        return HomeScreen(api: widget.api, onOpen: (x) => setState(() => route = x), barNames: _plan?.labels ?? const {});
       case 'students':
         return StudentsScreen(api: widget.api);
       case 'attendance':
@@ -142,7 +142,7 @@ class _ShellState extends State<Shell> {
   /// The domain page shows exactly what the sheet row promised: the places that are
   /// not already in the bar, so the count on the row and the rows on the page agree.
   DomainView? domainView(String key) {
-    for (final v in sheetFor(role, perms: perms)) {
+    for (final v in sheetFor(role, perms: perms, fits: _plan?.fits)) {
       if (v.domain.key == key) return v;
     }
     for (final v in domainsFor(role, perms: perms)) {
@@ -202,7 +202,7 @@ class _ShellState extends State<Shell> {
 
   /// The More sheet: domains, not pages. A domain with one destination goes straight there.
   Future<void> more() async {
-    final sheet = sheetFor(role, perms: perms);
+    final sheet = sheetFor(role, perms: perms, fits: _plan?.fits);
     final pick = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -259,9 +259,27 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  /// Which places the bar can hold at this width, and what each one is called there.
+  ({List<Dest> dests, Map<String, String> labels, bool Function(Dest) fits}) _barPlan(BuildContext context, double screenWidth) {
+    final mq = MediaQuery.of(context);
+    final dir = Directionality.of(context);
+    double width(String s) {
+      final tp = TextPainter(text: TextSpan(text: s, style: barLabelStyle), textDirection: dir, textScaler: mq.textScaler, maxLines: 1)..layout();
+      return tp.width;
+    }
+
+    return _plan = barPlan(role, perms: perms, screenWidth: screenWidth, width: width, tr: t);
+  }
+
+  /// The plan of the last build, for the sheet that opens from it.
+  ({List<Dest> dests, Map<String, String> labels, bool Function(Dest) fits})? _plan;
+
   @override
-  Widget build(BuildContext context) {
-    final barDests = barFor(role, perms: perms);
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _scaffold(context, box.maxWidth));
+
+  Widget _scaffold(BuildContext context, double screenWidth) {
+    final bar = _barPlan(context, screenWidth);
+    final barDests = bar.dests;
     final visible = destsFor(role, perms: perms);
     final hub = route.startsWith('d:') ? domainView(route.substring(2)) : null;
     if (hub == null && !visible.any((d) => d.route == route)) route = barDests.isEmpty ? '' : barDests.first.route;
@@ -285,7 +303,7 @@ class _ShellState extends State<Shell> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(icon, size: 22, color: on ? Colors.white : ink2),
                   const SizedBox(height: 2),
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.3, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? Colors.white : ink2)),
+                  Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: barLabelStyle.copyWith(color: on ? Colors.white : ink2)),
                 ]),
               ),
             ),
@@ -299,11 +317,12 @@ class _ShellState extends State<Shell> {
       body: Column(children: [const OfflineBanner(), Expanded(child: page(route))]),
       bottomNavigationBar: SafeArea(
         child: Container(
+          key: const ValueKey('bar'),
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(color: cardColor.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.22), blurRadius: 30, spreadRadius: -12, offset: const Offset(0, 12))], border: Border.all(color: ink.withValues(alpha: 0.05))),
           child: Row(children: [
-            for (final n in barDests) tab(iconOf(n.route), t(destLabel(n, role)), tabOn(n), () => setState(() => route = n.route)),
+            for (final n in barDests) tab(iconOf(n.route), bar.labels[n.route] ?? t(destLabel(n, role)), tabOn(n), () => setState(() => route = n.route)),
             tab(Icons.more_horiz, t('More'), moreOn, more),
           ]),
         ),

@@ -130,4 +130,25 @@ void main() {
       }
     }
   });
+
+  test('a bar label is the full one if it fits, the short one if not, and null if neither fits', () {
+    final admin = destOf('admin'), fees = destOf('fees');
+    String tr(String k) => k;
+    double w(String l) => l.length * 10.0;
+    expect(barLabel(fees, 'finance', w, 100, tr), 'Fees');
+    expect(barLabel(admin, 'super_admin', w, 200, tr), 'System admin');
+    expect(barLabel(admin, 'super_admin', w, 60, tr), 'Admin');
+    expect(barLabel(admin, 'super_admin', w, 30, tr), null, reason: 'Admin is 50 wide: the place leaves the bar, the text is not shrunk');
+    expect(barLabel(fees, 'finance', w, 30, tr), null, reason: 'no short label to fall back on');
+  });
+
+  test('a place the bar cannot hold moves to the sheet instead of vanishing', () {
+    final all = destsFor('branch_admin').map((d) => d.route).toSet();
+    bool noAttendance(Dest d) => d.route != 'attendance';
+    final inBar = barFor('branch_admin', fits: noAttendance).map((d) => d.route).toList();
+    expect(inBar.contains('attendance'), false);
+    final inSheet = sheetFor('branch_admin', fits: noAttendance).expand((v) => v.dests).map((d) => d.route).toSet();
+    expect(inSheet.contains('attendance'), true);
+    expect({...inBar, ...inSheet, 'account'}, all);
+  });
 }

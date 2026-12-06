@@ -410,6 +410,11 @@ class Pick<V> extends StatelessWidget {
       );
 }
 
+/// The one text style of every slot in the bar, in every role and both languages.
+/// One family, one size, one weight: the selected slot differs by its pill and colour
+/// only, so selecting a slot never changes its width.
+const barLabelStyle = TextStyle(fontFamily: arabicFont, fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w600);
+
 /// The chevron that says "this opens something", and the one that says "back".
 ///
 /// One place decides which way they point: forward is right in English and left in

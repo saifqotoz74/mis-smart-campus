@@ -14,7 +14,7 @@
 
 /// One destination: a screen in the app.
 class Dest {
-  const Dest(this.route, this.label, this.subtitle, {this.perm, required this.roles});
+  const Dest(this.route, this.label, this.subtitle, {this.perm, this.short, required this.roles});
   final String route;
 
   /// English key for t().
@@ -28,6 +28,10 @@ class Dest {
 
   /// The menu that ships today: used when the server has no key for this screen.
   final List<String> roles;
+
+  /// A shorter English key for t(), used only in the bar and only when the full label
+  /// does not fit. The bar never shrinks text to fit, it picks this or drops the place.
+  final String? short;
 }
 
 /// A domain: a named group of destinations.
@@ -56,10 +60,10 @@ const _everyone = [..._all, 'parent', 'student'];
 const dests = <Dest>[
   Dest('', 'Home', '', roles: _all),
   Dest('portal', 'My family', 'The student, the bills and the bus', roles: ['parent', 'student']),
-  Dest('bi', 'Dashboards', 'The numbers for your school', roles: _all),
+  Dest('bi', 'Dashboards', 'The numbers for your school', short: 'Insights', roles: _all),
   Dest('students', 'Students', 'Profiles and lists', perm: 'students:read', roles: _all),
   Dest('admissions', 'Admissions', 'Applications and interviews', perm: 'admissions:read', roles: _leaders),
-  Dest('attendance', 'Attendance', 'Mark and review the day', perm: 'attendance:read', roles: _staff),
+  Dest('attendance', 'Attendance', 'Mark and review the day', perm: 'attendance:read', short: 'Roll call', roles: _staff),
   Dest('grades', 'Grades', 'Enter and review marks', perm: 'grades:read', roles: _staff),
   Dest('library', 'Library', 'Books and loans', perm: 'library:read', roles: _staff),
   Dest('mylib', 'My library', 'My books and loans', roles: ['student']),
@@ -76,7 +80,7 @@ const dests = <Dest>[
   Dest('myexams', 'My exams', 'My exams and results', roles: ['student']),
   Dest('lms', 'Courses', 'Courses and lessons', roles: ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'student', 'parent']),
   Dest('lmsstats', 'LMS statistics', 'How the courses are doing', perm: 'bi:teacher,bi:branch,bi:executive', roles: _staff),
-  Dest('myhw', 'My homework', 'My homework and hand-ins', roles: ['student']),
+  Dest('myhw', 'My homework', 'My homework and hand-ins', short: 'Tasks', roles: ['student']),
   Dest('homework', 'Homework', 'Assignments and marking', roles: ['super_admin', 'branch_admin', 'principal', 'teacher']),
   Dest('teacher', 'Teaching', 'Lesson plans', roles: ['super_admin', 'branch_admin', 'principal', 'teacher']),
   Dest('timetable', 'Timetable', 'The week of lessons', perm: 'timetable:read', roles: _staff),
@@ -84,7 +88,7 @@ const dests = <Dest>[
   Dest('office', 'Office', 'Requests and visitors', roles: _all),
   Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance']),
   Dest('academics', 'Academics', 'Years, classes and subjects', roles: ['super_admin', 'branch_admin', 'principal', 'executive']),
-  Dest('admin', 'System admin', 'Users and branches', roles: ['super_admin', 'branch_admin', 'executive', 'principal']),
+  Dest('admin', 'System admin', 'Users and branches', short: 'Admin', roles: ['super_admin', 'branch_admin', 'executive', 'principal']),
   Dest('account', 'Account', 'Settings and language', roles: _everyone),
 ];
 
@@ -148,18 +152,21 @@ List<DomainView> domainsFor(String role, {List<String> perms = const []}) {
 }
 
 /// The bar: at most four destinations, Home first for every role that has a home.
-List<Dest> barFor(String role, {List<String> perms = const []}) {
+///
+/// [fits] says whether a place can be drawn in the bar at all (see [barLabel]); a place
+/// that cannot is left out of the bar and shows up in the sheet like any other.
+List<Dest> barFor(String role, {List<String> perms = const [], bool Function(Dest)? fits}) {
   final visible = destsFor(role, perms: perms);
   final byRoute = {for (final d in visible) d.route: d};
-  final out = [for (final r in bar[role] ?? const <String>[]) if (byRoute.containsKey(r)) byRoute[r]!];
-  if (out.isEmpty) out.addAll(visible.take(4));
+  final out = [for (final r in bar[role] ?? const <String>[]) if (byRoute.containsKey(r) && (fits?.call(byRoute[r]!) ?? true)) byRoute[r]!];
+  if (out.isEmpty) out.addAll(visible.where((d) => fits?.call(d) ?? true).take(4));
   return out.take(4).toList();
 }
 
 /// The More sheet: every domain of the role, without the places already in the bar.
 /// A domain left with one destination becomes a direct row; two or more open the domain page.
-List<DomainView> sheetFor(String role, {List<String> perms = const []}) {
-  final inBar = {for (final d in barFor(role, perms: perms)) d.route};
+List<DomainView> sheetFor(String role, {List<String> perms = const [], bool Function(Dest)? fits}) {
+  final inBar = {for (final d in barFor(role, perms: perms, fits: fits)) d.route};
   final out = <DomainView>[];
   for (final v in domainsFor(role, perms: perms)) {
     final ds = v.dests.where((d) => !inBar.contains(d.route)).toList();
@@ -169,13 +176,53 @@ List<DomainView> sheetFor(String role, {List<String> perms = const []}) {
 }
 
 /// Home shortcuts: the bar without Home, then the first places of the sheet, up to four.
-List<Dest> shortcutsFor(String role, {List<String> perms = const []}) {
-  final out = [for (final d in barFor(role, perms: perms)) if (d.route != '') d];
+List<Dest> shortcutsFor(String role, {List<String> perms = const [], bool Function(Dest)? fits}) {
+  final out = [for (final d in barFor(role, perms: perms)) if (d.route != '' && (fits?.call(d) ?? true)) d];
   for (final v in sheetFor(role, perms: perms)) {
     for (final d in v.dests) {
       if (out.length >= 4) break;
-      if (!out.any((x) => x.route == d.route)) out.add(d);
+      if ((fits?.call(d) ?? true) && !out.any((x) => x.route == d.route)) out.add(d);
     }
   }
   return out.take(4).toList();
+}
+
+/// Measures a label in the bar's one text style, in logical pixels.
+typedef LabelWidth = double Function(String label);
+
+/// The label a place gets in the bar, or null when neither its full label nor its short
+/// one fits in [room] pixels. Text is never shrunk: a label either fits at the bar's
+/// one size or it is replaced by the short one, or the place leaves the bar.
+/// [tr] translates an English key into the current language.
+String? barLabel(Dest d, String role, LabelWidth width, double room, String Function(String) tr) {
+  final full = tr(destLabel(d, role));
+  if (width(full) <= room) return full;
+  final short = d.short;
+  if (short != null) {
+    final s = tr(short);
+    if (width(s) <= room) return s;
+  }
+  return null;
+}
+
+/// What the bar holds at [screenWidth], and what each place is called there. The bar and the
+/// Home shortcut tiles both read their names from it, so one place is not called two things.
+({List<Dest> dests, Map<String, String> labels, bool Function(Dest) fits}) barPlan(
+  String role, {
+  List<String> perms = const [],
+  required double screenWidth,
+  required LabelWidth width,
+  required String Function(String) tr,
+}) {
+  final candidates = barFor(role, perms: perms);
+  // The bar is inset 16 + 7 on each side; a slot keeps 2 on each side of its label.
+  final slot = (screenWidth - 2 * (16 + 7)) / (candidates.length + 1);
+  final room = slot - 4 - 1;
+  final labels = <String, String>{};
+  for (final d in candidates) {
+    final l = barLabel(d, role, width, room, tr);
+    if (l != null) labels[d.route] = l;
+  }
+  bool fits(Dest d) => !candidates.any((c) => c.route == d.route) || labels.containsKey(d.route);
+  return (dests: barFor(role, perms: perms, fits: fits), labels: labels, fits: fits);
 }

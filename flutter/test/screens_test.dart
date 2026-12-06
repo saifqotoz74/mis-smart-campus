@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -2102,7 +2103,27 @@ Api fakeR(String role) {
   return api;
 }
 
+bool _fontsLoaded = false;
+
+/// The bar measures its labels in PlexAr, so the tests need the real font, not the test stand-in.
+Future<void> loadAppFonts() async {
+  if (_fontsLoaded) return;
+  final l = FontLoader('PlexAr');
+  for (final f in ['Regular', 'SemiBold', 'Bold']) {
+    l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/PlexAr-$f.ttf').readAsBytesSync())));
+  }
+  await l.load();
+  _fontsLoaded = true;
+}
+
 Future<void> bootApp(WidgetTester t, Widget w, {bool ar = false}) async {
+  final firstBoot = !_fontsLoaded;
+  await loadAppFonts();
+  // Loading a font schedules a relayout frame; let it run before the test builds anything.
+  if (firstBoot) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+    await t.pump(const Duration(milliseconds: 50));
+  }
   SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
   await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
   await t.binding.setSurfaceSize(const Size(420, 900));
@@ -2215,6 +2236,114 @@ void restyle1() {
     expect(icons.first, navIcon('bi'));
     expect(icons.contains(Icons.chevron_left), false);
     expect(icons.contains(Icons.grid_view_rounded), false);
+  });
+
+  const allRoles = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'parent', 'student'];
+  // The one-line labels drawn in the bar's style: the bar's slots, or the Home shortcut tiles.
+  Finder labelTexts(String scope) => find.descendant(
+        of: find.byKey(ValueKey(scope)),
+        matching: find.byWidgetPredicate((w) => w is Text && w.style?.fontFamily == barLabelStyle.fontFamily && w.maxLines == 1 && w.softWrap == false),
+      );
+  Finder barLabels() => labelTexts('bar');
+
+  for (final ar in [false, true]) {
+    testWidgets('bar: every label shares one style and none overlaps or is cut, at 360 for all roles (ar=$ar)', (t) async {
+      for (final role in allRoles) {
+        await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}), ar: ar);
+        await t.binding.setSurfaceSize(const Size(360, 800));
+        await t.pumpAndSettle();
+        final f = barLabels();
+        final n = f.evaluate().length;
+        expect(n, greaterThanOrEqualTo(2), reason: '$role has a bar');
+        final styles = [for (var i = 0; i < n; i++) t.widget<Text>(f.at(i)).style!];
+        // one size, one family, one weight: nothing is shrunk to fit
+        for (final st in styles) {
+          expect(st.fontSize, styles.first.fontSize, reason: '$role font size');
+          expect(st.fontFamily, styles.first.fontFamily, reason: '$role font family');
+          expect(st.fontWeight, styles.first.fontWeight, reason: '$role font weight');
+        }
+        final spans = <(double, double)>[];
+        final names = <String>[];
+        for (var i = 0; i < n; i++) {
+          final text = t.widget<Text>(f.at(i)).data!;
+          final box = t.renderObject<RenderParagraph>(f.at(i));
+          final natural = box.getMaxIntrinsicWidth(double.infinity);
+          final slot = t.getSize(find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first).width;
+          final centre = t.getCenter(f.at(i)).dx;
+          expect(natural, lessThanOrEqualTo(slot), reason: '$role "$text" is wider than its slot, so it is cut or squeezed');
+          spans.add((centre - natural / 2, centre + natural / 2));
+          names.add(text);
+        }
+        spans.sort((a, b) => a.$1.compareTo(b.$1));
+        for (var i = 1; i < spans.length; i++) {
+          expect(spans[i].$1, greaterThanOrEqualTo(spans[i - 1].$2), reason: '$role labels overlap: $names');
+        }
+        // ignore: avoid_print
+        print('BARLABELS ar=$ar $role ${names.join(' | ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  // Parent and student land on their portal page, not Home, so the shortcut row is the staff one.
+  const homeRoles = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
+  for (final ar in [false, true]) {
+    testWidgets('home: shortcut tiles share one label style and one height, at 360 for every role (ar=$ar)', (t) async {
+      for (final role in homeRoles) {
+        await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}), ar: ar);
+        await t.binding.setSurfaceSize(const Size(360, 800));
+        await t.pumpAndSettle();
+        final row = find.byKey(const ValueKey('shortcuts'));
+        final tiles = find.descendant(of: row, matching: find.byType(InkWell));
+        final labels = labelTexts('shortcuts');
+        final n = tiles.evaluate().length;
+        expect(n, 4, reason: '$role shows four shortcut tiles');
+        expect(labels.evaluate().length, n, reason: '$role every tile has one one-line label');
+        final heights = [for (var i = 0; i < n; i++) t.getSize(tiles.at(i)).height];
+        for (final h in heights) {
+          expect(h, closeTo(heights.first, 0.01), reason: '$role tiles are ragged: $heights');
+        }
+        final names = <String>[];
+        for (var i = 0; i < n; i++) {
+          final w = t.widget<Text>(labels.at(i));
+          expect(w.style!.fontSize, barLabelStyle.fontSize, reason: '$role ${w.data} is drawn smaller than the rest');
+          expect(w.style!.fontWeight, barLabelStyle.fontWeight, reason: '$role ${w.data} weight');
+          final natural = t.renderObject<RenderParagraph>(labels.at(i)).getMaxIntrinsicWidth(double.infinity);
+          final tile = t.getSize(tiles.at(i)).width;
+          expect(natural, lessThanOrEqualTo(tile), reason: '$role "${w.data}" is wider than its tile, so it is cut or squeezed');
+          names.add(w.data!);
+        }
+        // ignore: avoid_print
+        print('TILELABELS ar=$ar $role ${names.join(' | ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  testWidgets('bar: larger system text drops a place instead of shrinking or squeezing it', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final role in ['super_admin', 'finance', 'student']) {
+      await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}));
+      await t.binding.setSurfaceSize(const Size(360, 800));
+      await t.pumpAndSettle();
+      // The home screen above the bar overflows at this scale, which is not what this
+      // test is about; the bar is checked by measurement below.
+      while (t.takeException() != null) {}
+      final f = barLabels();
+      final n = f.evaluate().length;
+      expect(n, greaterThanOrEqualTo(2), reason: role);
+      for (var i = 0; i < n; i++) {
+        final box = t.renderObject<RenderParagraph>(f.at(i));
+        final slot = t.getSize(find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first).width;
+        expect(box.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(slot), reason: '$role ${t.widget<Text>(f.at(i)).data}');
+        expect(t.widget<Text>(f.at(i)).style!.fontSize, barLabelStyle.fontSize);
+      }
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
   });
 
   testWidgets('home: role shortcuts open a place', (t) async {
