@@ -237,7 +237,13 @@ class _ShellState extends State<Shell> {
             ),
             const Divider(height: 16),
             Padding(
-              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8),
+              // The sheet covers the bar, so its footer lands on the same spot as the More tab and the pointer that
+              // opened it is left hovering Sign out: the highlight never clears, and the next tap there signs out.
+              // This inset is below the buttons, so they sit above the bar band (66 of bar plus its 12 margin)
+              // whatever the sheet's height. A spacer above them cannot do it: the column is mainAxisSize.min and
+              // the sheet is anchored at the bottom, so extra height only makes the sheet taller and the footer
+              // stays on its bottom edge. Capping the height alone does not move it either, for the same reason.
+              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8 + 78),
               child: Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
                 const SizedBox(width: 12),
