@@ -1128,7 +1128,8 @@
   }
   // ----- teaching: grading queue and weekly lesson plans -----
   async function teaching(sub) {
-    const tch = has('teacher'), rev = can('academics:read') && !tch, canMark = can('homework:write');
+    // The review handler accepts only these roles, so the buttons follow the handler, not a read permission.
+    const tch = has('teacher'), rev = has('super_admin', 'branch_admin', 'principal'), canMark = can('homework:write');
     // The marking queue needs homework:write. A reviewer without it opens on lesson plans instead of a 403.
     const tab = sub === 'plans' || !canMark ? 'plans' : '';
     const out = h('div', {}, h('h1', {}, 'Teaching'), needBranch(), h('div', { class: 'tabs' }, [['', 'To mark'], ['plans', 'Lesson plans']].filter(([k]) => k !== '' || canMark).map(([k, t]) => h('a', { href: '#/teacher' + (k ? '/' + k : ''), class: tab === k ? 'on' : '' }, t))));
