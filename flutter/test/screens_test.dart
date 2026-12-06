@@ -1479,7 +1479,7 @@ void batch15() {
     await t.tap(find.text('Choose a CSV file'));
     await t.pumpAndSettle();
     expect(find.text('Import 2 students'), findsNothing);
-    await t.tap(find.widgetWithText(FilledButton, 'Check the file'));
+    await t.tap(find.widgetWithText(OutlinedButton, 'Check the file'));
     await t.pumpAndSettle();
     await t.binding.setSurfaceSize(const Size(420, 2000));
     await t.pumpAndSettle();
@@ -1503,7 +1503,7 @@ void batch15() {
     await boot(t, ImportStudentsScreen(api: fake15('branch_admin', [], importErrors: [{'row': 2, 'error': 'Date of birth is invalid'}])), ar: false);
     await t.tap(find.text('Choose a CSV file'));
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(FilledButton, 'Check the file'));
+    await t.tap(find.widgetWithText(OutlinedButton, 'Check the file'));
     await t.pumpAndSettle();
     await t.binding.setSurfaceSize(const Size(420, 2000));
     await t.pumpAndSettle();
