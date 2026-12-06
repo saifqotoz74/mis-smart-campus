@@ -36,13 +36,13 @@ class _FeesScreenState extends State<FeesScreen> {
         // where the eye leaves them: pinned above it, not scrolled away with the summary. The
         // summary and the invoices share the one scroll view this screen has; a second scroll
         // area stacked above the list is not a layout anyone can find their way around.
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search student name or number'), prefixIcon: const Icon(Icons.search)),
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
-        ),
+        )),
         ChipBand(children: [
           for (final s in const ['', 'open', 'partial', 'overdue', 'paid']) ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
         ]),

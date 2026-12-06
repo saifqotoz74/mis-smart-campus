@@ -516,6 +516,24 @@ class TabBand extends StatelessWidget {
       );
 }
 
+/// The strip that stays on screen above a list: a search field, a band of filter chips, or both.
+///
+/// It carries the page's own background and a hairline under it, so a card scrolling up goes under
+/// a bar instead of being cut flush against the chips. Without a surface of its own the cut text
+/// butts straight into the strip and reads as a layout bug rather than as content leaving.
+class PinnedStrip extends StatelessWidget {
+  const PinnedStrip({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: paper,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
+          child: child,
+        ),
+      );
+}
+
 /// The tab strip a screen uses above its list. The tabs scroll sideways and size to their labels
 /// instead of sharing the width, so no tab ever shows a word with its tail cut off: "Approva" was
 /// what a fixed-width strip did to "Approvals" at 1.6.

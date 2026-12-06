@@ -325,10 +325,10 @@ class _AlumniState extends State<_Alumni> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(decoration: InputDecoration(hintText: t('Search name, employer or studies'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), textInputAction: TextInputAction.search, onSubmitted: (v) => setState(() => q = v.trim())),
-        ),
+        )),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$q-$rev',

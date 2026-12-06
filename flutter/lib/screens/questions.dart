@@ -29,13 +29,13 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
       );
 
   Widget _body() => Column(children: [
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search questions'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
-        ),
+        )),
         Expanded(
           child: Loader<Map>(
             key: ValueKey(rev),

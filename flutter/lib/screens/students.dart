@@ -29,7 +29,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
       );
 
   Widget _body() => Column(children: [
-        Padding(padding: const EdgeInsets.all(gutter), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), onSubmitted: (v) => setState(() => q = v))),
+        PinnedStrip(child: Padding(padding: const EdgeInsets.all(gutter), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), onSubmitted: (v) => setState(() => q = v)))),
         Expanded(
           child: FutureBuilder(
             key: ValueKey('$q-$rev'),

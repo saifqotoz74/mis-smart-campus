@@ -99,6 +99,22 @@ void main() {
     }
   }
 
+  for (final e in {'fees': cases['fees']!, 'students': cases['students']!, 'inventory': cases['inventory']!}.entries) {
+    testWidgets('the pinned strip on ${e.key} reads as a bar, not as a bare gap', (t) async {
+      // A card scrolling up under a strip with no surface of its own is cut flush against the
+      // chips below it and reads as a broken layout. The strip carries the page background and a
+      // hairline under it, so whatever passes under it is visibly going under something.
+      await boot(t, e.value(emptyApi('super_admin')), ar: false, scale: 1.3);
+      final strip = find.byType(PinnedStrip).first;
+      expect(strip, findsOneWidget);
+      final material = t.widget<Material>(find.descendant(of: strip, matching: find.byType(Material)).first);
+      expect(material.color, isNotNull, reason: 'the strip has no surface behind it');
+      expect(material.color!.a, 1.0, reason: 'the strip surface is not opaque, so text shows through it');
+      final box = t.widget<DecoratedBox>(find.descendant(of: strip, matching: find.byType(DecoratedBox)).first);
+      expect((box.decoration as BoxDecoration).border, isNotNull, reason: 'the strip has no hairline under it');
+    });
+  }
+
   testWidgets('fees scrolls its summary and its invoices as one page', (t) async {
     // One scroll, and dragging it moves the summary under the pinned search field rather than
     // sliding the top half of the page around under a list that stays put.

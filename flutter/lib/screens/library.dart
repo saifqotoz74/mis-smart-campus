@@ -32,14 +32,14 @@ class _BooksState extends State<_Books> {
   String q = '';
   @override
   Widget build(BuildContext context) => Column(children: [
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.all(gutter),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search title, author or ISBN'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             textInputAction: TextInputAction.search,
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
-        ),
+        )),
         Expanded(
           child: Loader<Map>(
             reloadKey: q,

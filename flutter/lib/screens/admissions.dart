@@ -66,14 +66,14 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             },
           ),
         ),
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search name or phone'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             textInputAction: TextInputAction.search,
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
-        ),
+        )),
         ChipBand(children: [
           for (final s in ['', ...admissionFlow.keys]) ChoiceChip(label: Text(s.isEmpty ? t('All') : t(appState(s).$1)), selected: st == s, onSelected: (_) => setState(() => st = s)),
         ]),
