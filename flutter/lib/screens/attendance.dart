@@ -177,9 +177,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     : d.rows.isEmpty
                         ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
+                            padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
                             itemCount: d.rows.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 8),
+                            separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                             itemBuilder: (c, i) => Rise(index: i < 8 ? i : 0, child: _Row(row: d.rows[i], value: d.current[d.rows[i]['student_id']], dirty: d.dirty.contains(d.rows[i]['student_id']), onSet: (s) => setState(() => d.set(d.rows[i]['student_id'] as int, s)))),
                           ),
       ),
@@ -224,7 +224,7 @@ class _Row extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${row['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
           Text('${row['student_no']}', style: const TextStyle(fontSize: 13, color: ink2)),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           Row(children: [
             for (final s in attStatuses)
               Expanded(

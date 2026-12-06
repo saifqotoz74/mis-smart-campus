@@ -23,7 +23,7 @@ class TeachingScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))])),
+          TabBand(child: TabBar(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))])),
           Expanded(child: TabBarView(children: [_Queue(api: api), _Plans(api: api)])),
         ]),
       );
@@ -48,11 +48,11 @@ class _QueueState extends State<_Queue> {
           final total = (d['total'] as num?) ?? 0;
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing waiting. All marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
               SectionTitle(tf('Homework hand-ins ({n})', {'n': '${hw.length}'})),
               for (final x in hw)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.cast_for_education_outlined,
                     title: '${x['full_name']}',
                     lines: [[x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')],
@@ -64,7 +64,7 @@ class _QueueState extends State<_Queue> {
                   )),
               SectionTitle(tf('Written quiz answers ({n})', {'n': '${wr.length}'})),
               if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: ink2, fontSize: 13)),
-              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · ')])),
+              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · ')])),
             ]),
           );
         },
@@ -147,7 +147,7 @@ class _PlansState extends State<_Plans> {
           final l = ((d['plans'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plans yet.'))),
               for (final p in l)
@@ -257,22 +257,22 @@ class _PlanFormState extends State<PlanForm> {
                 final cl = (s.data!['classes'] as List).cast<Map>(), su = (s.data!['subjects'] as List).cast<Map>();
                 return Column(children: [
                   Pick<int>(label: t('Class'), value: cls, items: [for (final x in cl) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}'))], onChanged: (v) => setState(() => cls = v)),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: gapCard),
                   Pick<int>(label: t('Subject'), value: subj, items: [for (final x in su) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subj = v)),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: gapCard),
                   TextField(controller: week, decoration: deco('Any day in the week (YYYY-MM-DD)')),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: gapCard),
                 ]);
               },
             ),
           TextField(controller: topic, decoration: deco('Topic')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: obj, maxLines: 3, decoration: deco('Objectives')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: act, maxLines: 3, decoration: deco('Activities')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: res, decoration: deco('Resources')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: hw, decoration: deco('Homework')),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),

@@ -70,18 +70,18 @@ class _NewLeaveScreenState extends State<NewLeaveScreen> {
             if (!s.hasData) return const Skeleton();
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Pick<int>(label: t('Staff member'), value: emp, items: [for (final x in s.data!) DropdownMenuItem(value: x['id'] as int, child: Text('${x['full_name']}'))], onChanged: (v) => setState(() => emp = v)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in const ['annual', 'sick', 'unpaid']) DropdownMenuItem(value: k, child: Text(t(k)))], onChanged: (v) => setState(() => kind = v ?? 'annual')),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(true), icon: const Icon(Icons.event, size: 18), label: Text(from == null ? t('First day') : niceDay(ymd(from!))))),
                 const SizedBox(width: 12),
                 Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(false), icon: const Icon(Icons.event, size: 18), label: Text(to == null ? t('Last day') : niceDay(ymd(to!))))),
               ]),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               TextField(controller: reason, maxLength: 200, decoration: InputDecoration(labelText: t('Reason (optional)'), filled: true, fillColor: cardColor)),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save request')))),
             ]);
           },

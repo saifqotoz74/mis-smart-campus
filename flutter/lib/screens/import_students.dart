@@ -117,7 +117,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
       appBar: AppBar(title: Text(t('Import students'))),
       body: ListView(padding: const EdgeInsets.all(gutter), children: [
         MixedText(t('One student per row. Columns: full_name, dob (YYYY-MM-DD), gender (male or female). Optional: national_id, nationality, medical_notes.'), style: const TextStyle(color: ink2)),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         BranchField(api: widget.api, value: branch, onChanged: (v) => setState(() {
               branch = v;
               classId = null;
@@ -134,10 +134,10 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
                 })),
           ),
         OutlinedButton.icon(onPressed: busy ? null : choose, icon: const Icon(Icons.upload_file), label: Text(t('Choose a CSV file'))),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         TextField(controller: csv, maxLines: 8, onChanged: (_) => setState(() => result = null), decoration: InputDecoration(labelText: t('Or paste the CSV here'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),
         if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         SizedBox(height: 52, child: FilledButton.tonal(onPressed: busy ? null : check, child: Text(t('Check the file')))),
         if (result != null) ...[
           SectionTitle(t('Check result')),
@@ -147,7 +147,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
             StatTile('${errors.length}', t('Problems'), color: errors.isEmpty ? okColor : badColor),
           ]),
           if (errors.isNotEmpty) const SizedBox(height: 10),
-          for (final e in errors) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.error_outline, tint: const Color(0xFFF1E0DC), iconColor: badColor, title: '${t('Row')} ${e['row']}', lines: [serverText('${e['error']}')])),
+          for (final e in errors) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.error_outline, tint: const Color(0xFFF1E0DC), iconColor: badColor, title: '${t('Row')} ${e['row']}', lines: [serverText('${e['error']}')])),
           if (errors.isEmpty && valid > 0) Padding(padding: const EdgeInsets.only(top: 12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : run, child: Text(tf('Import {n} students', {'n': '$valid'}))))),
           if (errors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('Fix these rows and check again. Nothing was added.'), style: const TextStyle(color: ink2))),
         ],

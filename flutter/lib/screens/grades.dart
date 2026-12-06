@@ -60,9 +60,9 @@ class _GradesScreenState extends State<GradesScreen> {
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
+                          padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
                           itemCount: l.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                           itemBuilder: (c, i) {
                             final a = l[i] as Map;
                             final enrolled = (cls!['enrolled'] ?? 0) as num;
@@ -227,7 +227,7 @@ class _ScoresScreenState extends State<ScoresScreen> {
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                                 itemCount: roster.length,
-                                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                                separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                                 itemBuilder: (c, i) {
                                   final r = roster[i] as Map;
                                   final id = r['student_id'] as int;
@@ -339,20 +339,20 @@ class _NewAssessmentState extends State<_NewAssessment> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Text(t('New assessment'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               TextField(controller: title, maxLength: 80, decoration: InputDecoration(labelText: t('Title'))),
               Pick<int>(label: t('Subject'), value: subject, items: [for (final x in subjects) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subject = v)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Pick<int>(label: t('Term'), value: term, items: [for (final x in terms) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => term = v)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in assessmentKinds) DropdownMenuItem(value: k, child: Text(t(_cap(k))))], onChanged: (v) => setState(() => kind = v ?? 'quiz')),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Row(children: [
                 Expanded(child: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score')))),
                 const SizedBox(width: 12),
                 Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight')))),
               ]),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               OutlinedButton.icon(
                 onPressed: () async {
                   final d = await showDatePicker(context: context, initialDate: on, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 365)));
@@ -362,7 +362,7 @@ class _NewAssessmentState extends State<_NewAssessment> {
                 label: Text(niceDay(ymd(on))),
               ),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Save'))),
             ]),
           );

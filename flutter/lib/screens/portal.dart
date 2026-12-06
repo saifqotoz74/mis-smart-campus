@@ -58,7 +58,7 @@ class _PortalScreenState extends State<PortalScreen> {
             onRefresh: () async {
               setState(() => version++);
             },
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               if (kids.length > 1)
                 SizedBox(
                   height: 48,
@@ -105,7 +105,10 @@ class _PortalScreenState extends State<PortalScreen> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['description']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                          Text('${t('Due')} ${niceDay('${x['due_on']}')} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                          Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            MetaLine(t('Due'), niceDay('${x['due_on']}'), valueStyle: const TextStyle(fontSize: 13)),
+                            Text('${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                          ]),
                         ]),
                       ),
                       Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),

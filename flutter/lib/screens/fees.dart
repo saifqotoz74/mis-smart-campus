@@ -39,7 +39,7 @@ class _FeesScreenState extends State<FeesScreen> {
             load: () async => (await widget.api.call('GET', '/finance/summary')) as Map,
             builder: (c, d, _) => Column(children: [
               Rise(child: HeroCard(eyebrow: t('Outstanding'), figure: money(d['outstanding_cents'] as num?), line: '${t('Billed')} ${money(d['billed_cents'] as num?)}')),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Rise(index: 1, child: Row(children: [StatTile(money(d['collected_cents'] as num?), t('Collected'), color: okColor), StatTile(money(d['overdue_cents'] as num?), t('Overdue'), color: badColor)])),
             ]),
           ),
@@ -51,15 +51,17 @@ class _FeesScreenState extends State<FeesScreen> {
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
         ),
-        SizedBox(
-          height: 52,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-            for (final s in const ['', 'open', 'partial', 'overdue', 'paid'])
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
-              ),
-          ]),
+        TabBand(
+          child: SizedBox(
+            height: 52,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+              for (final s in const ['', 'open', 'partial', 'overdue', 'paid'])
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
+                ),
+            ]),
+          ),
         ),
         Expanded(
           child: Loader<Map>(
@@ -72,9 +74,9 @@ class _FeesScreenState extends State<FeesScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final x = l[i];
                     final st = invState('${x['state']}');
@@ -97,7 +99,9 @@ class _FeesScreenState extends State<FeesScreen> {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text('${x['student_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                  Text('${x['description']} · ${t('Due')} ${niceDay('${x['due_on']}')}', style: const TextStyle(color: ink2, fontSize: 13.5)),
+                                  Text('${x['description']}', style: const TextStyle(color: ink2, fontSize: 13.5)),
+                                  const SizedBox(height: 2),
+                                  MetaLine(t('Due'), niceDay('${x['due_on']}'), icon: Icons.calendar_today_outlined, valueStyle: const TextStyle(fontSize: 13.5)),
                                 ]),
                               ),
                               const SizedBox(width: 12),
@@ -163,7 +167,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
                 const SizedBox(height: 8),
                 Align(alignment: AlignmentDirectional.centerStart, child: Pill(t(st.$1), color: st.$2, icon: st.$3)),
-                const SizedBox(height: 12),
+                const SizedBox(height: gapCard),
                 Rise(
                   index: 2,
                   child: Row(children: [
@@ -238,15 +242,15 @@ class _PaySheetState extends State<_PaySheet> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text(t('Record a payment'), style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance')}: ${money(widget.inv['balance_cents'] as num?)}')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           SegmentedButton<String>(
             segments: [for (final m in const ['cash', 'card', 'transfer']) ButtonSegment(value: m, label: Text(t(_cap(m))))],
             selected: {method},
             onSelectionChanged: (v) => setState(() => method = v.first),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           OutlinedButton.icon(
             onPressed: () async {
               final d = await showDatePicker(context: context, initialDate: on, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now());
@@ -256,7 +260,7 @@ class _PaySheetState extends State<_PaySheet> {
             label: Text(niceDay(ymd(on))),
           ),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t('Record a payment'))),
         ]),
       );

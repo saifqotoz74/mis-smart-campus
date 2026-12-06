@@ -26,9 +26,9 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final e = l[i];
                 final done = e['points'] != null;
@@ -133,7 +133,7 @@ class _ExamScreenState extends State<ExamScreen> {
                 Text('${d['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(tf('{a} of {n} answered', {'a': '${answers.length}', 'n': '${qs.length}'}), style: const TextStyle(color: ink2)),
-                const SizedBox(height: 12),
+                const SizedBox(height: gapCard),
                 for (var i = 0; i < qs.length; i++)
                   Panel(children: [
                     Text('${i + 1}. ${qs[i]['text']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),

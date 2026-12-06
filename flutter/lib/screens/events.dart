@@ -30,9 +30,9 @@ class _StaffEvents extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final e = l[i];
                 final st = eventState('${e['status']}');
@@ -139,7 +139,7 @@ class _EventScreenState extends State<EventScreen> {
                 SectionTitle(t('Registered')),
                 if (regs.isEmpty) Text(t('Nobody has registered yet.')),
                 for (final r in regs)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.person_outline,
                       title: '${r['full_name']}',
                       lines: ['${r['student_no']}'],
@@ -193,7 +193,7 @@ class _MyEventsState extends State<_MyEvents> {
           if (kids.every((k) => ((k['events'] as List?) ?? []).isEmpty)) return EmptyBox(icon: Icons.event_outlined, text: t('No events yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance), children: [
               for (final k in kids) ...[
                 SectionTitle('${k['student']['full_name']}'),
                 for (final e in ((k['events'] as List?) ?? []).cast<Map>())

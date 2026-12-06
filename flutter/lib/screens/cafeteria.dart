@@ -35,7 +35,7 @@ Future<num?> askLimit(BuildContext context, num currentCents) async {
         title: Text(t('Daily limit')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(t('The most that can be spent in one day. Leave empty for no limit.')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('Amount'), errorText: err)),
         ]),
         actions: [
@@ -82,7 +82,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
   Widget _tabs() => DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Sales')), Tab(text: t('Menu'))])),
+          TabBand(child: TabBar(tabs: [Tab(text: t('Sales')), Tab(text: t('Menu'))])),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(
@@ -95,7 +95,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   final tx = daily.fold<num>(0, (a, x) => a + ((x['tx'] as num?) ?? 0));
                   return RefreshIndicator(
                     onRefresh: reload,
-                    child: ListView(padding: const EdgeInsets.all(gutter), children: [
+                    child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
                       Row(children: [
                         StatTile(money(total), t('Sales, 30 days'), color: okColor),
                         StatTile('$tx', t('Purchases')),
@@ -103,7 +103,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                       ]),
                       SectionTitle(t('Best sellers')),
                       if (top.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No sales yet.'))),
-                      for (final x in top) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.restaurant_outlined, tint: infoTint, iconColor: infoColor, title: '${x['name']}', lines: [money(x['revenue_cents'] as num?)], trailing: Pill('× ${x['qty']}', color: infoColor, icon: Icons.shopping_bag_outlined))),
+                      for (final x in top) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.restaurant_outlined, tint: infoTint, iconColor: infoColor, title: '${x['name']}', lines: [money(x['revenue_cents'] as num?)], trailing: Pill('× ${x['qty']}', color: infoColor, icon: Icons.shopping_bag_outlined))),
                       SectionTitle(t('Days')),
                       for (final x in daily.reversed) RowCard(leading: const Icon(Icons.restaurant_outlined), dense: true, title: Text(niceDay('${x['day']}')), trailing: Text(money(x['sales_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700))),
                     ]),
@@ -119,9 +119,9 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.all(gutter),
+                      padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
                       itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) {
                         final x = l[i];
                         final on = x['active'] == 1 || x['active'] == true;

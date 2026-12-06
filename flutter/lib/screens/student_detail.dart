@@ -263,7 +263,7 @@ class _AddNoteState extends State<_AddNote> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text(t('Add note'), style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           SegmentedButton<String>(
             segments: [
               ButtonSegment(value: 'praise', label: Text(t('Praise')), icon: const Icon(Icons.thumb_up_alt_outlined)),
@@ -273,7 +273,7 @@ class _AddNoteState extends State<_AddNote> {
             selected: {kind},
             onSelectionChanged: (v) => setState(() => kind = v.first),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'))),
           TextField(controller: details, maxLines: 3, maxLength: 1000, decoration: InputDecoration(labelText: t('Details'))),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(t('Visible to parent')), value: visible, onChanged: (v) => setState(() => visible = v)),

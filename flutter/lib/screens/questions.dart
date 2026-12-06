@@ -47,9 +47,9 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final x = l[i];
                     final opts = (x['options'] as List?) ?? [];

@@ -48,7 +48,7 @@ class BiScreen extends StatelessWidget {
       load: () async => (await api.call('GET', path)) as Map,
       builder: (c, d, reload) => RefreshIndicator(
         onRefresh: reload,
-        child: ListView(padding: const EdgeInsets.all(gutter), children: switch (path) {
+        child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: switch (path) {
           '/bi/executive' => _executive(d),
           '/bi/principal' => _principal(d),
           '/bi/teacher' => _teacher(d),
@@ -107,7 +107,7 @@ List<Widget> _principal(Map d) {
     SectionTitle(t('Average score by subject')),
     Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),
-    for (final w in work) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.insights_outlined, title: '${w['name']}', lines: [tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'})])),
+    for (final w in work) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.insights_outlined, title: '${w['name']}', lines: [tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'})])),
   ];
 }
 
@@ -129,7 +129,7 @@ List<Widget> _teacher(Map d) {
     SectionTitle(t('Students to check on')),
     if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('Nobody is flagged right now.'))),
     for (final r in risk)
-      Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+      Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
           icon: Icons.insights_outlined,
           tint: r['level'] == 'high' ? const Color(0xFFF1E0DC) : brandTint,
           iconColor: r['level'] == 'high' ? badColor : brandDark,

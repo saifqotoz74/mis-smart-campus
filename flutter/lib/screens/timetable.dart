@@ -70,7 +70,7 @@ class _Week extends StatelessWidget {
     final today = DateTime.now().weekday % 7;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24), children: [
+      child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance), children: [
         for (final d in (days.keys.toList()..sort())) ...[
           SectionTitle(t(weekdays[d]), trailing: d == today ? Pill(t('Today'), color: brand, icon: Icons.today) : null),
           Rise(index: d, child: Panel(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), children: [

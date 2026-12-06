@@ -21,7 +21,7 @@ class LmsStatsScreen extends StatelessWidget {
           Widget row(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [Expanded(child: Text(t(label))), Text(value, style: const TextStyle(fontWeight: FontWeight.w700))]));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               Row(children: [StatTile(pctText(learners['active_7d_rate']), t('Active this week')), StatTile(pctText(comp['avg_progress']), t('Average progress')), StatTile(pctText(comp['completion_rate']), t('Courses completed'))]),
               SectionTitle(t('Courses')),
               Panel(children: [
@@ -56,7 +56,7 @@ class LmsStatsScreen extends StatelessWidget {
               SectionTitle(t('Forum')),
               Panel(children: [row('Threads', '${forum['threads'] ?? 0}'), row('Replies', '${forum['replies'] ?? 0}'), row('Unanswered for 2 days', '${forum['unanswered_2d'] ?? 0}')]),
               if (byClass.isNotEmpty) SectionTitle(t('Progress by class')),
-              for (final k in byClass) Padding(padding: const EdgeInsets.only(bottom: 10), child: Panel(children: [
+              for (final k in byClass) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: Panel(children: [
                 Row(children: [Expanded(child: Text('${k['class_name']}', style: Theme.of(context).textTheme.titleMedium)), Text('${k['avg_progress']}%', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))]),
                 const SizedBox(height: 10),
                 ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(minHeight: 8, value: ((k['avg_progress'] as num?) ?? 0) / 100)),
@@ -64,9 +64,9 @@ class LmsStatsScreen extends StatelessWidget {
               if (noCourse.isNotEmpty) ...[SectionTitle(t('Classes without a course')), Text(noCourse.join(', '))],
               SectionTitle(t('Students to check on')),
               if (risk.isEmpty) Text(t('Nobody is flagged right now.')),
-              for (final r in risk) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.insights_outlined, tint: infoTint, iconColor: infoColor, title: '${r['full_name'] ?? r['name'] ?? ''}', lines: ['${r['class_name'] ?? ''}', ((r['reasons'] as List?) ?? []).join(', ')], trailing: Pill('${r['progress'] ?? 0}%', color: warnColor, icon: Icons.trending_down))),
+              for (final r in risk) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.insights_outlined, tint: infoTint, iconColor: infoColor, title: '${r['full_name'] ?? r['name'] ?? ''}', lines: ['${r['class_name'] ?? ''}', ((r['reasons'] as List?) ?? []).join(', ')], trailing: Pill('${r['progress'] ?? 0}%', color: warnColor, icon: Icons.trending_down))),
               if (teachers.isNotEmpty) SectionTitle(t('Teacher workload')),
-              for (final k in teachers) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.cast_for_education_outlined, title: '${k['teacher']}', lines: [tf('{p} published, {b} waiting to be graded', {'p': '${k['published'] ?? 0}', 'b': '${k['backlog'] ?? 0}'})])),
+              for (final k in teachers) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.cast_for_education_outlined, title: '${k['teacher']}', lines: [tf('{p} published, {b} waiting to be graded', {'p': '${k['published'] ?? 0}', 'b': '${k['backlog'] ?? 0}'})])),
             ]),
           );
         },

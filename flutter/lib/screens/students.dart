@@ -40,9 +40,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
               final l = (s.data as Map)['students'] as List;
               if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No students yet.') : t('Nothing matches.'));
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
+                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
                 itemCount: l.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                 itemBuilder: (c, i) {
                   final x = l[i];
                   final name = '${x['full_name']}';

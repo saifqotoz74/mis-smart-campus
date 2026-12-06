@@ -31,7 +31,7 @@ class OfficeScreen extends StatelessWidget {
     return DefaultTabController(
       length: org ? 3 : 1,
       child: Column(children: [
-        if (org) Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Approvals')), Tab(text: t('Visitors')), Tab(text: t('Alumni'))])),
+        if (org) TabBand(child: TabBar(tabs: [Tab(text: t('Approvals')), Tab(text: t('Visitors')), Tab(text: t('Alumni'))])),
         Expanded(child: org ? TabBarView(children: [_Approvals(api: api), _Visitors(api: api), _Alumni(api: api)]) : _Approvals(api: api)),
       ]),
     );
@@ -97,7 +97,7 @@ class _ApprovalsState extends State<_Approvals> {
         final l = ((d['requests'] as List?) ?? []).cast<Map>();
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(gutter), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
             Text(t('A second person must approve a score change or a refund. You cannot approve your own request.'), style: const TextStyle(color: ink2, fontSize: 13)),
             Wrap(spacing: 8, children: [
               if (role == 'teacher' || adm) OutlinedButton(onPressed: () => ask('grade_change'), child: Text(t('Ask for grade change'))),
@@ -107,7 +107,7 @@ class _ApprovalsState extends State<_Approvals> {
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.fact_check_outlined, text: t('No requests.'))),
             for (final r in l)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: gapCard),
                 child: InfoCard(
                   icon: r['kind'] == 'refund' ? Icons.payments_outlined : Icons.edit_note,
                   title: _title(r),
@@ -181,10 +181,10 @@ class _AskScreenState extends State<AskScreen> {
       appBar: AppBar(title: Text(t(refund ? 'Ask for refund' : 'Ask for grade change'))),
       body: ListView(padding: const EdgeInsets.all(gutter), children: [
         TextField(controller: a, keyboardType: TextInputType.number, decoration: deco(refund ? 'Invoice number' : 'Assessment number')),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         TextField(controller: b, keyboardType: TextInputType.number, decoration: deco(refund ? 'Amount to refund' : 'Student number')),
-        if (!refund) ...[const SizedBox(height: 12), TextField(controller: c, keyboardType: TextInputType.number, decoration: deco('New score'))],
-        const SizedBox(height: 12),
+        if (!refund) ...[const SizedBox(height: gapCard), TextField(controller: c, keyboardType: TextInputType.number, decoration: deco('New score'))],
+        const SizedBox(height: gapCard),
         TextField(controller: reason, decoration: deco('Reason')),
         if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
         const SizedBox(height: 16),
@@ -254,7 +254,7 @@ class _VisitorsState extends State<_Visitors> {
         final l = ((d['visitors'] as List?) ?? []).cast<Map>();
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(gutter), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
             Row(children: [
               Expanded(child: Text(tf('Today: {n} inside', {'n': '${d['inside'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700))),
               if (adm) FilledButton.icon(onPressed: checkIn, icon: const DirectionalIcon(Icons.login), label: Text(t('Check in a visitor'))),
@@ -262,7 +262,7 @@ class _VisitorsState extends State<_Visitors> {
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.groups_outlined, text: t('No visitors today.'))),
             for (final x in l)
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+              Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                 icon: Icons.badge_outlined,
                 tint: infoTint,
                 iconColor: infoColor,
@@ -308,9 +308,9 @@ class _AlumniState extends State<_Alumni> {
               if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No graduated students found.'));
               return RefreshIndicator(
                 onRefresh: reload,
-                child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
+                child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance), children: [
                   for (final a in l)
-                    Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                    Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                         icon: Icons.school_outlined,
                         tint: infoTint,
                         iconColor: infoColor,

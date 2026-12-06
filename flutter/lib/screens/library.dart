@@ -8,7 +8,7 @@ String bookCount(Map b) => tf('{a} of {n} available', {'a': '${b['available'] ??
 Widget _tabs(List<String> names, List<Widget> views) => DefaultTabController(
       length: names.length,
       child: Column(children: [
-        Material(color: cardColor, child: TabBar(tabs: [for (final n in names) Tab(text: t(n))])),
+        TabBand(child: TabBar(tabs: [for (final n in names) Tab(text: t(n))])),
         Expanded(child: TabBarView(children: views)),
       ]),
     );
@@ -50,9 +50,9 @@ class _BooksState extends State<_Books> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final b = l[i];
                     final av = ((b['available'] as num?) ?? 0) > 0;
@@ -68,7 +68,7 @@ class _BooksState extends State<_Books> {
                             const SizedBox(height: 4),
                             Text('${b['author'] ?? ''}', style: const TextStyle(color: ink2)),
                             if ('${b['category'] ?? ''}'.isNotEmpty) Text('${b['category']}', style: const TextStyle(fontSize: 13, color: ink3)),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: gapCard),
                             Pill(av ? bookCount(b) : t('Not available'), color: av ? okColor : badColor, icon: av ? Icons.check_circle_outline : Icons.block),
                           ])),
                         ])),
@@ -111,11 +111,11 @@ class BookScreen extends StatelessWidget {
                 for (final x in copies)
                   RowCard(leading: const Icon(Icons.menu_book_outlined), 
                       title: Text('${x['barcode']}'),
-                      subtitle: x['borrower'] == null ? null : Text('${x['borrower']} · ${t('Due')} ${niceDay('${x['due_on']}')}'),
+                      subtitle: x['borrower'] == null ? null : Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${x['borrower']}'), MetaLine(t('Due'), niceDay('${x['due_on']}'))]),
                       trailing: Pill(t(x['status'] == 'available' ? 'Available' : x['status'] == 'loaned' ? 'On loan' : 'Not available'), color: x['status'] == 'available' ? okColor : warnColor),
                     ),
                 if (res.isNotEmpty) SectionTitle(t('Reservations')),
-                for (final r in res) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['full_name']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
+                for (final r in res) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['full_name']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
               ]),
             );
           },
@@ -150,12 +150,14 @@ class _LoansState extends State<_Loans> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        SizedBox(
-          height: 52,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-            for (final s in const [('open', 'On loan'), ('overdue', 'Overdue'), ('fines', 'Unpaid fines'), ('all', 'All')])
-              Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(t(s.$2)), selected: st == s.$1, onSelected: (_) => setState(() => st = s.$1))),
-          ]),
+        TabBand(
+          child: SizedBox(
+            height: 52,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+              for (final s in const [('open', 'On loan'), ('overdue', 'Overdue'), ('fines', 'Unpaid fines'), ('all', 'All')])
+                Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(t(s.$2)), selected: st == s.$1, onSelected: (_) => setState(() => st = s.$1))),
+            ]),
+          ),
         ),
         Expanded(
           child: Loader<Map>(
@@ -167,9 +169,9 @@ class _LoansState extends State<_Loans> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final x = l[i];
                     final late = ((x['overdue_days'] as num?) ?? 0) > 0;
@@ -186,7 +188,7 @@ class _LoansState extends State<_Loans> {
                       ]),
                       const Divider(height: 28),
                       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.calendar_today_outlined, size: 16, color: ink3), const SizedBox(width: 6), Text('${t('Due')} ${niceDay('${x['due_on']}')}', style: const TextStyle(fontWeight: FontWeight.w600))]),
+                        MetaLine(t('Due'), niceDay('${x['due_on']}'), icon: Icons.calendar_today_outlined, valueStyle: const TextStyle(fontWeight: FontWeight.w600)),
                         if (x['returned_on'] != null) Pill(t('Returned'), icon: Icons.check_circle_outline, color: okColor),
                         if (late) Pill(tf('{n} days late', {'n': '${x['overdue_days']}'}), icon: Icons.schedule, color: badColor),
                         if (fine) Pill('${t('Fine')} ${money(x['fine_cents'] as num?)}', icon: Icons.payments_outlined, color: badColor),
@@ -255,12 +257,12 @@ class _DeskState extends State<_Desk> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(gutter), children: [
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
         Panel(children: [
           Center(child: Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(18)), child: const Icon(Icons.qr_code_scanner, color: brandDark, size: 32))),
           const SizedBox(height: 20),
           TextField(controller: bar, decoration: InputDecoration(labelText: t('Book barcode'), prefixIcon: const Icon(Icons.menu_book_outlined), filled: true, fillColor: paper)),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: stu, decoration: InputDecoration(labelText: t('Student number (for check out)'), prefixIcon: const Icon(Icons.badge_outlined), filled: true, fillColor: paper)),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineError(err!)),
           if (done != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineOk(done!)),
@@ -306,26 +308,26 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
           final today = ymd(DateTime.now());
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance), children: [
               SectionTitle(t('My loans')),
               if (loans.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No loans yet.'))),
               for (final l in loans)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.menu_book_outlined,
                     tint: l['returned_on'] == null && '${l['due_on']}'.compareTo(today) < 0 ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: l['returned_on'] == null && '${l['due_on']}'.compareTo(today) < 0 ? badColor : brandDark,
                     title: '${l['title']}',
-                    lines: ['${t('Due')} ${niceDay('${l['due_on']}')}'],
+                    meta: MetaLine(t('Due'), niceDay('${l['due_on']}'), icon: Icons.calendar_today_outlined),
                     trailing: l['returned_on'] != null
                         ? Pill(t('Returned'), color: okColor, icon: Icons.check_circle)
                         : ('${l['due_on']}'.compareTo(today) < 0 ? Pill(t('Overdue'), color: badColor, icon: Icons.error_outline) : Pill(t('On loan'), color: infoColor, icon: Icons.schedule)),
                   )),
               if (res.isNotEmpty) SectionTitle(t('Reservations')),
-              for (final r in res) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['title']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
+              for (final r in res) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.bookmark_outline, title: '${r['title']}', trailing: Pill(t(r['status'] == 'ready' ? 'Ready' : 'Waiting'), color: r['status'] == 'ready' ? okColor : infoColor, icon: r['status'] == 'ready' ? Icons.check_circle : Icons.schedule))),
               SectionTitle(t('Catalogue')),
               if (cat.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No books in the catalogue yet.'))),
               for (final b in cat)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.auto_stories_outlined,
                     tint: infoTint,
                     iconColor: infoColor,

@@ -128,12 +128,12 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
             final total = l.fold<num>(0, (a, p) => a + ((p['net_cents'] as num?) ?? 0));
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               HeroCard(eyebrow: '${niceMonth('${run['month']}')} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Align(alignment: AlignmentDirectional.centerStart, child: Pill(t('${run['status']}'), icon: draft ? Icons.edit_outlined : Icons.lock_outline, color: draft ? warnColor : okColor)),
               if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: SizedBox(height: 52, child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise'))))),
               const SizedBox(height: 8),
               for (final p in l)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.payments_outlined,
                     title: '${p['full_name']}',
                     lines: ['${t('Base')}: ${money(p['base_cents'] as num?)}', '${t('Allowances')}: ${money(p['allowances_cents'] as num?)}', '${t('Deductions')}: ${money(p['deductions_cents'] as num?)}', if (((p['unpaid_days'] as num?) ?? 0) > 0) tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})],

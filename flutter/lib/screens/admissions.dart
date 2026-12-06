@@ -74,12 +74,14 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
         ),
-        SizedBox(
-          height: 52,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-            for (final s in ['', ...admissionFlow.keys])
-              Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(s.isEmpty ? t('All') : t(appState(s).$1)), selected: st == s, onSelected: (_) => setState(() => st = s))),
-          ]),
+        TabBand(
+          child: SizedBox(
+            height: 52,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+              for (final s in ['', ...admissionFlow.keys])
+                Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(s.isEmpty ? t('All') : t(appState(s).$1)), selected: st == s, onSelected: (_) => setState(() => st = s))),
+            ]),
+          ),
         ),
         Expanded(
           child: Loader<Map>(
@@ -91,9 +93,9 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final a = l[i];
                     final s = appState('${a['status']}');
@@ -252,7 +254,7 @@ class _EnrollBoxState extends State<EnrollBox> {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-            const SizedBox(height: 12),
+            const SizedBox(height: gapCard),
             SizedBox(height: 52, child: FilledButton(onPressed: busy || cls == null ? null : () => enroll(opts), child: Text(t('Enroll')))),
           ]);
         },

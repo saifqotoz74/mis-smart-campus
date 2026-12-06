@@ -71,14 +71,14 @@ class _AdminScreenState extends State<AdminScreen> {
           if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('Nothing to show for your role.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               if (err != null) InlineError(err!),
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.download_outlined, tint: infoTint, iconColor: infoColor, title: t('Export CSV'), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
+              Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.download_outlined, tint: infoTint, iconColor: infoColor, title: t('Export CSV'), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),
-              for (final x in b) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.apartment_outlined, tint: infoTint, iconColor: infoColor, title: '${x['code']} ${x['name']}', lines: ['${x['city'] ?? ''}'], trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor, icon: Icons.check_circle) : Pill(t('Closed'), color: badColor, icon: Icons.block))),
+              for (final x in b) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.apartment_outlined, tint: infoTint, iconColor: infoColor, title: '${x['code']} ${x['name']}', lines: ['${x['city'] ?? ''}'], trailing: x['active'] == 1 || x['active'] == true ? Pill(t('Active'), color: okColor, icon: Icons.check_circle) : Pill(t('Closed'), color: badColor, icon: Icons.block))),
               if (u.isNotEmpty) SectionTitle(t('Users')),
               for (final x in u)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.admin_panel_settings_outlined,
                     title: '${x['name']}',
                     lines: ['${x['username']} · ${t('${x['role']}'.replaceAll('_', ' '))}${'${x['branch_code'] ?? ''}'.isEmpty ? '' : ' · ${x['branch_code']}'}'],

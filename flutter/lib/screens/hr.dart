@@ -18,7 +18,7 @@ class HrScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 5,
         child: Column(children: [
-          Material(color: cardColor, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
+          TabBand(child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
           Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), PayrollTab(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );
@@ -35,7 +35,7 @@ class _Staff extends StatelessWidget {
           if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No staff yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: tf('{n} staff', {'n': '${l.length}'})),
               SectionTitle(t('Staff')),
               for (var i = 0; i < l.length; i++)
@@ -117,7 +117,7 @@ class _LeaveState extends State<_Leave> {
           if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave requests.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               HeroCard(eyebrow: t('Leave'), figure: '${l.where((x) => x['status'] == 'pending').length}', line: t('pending')),
               const SizedBox(height: 16),
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
@@ -130,7 +130,7 @@ class _LeaveState extends State<_Leave> {
                         Expanded(child: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${x['status']}'), icon: x['status'] == 'approved' ? Icons.check_circle_outline : x['status'] == 'rejected' ? Icons.cancel_outlined : Icons.schedule, color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: gapCard),
                       Text('${t('${x['kind']}')} · ${niceDay('${x['from_on']}')} - ${niceDay('${x['to_on']}')}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
                       if (can && x['status'] == 'pending')
                         Padding(

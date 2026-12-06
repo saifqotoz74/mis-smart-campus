@@ -213,7 +213,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
               if (l.isEmpty) EmptyBox(icon: Icons.person_search_outlined, text: t('No candidates yet.')),
               for (final x in l)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: gapCard),
                   child: InfoCard(
                     icon: Icons.person_outline,
                     tint: x['stage'] == 'rejected' ? const Color(0xFFF1E0DC) : brandTint,
@@ -354,7 +354,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
               if (l.isEmpty) EmptyBox(icon: Icons.people_outline, text: t('No attendees yet.')),
               for (final a in l)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: gapCard),
                   child: InfoCard(
                     icon: Icons.person_outline,
                     tint: a['status'] == 'absent' ? const Color(0xFFF1E0DC) : brandTint,
@@ -407,7 +407,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             SectionTitle(t('Reviews')),
             if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No reviews yet.'))),
             for (final r in rv)
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+              Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                   icon: Icons.star_outline,
                   title: '${r['period']}',
                   lines: ['${t('Quality')} ${r['quality']} · ${t('Teamwork')} ${r['teamwork']} · ${t('Punctuality')} ${r['punctuality']} · ${t('Initiative')} ${r['initiative']}', '${r['comments'] ?? ''}'],
@@ -416,12 +416,13 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             SectionTitle(t('Training')),
             if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No trainings yet.'))),
             for (final x in tr)
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+              Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                   icon: Icons.school_outlined,
                   tint: infoTint,
                   iconColor: infoColor,
                   title: '${x['title']}',
-                  lines: ['${niceDay('${x['held_on']}')}${'${x['expires_on'] ?? ''}'.isEmpty ? '' : ' · ${t('Expires')} ${niceDay('${x['expires_on']}')}'}'],
+                  lines: ['${niceDay('${x['held_on']}')}'],
+                  meta: '${x['expires_on'] ?? ''}'.isEmpty ? null : MetaLine(t('Expires'), niceDay('${x['expires_on']}')),
                   trailing: Pill(t(x['expired'] == true ? 'Expired' : x['status'] == 'completed' ? 'Completed' : x['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: x['expired'] == true ? badColor : x['status'] == 'completed' ? okColor : infoColor, icon: x['expired'] == true ? Icons.error_outline : x['status'] == 'completed' ? Icons.check_circle : Icons.schedule),
                 )),
           ]);

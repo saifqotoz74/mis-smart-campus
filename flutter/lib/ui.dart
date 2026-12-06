@@ -210,7 +210,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
             block(26, w: 160),
             const SizedBox(height: 14),
             block(110, r: rHero),
-            for (var i = 0; i < widget.rows; i++) ...[const SizedBox(height: 12), block(68, r: rCard)],
+            for (var i = 0; i < widget.rows; i++) ...[const SizedBox(height: gapCard), block(68, r: rCard)],
           ],
         ),
       );
@@ -287,7 +287,7 @@ class ErrorBox extends StatelessWidget {
             decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: badTint, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_off_outlined, size: 26, color: badColor)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
               if (onRetry != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
             ]),
@@ -323,12 +323,44 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+        padding: const EdgeInsets.fromLTRB(4, gapSection + gapHeader, 4, sp8),
         child: Row(children: [
           Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium))),
           if (trailing != null) trailing!,
         ]),
       );
+}
+
+/// The tab strip under the app bar. It gets its own surface and a 1px divider, so it reads as a band
+/// of chrome and the content below starts on a clean edge instead of running into the tabs.
+class TabBand extends StatelessWidget {
+  const TabBand({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: cardColor,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
+          child: child,
+        ),
+      );
+}
+
+/// A label and the value that belongs to it: the label small and quiet, an explicit 8 gap, then the
+/// value at normal weight. Used wherever a row prints "due <date>" so the label reads as a caption
+/// instead of running into the date. The icon, when there is one, keeps 6 before the label.
+class MetaLine extends StatelessWidget {
+  const MetaLine(this.label, this.value, {super.key, this.icon, this.valueStyle});
+  final String label, value;
+  final IconData? icon;
+  final TextStyle? valueStyle;
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 15, color: ink3), const SizedBox(width: 6)],
+        Text(label, style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w500)),
+        const SizedBox(width: 8),
+        Text(value, style: valueStyle ?? const TextStyle(fontSize: 13.5, color: ink)),
+      ]);
 }
 
 /// A card block. Children are laid out in a column.
@@ -593,11 +625,11 @@ class InlineOk extends StatelessWidget {
 
 /// Card for a list row: a tinted icon tile, title and quiet lines, a status or figure at the end, an optional footer row. Taps like the RowCard it replaces.
 class InfoCard extends StatelessWidget {
-  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText});
+  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText, this.meta});
   final IconData icon;
   final String title;
   final List<String> lines;
-  final Widget? trailing, footer;
+  final Widget? trailing, footer, meta;
   final Color tint, iconColor;
   final VoidCallback? onTap;
   final String? tileText;
@@ -610,6 +642,7 @@ class InfoCard extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _ltrAware(title, Theme.of(context).textTheme.titleMedium),
           for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
+          if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
         ])),
         if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
       ]),

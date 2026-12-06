@@ -69,12 +69,12 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
         Widget none() => Padding(padding: const EdgeInsets.all(8), child: Text(t('None yet.')));
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
             if (err != null) InlineError(err!),
             SectionTitle(t('Academic years')),
             if (ls('years').isEmpty) none(),
             for (final y in ls('years'))
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+              Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                 icon: Icons.calendar_month_outlined,
                 title: '${y['name']}',
                 lines: ['${y['starts_on']} - ${y['ends_on']}', if (((y['terms'] as List?) ?? []).isNotEmpty) ((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')],
@@ -82,14 +82,14 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
               )),
             SectionTitle(t('Grade levels')),
             if (ls('grades').isEmpty) none(),
-            for (final g in ls('grades')) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.stairs_outlined, title: '${g['name']}', trailing: Pill('${g['curriculum']}', icon: Icons.menu_book_outlined))),
+            for (final g in ls('grades')) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.stairs_outlined, title: '${g['name']}', trailing: Pill('${g['curriculum']}', icon: Icons.menu_book_outlined))),
             SectionTitle(t('Subjects')),
             if (ls('subjects').isEmpty) none(),
-            for (final s in ls('subjects')) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.menu_book_outlined, tint: infoTint, iconColor: infoColor, title: '${s['name']}', trailing: Pill('${s['code']}', icon: Icons.tag))),
+            for (final s in ls('subjects')) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.menu_book_outlined, tint: infoTint, iconColor: infoColor, title: '${s['name']}', trailing: Pill('${s['code']}', icon: Icons.tag))),
             SectionTitle(t('Classes')),
             if (ls('classes').isEmpty) none(),
             for (final k in ls('classes'))
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+              Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                 icon: Icons.groups_outlined,
                 tint: infoTint,
                 iconColor: infoColor,
