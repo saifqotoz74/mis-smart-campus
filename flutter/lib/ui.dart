@@ -391,12 +391,22 @@ class MetaLine extends StatelessWidget {
   /// A fixed label width, so the values in a stack of lines start at the same x.
   final double? labelWidth;
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 15, color: ink3), const SizedBox(width: 6)],
-        SizedBox(width: labelWidth, child: Text(label, style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w500))),
-        const SizedBox(width: 8),
-        Text(value, style: valueStyle ?? const TextStyle(fontSize: 13.5, color: ink)),
-      ]);
+  Widget build(BuildContext context) {
+    // Label and value sit on one line while they fit and the value drops to its own line when they
+    // do not. A spelled date in a card 148 wide overflowed by 55 at the default text size, and a
+    // larger system text only makes the line longer; a Row cannot wrap, a Wrap can.
+    final lab = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) ...[Icon(icon, size: 15, color: ink3), const SizedBox(width: 6)],
+      // The label keeps the column width while there is room for it and gives way when the card is
+      // narrower than the icon plus the word: a 67-wide cell overflowed by 5 even after the value
+      // learned to wrap.
+      Flexible(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: labelWidth ?? double.infinity), child: Text(label, style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w500)))),
+    ]);
+    return Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      lab,
+      Text(value, style: valueStyle ?? const TextStyle(fontSize: 13.5, color: ink)),
+    ]);
+  }
 }
 
 /// A date range as two labelled lines, one per end. At 360 a card leaves about 232dp for text, less
@@ -541,7 +551,7 @@ class StatTile extends StatelessWidget {
             const SizedBox(height: 6),
             // Two lines are reserved even when the label needs one, so the cards in a row are the
             // same height and the row cannot go ragged. The label itself never splits a word.
-            SizedBox(height: 12.5 * 1.25 * 2, child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
+            ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(12.5) * 1.25 * 2), child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
           ]),
         ),
       );
