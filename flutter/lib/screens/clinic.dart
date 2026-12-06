@@ -38,7 +38,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: logVisit, icon: const Icon(Icons.add), label: Text(t('Log a visit'))) : null,
+      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? primaryFab(t('Log a visit'), icon: const Icon(Icons.add), onPressed: logVisit) : null,
       body: DefaultTabController(
         length: 2,
         child: Column(children: [
@@ -218,7 +218,7 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
           ]),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineError(err!)),
           const SizedBox(height: 16),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
+          PrimaryAction(t('Save'), onPressed: busy ? null : save, expand: true),
         ]),
       );
 }

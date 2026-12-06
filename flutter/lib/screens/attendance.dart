@@ -188,14 +188,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton.icon(
-                onPressed: saving ? null : save,
-                icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
-                label: Text(tf('Save {n} changes', {'n': d.dirty.length})),
-              ),
+            child: PrimaryAction(
+              tf('Save {n} changes', {'n': d.dirty.length}),
+              onPressed: saving ? null : save,
+              expand: true,
+              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
             ),
           ),
         ),

@@ -51,18 +51,9 @@ class _FeesScreenState extends State<FeesScreen> {
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
         ),
-        TabBand(
-          child: SizedBox(
-            height: 52,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-              for (final s in const ['', 'open', 'partial', 'overdue', 'paid'])
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
-                ),
-            ]),
-          ),
-        ),
+        ChipBand(children: [
+          for (final s in const ['', 'open', 'partial', 'overdue', 'paid']) ChoiceChip(showCheckmark: true, label: Text(s.isEmpty ? t('All') : t(invState(s).$1)), selected: state == s, onSelected: (_) => setState(() => state = s)),
+        ]),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$state-$version',
@@ -178,7 +169,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 ),
                 if (canPay && ((i['balance_cents'] as num?) ?? 0) > 0) ...[
                   const SizedBox(height: 16),
-                  SizedBox(height: 52, child: FilledButton.icon(onPressed: () => pay(i), icon: const Icon(Icons.payments_outlined), label: Text(t('Record a payment')))),
+                  PrimaryAction(t('Record a payment'), onPressed: () => pay(i), icon: const Icon(Icons.payments_outlined), expand: true),
                 ],
                 SectionTitle(t('Payments')),
                 Panel(children: [

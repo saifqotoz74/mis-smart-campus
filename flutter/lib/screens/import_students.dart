@@ -138,7 +138,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
         TextField(controller: csv, maxLines: 8, onChanged: (_) => setState(() => result = null), decoration: InputDecoration(labelText: t('Or paste the CSV here'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),
         if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
         const SizedBox(height: gapCard),
-        SizedBox(height: 52, child: FilledButton.tonal(onPressed: busy ? null : check, child: Text(t('Check the file')))),
+        SecondaryAction(t('Check the file'), onPressed: busy ? null : check, expand: true),
         if (result != null) ...[
           SectionTitle(t('Check result')),
           Row(children: [
@@ -148,7 +148,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
           ]),
           if (errors.isNotEmpty) const SizedBox(height: 10),
           for (final e in errors) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.error_outline, tint: const Color(0xFFF1E0DC), iconColor: badColor, title: '${t('Row')} ${e['row']}', lines: [serverText('${e['error']}')])),
-          if (errors.isEmpty && valid > 0) Padding(padding: const EdgeInsets.only(top: 12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : run, child: Text(tf('Import {n} students', {'n': '$valid'}))))),
+          if (errors.isEmpty && valid > 0) Padding(padding: const EdgeInsets.only(top: 12), child: PrimaryAction(tf('Import {n} students', {'n': '$valid'}), onPressed: busy ? null : run, expand: true)),
           if (errors.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('Fix these rows and check again. Nothing was added.'), style: const TextStyle(color: ink2))),
         ],
       ]),

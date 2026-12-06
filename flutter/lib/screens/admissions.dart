@@ -45,7 +45,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWriteAdmissions(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New application'))) : null,
+        floatingActionButton: canWriteAdmissions(widget.api.user?['role'] as String?) ? primaryFab(t('New application'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _body(),
       );
 
@@ -74,15 +74,9 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
         ),
-        TabBand(
-          child: SizedBox(
-            height: 52,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-              for (final s in ['', ...admissionFlow.keys])
-                Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(s.isEmpty ? t('All') : t(appState(s).$1)), selected: st == s, onSelected: (_) => setState(() => st = s))),
-            ]),
-          ),
-        ),
+        ChipBand(children: [
+          for (final s in ['', ...admissionFlow.keys]) ChoiceChip(label: Text(s.isEmpty ? t('All') : t(appState(s).$1)), selected: st == s, onSelected: (_) => setState(() => st = s)),
+        ]),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$st-$q-$version',
@@ -255,7 +249,7 @@ class _EnrollBoxState extends State<EnrollBox> {
             Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             const SizedBox(height: gapCard),
-            SizedBox(height: 52, child: FilledButton(onPressed: busy || cls == null ? null : () => enroll(opts), child: Text(t('Enroll')))),
+            PrimaryAction(t('Enroll'), onPressed: busy || cls == null ? null : () => enroll(opts), expand: true),
           ]);
         },
       );

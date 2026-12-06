@@ -329,25 +329,162 @@ class ErrorBox extends StatelessWidget {
       );
 }
 
-/// Nothing here yet. One next step at most ([actionLabel] and [onAction]).
+/// Nothing here yet: an icon, one sentence that says what is missing, and the one action that would
+/// fill it when the screen has one.
+///
+/// The sentence is a whole sentence about this list, not the word "None": «لا شيء بانتظار التصحيح.»
+/// alone leaves the reader without a next step, which is what this replaces. [actionLabel] is the
+/// screen's primary action for this region (see [PrimaryAction]); a list that is empty because the
+/// reader searched gets [onClear] instead, so "nothing matches" always has a way back.
+///
+/// It scrolls when the space is shorter than the words, so a 1.6 system text on a short tab wraps
+/// instead of overflowing.
 class EmptyBox extends StatelessWidget {
-  const EmptyBox({super.key, required this.icon, required this.text, this.actionLabel, this.onAction});
+  const EmptyBox({super.key, required this.icon, required this.text, this.actionLabel, this.onAction, this.actionIcon, this.onClear, this.clearLabel});
   final IconData icon;
+
+  /// What is missing, in one sentence.
   final String text;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final IconData? actionIcon;
+
+  /// A search that found nothing: the way back to the whole list.
+  final VoidCallback? onClear;
+  final String? clearLabel;
+
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
-            const SizedBox(height: 16),
-            Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink2)),
-            if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), FilledButton(onPressed: onAction, child: Text(t(actionLabel!)))],
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final words = Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
+      const SizedBox(height: 16),
+      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink2))),
+      if (onClear != null) ...[const SizedBox(height: 16), SecondaryAction(clearLabel ?? t('Show everything'), onPressed: onClear, icon: const Icon(Icons.close))],
+      if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), PrimaryAction(t(actionLabel!), onPressed: onAction, icon: actionIcon == null ? null : Icon(actionIcon))],
+    ]);
+    return LayoutBuilder(builder: (c, box) {
+      final centred = Center(child: Padding(padding: const EdgeInsets.all(sp32), child: words));
+      // Inside a list the height is unbounded and the list already scrolls; inside a tab it is not,
+      // and a long sentence at a large text scale needs a scroll of its own.
+      if (!box.hasBoundedHeight) return centred;
+      return SingleChildScrollView(child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight), child: centred));
+    });
+  }
+}
+
+/// # One primary action per screen, or per region
+///
+/// A region is a screen body, a card, a sheet or a dialog. Each region has exactly one filled action:
+/// the thing that region is for. Every other action there is outlined ([SecondaryAction]), and a
+/// destructive one is outlined in the danger colour and sits on its own line ([DestructiveAction]),
+/// never beside the primary as an equal.
+///
+/// These three widgets are the only way the app draws those three weights, so the rule is decided
+/// once here instead of again on every screen. A screen whose one action floats above the bar uses
+/// [primaryFab]: same colour, same words, same radius, so it reads as the same kind of decision.
+///
+/// Two actions of equal weight side by side with nothing primary is what this replaces: the reader
+/// could not tell which one the screen was for, and a filled button plus outlined ones with no rule
+/// between them read as two competing invitations.
+class PrimaryAction extends StatelessWidget {
+  const PrimaryAction(this.label, {super.key, required this.onPressed, this.icon, this.expand = false});
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// An icon that belongs to this action. Pass a [DirectionalIcon] for anything that points.
+  final Widget? icon;
+
+  /// Fill the width: the single action at the end of a form or a page.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = icon == null
+        ? FilledButton(onPressed: onPressed, child: Text(label))
+        : FilledButton.icon(onPressed: onPressed, icon: icon!, label: Text(label));
+    return expand ? SizedBox(width: double.infinity, child: b) : b;
+  }
+}
+
+/// Any number of secondary actions in a region: outlined, never filled, never the same weight as the
+/// primary.
+class SecondaryAction extends StatelessWidget {
+  const SecondaryAction(this.label, {super.key, required this.onPressed, this.icon, this.expand = false});
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget? icon;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = icon == null
+        ? OutlinedButton(onPressed: onPressed, child: Text(label))
+        : OutlinedButton.icon(onPressed: onPressed, icon: icon!, label: Text(label));
+    return expand ? SizedBox(width: double.infinity, child: b) : b;
+  }
+}
+
+/// A destructive action: outlined in the danger colour, on its own line, with the consequence in
+/// words under it when there is one. It is never the filled button a thumb lands on out of habit, and
+/// it is never next to the primary as an equal.
+class DestructiveAction extends StatelessWidget {
+  const DestructiveAction(this.label, {super.key, required this.onPressed, this.icon, this.hint, this.expand = false});
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget? icon;
+
+  /// What happens that cannot be taken back, in one short sentence.
+  final String? hint;
+  final bool expand;
+
+  static ButtonStyle get style => OutlinedButton.styleFrom(foregroundColor: badColor, side: const BorderSide(color: badColor, width: 1.5), minimumSize: const Size(0, 48));
+
+  @override
+  Widget build(BuildContext context) {
+    final b = icon == null
+        ? OutlinedButton(style: style, onPressed: onPressed, child: Text(label))
+        : OutlinedButton.icon(style: style, onPressed: onPressed, icon: icon!, label: Text(label));
+    final row = expand ? SizedBox(width: double.infinity, child: b) : b;
+    if (hint == null) return row;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      row,
+      const SizedBox(height: 6),
+      Text(hint!, style: const TextStyle(fontSize: 12.5, color: ink3, height: 1.4)),
+    ]);
+  }
+}
+
+/// The primary action of a whole screen, floating above the bar. Same brand fill, same radius and the
+/// same label style as [PrimaryAction]: a screen whose action floats and a screen whose action sits in
+/// the body read as the same decision, which is the rule the floating buttons used to break.
+FloatingActionButton primaryFab(String label, {required Widget icon, required VoidCallback? onPressed, String? tooltip}) => FloatingActionButton.extended(
+      backgroundColor: brand,
+      foregroundColor: Colors.white,
+      onPressed: onPressed,
+      tooltip: tooltip ?? label,
+      icon: icon,
+      label: Text(label),
+    );
+
+/// The actions of one region in one place: the primary, then the secondary ones, wrapping onto as
+/// many lines as the width and the system text size need. A destructive action goes under a divider,
+/// apart from the rest, because it is not the same kind of decision.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.primary, this.secondaries = const [], this.destructive, this.spacing = sp8, this.alignment = WrapAlignment.start});
+  final Widget primary;
+  final List<Widget> secondaries;
+  final Widget? destructive;
+  final double spacing;
+  final WrapAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(secondaries.every((w) => w is! FilledButton && w is! PrimaryAction), 'A region has one filled action: every other action in this bar is a SecondaryAction.');
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: spacing, runSpacing: spacing, alignment: alignment, crossAxisAlignment: WrapCrossAlignment.center, children: [primary, ...secondaries]),
+      if (destructive != null) ...[const SizedBox(height: sp16), const Divider(height: 1), const SizedBox(height: sp16), destructive!],
+    ]);
+  }
 }
 
 class SectionTitle extends StatelessWidget {
@@ -375,6 +512,23 @@ class TabBand extends StatelessWidget {
         child: DecoratedBox(
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
           child: child,
+        ),
+      );
+}
+
+/// A band of filter chips on the tab strip: it scrolls sideways when the labels do not fit and it
+/// grows downwards with the reader's system text size. A fixed 52-high box around a horizontal list
+/// clipped the chip label at 1.6, and a clipped filter is a filter the reader cannot use.
+class ChipBand extends StatelessWidget {
+  const ChipBand({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8)});
+  final List<Widget> children;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) => TabBand(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: padding,
+          child: Row(children: [for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(width: 8), children[i]]]),
         ),
       );
 }

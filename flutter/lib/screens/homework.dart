@@ -140,7 +140,7 @@ class _HandInState extends State<_HandIn> {
           OutlinedButton.icon(onPressed: busy ? null : attach, icon: const Icon(Icons.attach_file), label: Text(file == null ? t('Attach a file') : '${file!['file_name']}')),
           if (file != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => setState(() => file = null), child: Text(t('Remove the file')))),
           const SizedBox(height: 8),
-          SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const DirectionalIcon(Icons.send), label: Text(h['submitted_at'] != null ? t('Hand in again') : t('Hand in')))),
+          PrimaryAction(h['submitted_at'] != null ? t('Hand in again') : t('Hand in'), onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const DirectionalIcon(Icons.send), expand: true),
           const SizedBox(height: 8),
           Text(t('JPG, PNG, PDF or text, up to 300 KB.'), style: const TextStyle(fontSize: 12, color: ink2)),
         ],
@@ -177,7 +177,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: cls != null ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: create, icon: const Icon(Icons.add), label: Text(t('New homework'))) : null,
+        floatingActionButton: cls != null ? primaryFab(t('New homework'), icon: const Icon(Icons.add), onPressed: create) : null,
         body: Column(children: [
           Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
           Expanded(

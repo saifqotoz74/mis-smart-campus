@@ -24,7 +24,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New question'))) : null,
+        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? primaryFab(t('New question'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _body(),
       );
 

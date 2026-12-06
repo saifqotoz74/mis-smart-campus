@@ -129,7 +129,7 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
               ]),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
-              SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => save(subs), child: Text(t('Save question')))),
+              PrimaryAction(t('Save question'), onPressed: busy ? null : () => save(subs), expand: true),
             ]);
           },
         ),

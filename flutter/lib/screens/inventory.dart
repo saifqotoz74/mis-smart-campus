@@ -38,7 +38,7 @@ class _StockState extends State<_Stock> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canManageStock(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New item'))) : null,
+        floatingActionButton: canManageStock(widget.api.user?['role'] as String?) ? primaryFab(t('New item'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _body(),
       );
 
@@ -186,7 +186,7 @@ class _ItemScreenState extends State<ItemScreen> {
                 TextField(controller: reason, decoration: InputDecoration(labelText: t('Reason'), filled: true, fillColor: cardColor)),
                 if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
                 const SizedBox(height: gapCard),
-                SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => change(i), child: Text(t('Change stock')))),
+                PrimaryAction(t('Change stock'), onPressed: busy ? null : () => change(i), expand: true),
               ],
               SectionTitle(t('History')),
               if (moves.isEmpty) Text(t('No changes yet.')),

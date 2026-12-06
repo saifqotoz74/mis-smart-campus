@@ -75,7 +75,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canSell(api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: sell, icon: const Icon(Icons.point_of_sale), label: Text(t('New sale'))) : null,
+        floatingActionButton: canSell(api.user?['role'] as String?) ? primaryFab(t('New sale'), icon: const Icon(Icons.point_of_sale), onPressed: sell) : null,
         body: _tabs(),
       );
 
@@ -273,7 +273,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       ]),
       bottomNavigationBar: student != null && wallet != null
-          ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : charge, child: Text('${t('Charge')} ${money(total)}')))))
+          ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: PrimaryAction('${t('Charge')} ${money(total)}', onPressed: busy ? null : charge, expand: true)))
           : null,
     );
   }

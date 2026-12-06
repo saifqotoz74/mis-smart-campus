@@ -50,12 +50,9 @@ class _PayrollTabState extends State<PayrollTab> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
         floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?)
-            ? FloatingActionButton.extended(
-                onPressed: () async {
-                  if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payrollRunForm(widget.api)))) == true && mounted) setState(() => rev++);
-                },
-                icon: const Icon(Icons.add),
-                label: Text(t('New run')))
+            ? primaryFab(t('New run'), icon: const Icon(Icons.add), onPressed: () async {
+                if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payrollRunForm(widget.api)))) == true && mounted) setState(() => rev++);
+              })
             : null,
         body: Loader<Map>(
           reloadKey: rev,
@@ -130,7 +127,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
               HeroCard(eyebrow: '${niceMonth('${run['month']}')} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
               const SizedBox(height: gapCard),
               Align(alignment: AlignmentDirectional.centerStart, child: Pill(t('${run['status']}'), icon: draft ? Icons.edit_outlined : Icons.lock_outline, color: draft ? warnColor : okColor)),
-              if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: SizedBox(height: 52, child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise'))))),
+              if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: PrimaryAction(t('Finalise'), onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), expand: true)),
               const SizedBox(height: 8),
               for (final p in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(

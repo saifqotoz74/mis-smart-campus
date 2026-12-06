@@ -33,7 +33,7 @@ class _CommsScreenState extends State<CommsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWrite ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: compose, icon: const Icon(Icons.campaign_outlined), label: Text(t('New announcement'))) : null,
+        floatingActionButton: canWrite ? primaryFab(t('New announcement'), icon: const Icon(Icons.campaign_outlined), onPressed: compose) : null,
         body: Loader<Map>(
           reloadKey: version,
           load: () async => (await widget.api.call('GET', '/comms/messages')) as Map,
@@ -122,7 +122,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
           TextField(controller: body, maxLines: 6, maxLength: 2000, decoration: InputDecoration(labelText: t('Message'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),
           SwitchListTile(value: emergency, onChanged: (v) => setState(() => emergency = v), title: Text(t('Emergency alert')), contentPadding: EdgeInsets.zero),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : send, child: Text(t('Send')))),
+          PrimaryAction(t('Send'), onPressed: busy ? null : send, expand: true),
         ]),
       );
 }

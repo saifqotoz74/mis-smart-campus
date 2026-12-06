@@ -33,7 +33,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final canStart = ['parent', 'teacher'].contains(widget.api.user?['role']);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canStart ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: start, icon: const Icon(Icons.edit_outlined), label: Text(t('New message'))) : null,
+      floatingActionButton: canStart ? primaryFab(t('New message'), icon: const Icon(Icons.edit_outlined), onPressed: start) : null,
       body: Loader<List>(
         reloadKey: version,
         load: () async {

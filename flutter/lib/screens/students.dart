@@ -24,7 +24,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: import, icon: const Icon(Icons.upload_file), label: Text(t('Import students'))) : null,
+        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? primaryFab(t('Import students'), icon: const Icon(Icons.upload_file), onPressed: import) : null,
         body: _body(),
       );
 

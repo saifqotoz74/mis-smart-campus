@@ -147,7 +147,7 @@ class _ExamScreenState extends State<ExamScreen> {
                     ),
                   ]),
                 const SizedBox(height: 16),
-                SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => submit(qs), child: Text(t('Hand in')))),
+                PrimaryAction(t('Hand in'), onPressed: busy ? null : () => submit(qs), expand: true),
               ]);
             },
           ),

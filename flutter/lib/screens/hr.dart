@@ -104,7 +104,7 @@ class _LeaveState extends State<_Leave> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New leave request'))) : null,
+        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? primaryFab(t('New leave request'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _list(),
       );
 

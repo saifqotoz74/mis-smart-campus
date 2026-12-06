@@ -45,7 +45,7 @@ class _GradesScreenState extends State<GradesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWrite && cls != null ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: create, icon: const Icon(Icons.add), label: Text(t('New assessment'))) : null,
+        floatingActionButton: canWrite && cls != null ? primaryFab(t('New assessment'), icon: const Icon(Icons.add), onPressed: create) : null,
         body: Column(children: [
           Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
           Expanded(
@@ -260,14 +260,11 @@ class _ScoresScreenState extends State<ScoresScreen> {
                           top: false,
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: 52,
-                              child: FilledButton.icon(
-                                onPressed: saving || hasProblem ? null : save,
-                                icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
-                                label: Text(tf('Save {n} scores', {'n': changed.length})),
-                              ),
+                            child: PrimaryAction(
+                              tf('Save {n} scores', {'n': changed.length}),
+                              onPressed: saving || hasProblem ? null : save,
+                              expand: true,
+                              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
                             ),
                           ),
                         ),

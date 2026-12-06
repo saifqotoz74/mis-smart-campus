@@ -95,18 +95,40 @@ class _ApprovalsState extends State<_Approvals> {
       load: () async => (await widget.api.call('GET', '/approvals')) as Map,
       builder: (c, d, reload) {
         final l = ((d['requests'] as List?) ?? []).cast<Map>();
+        // One filled action on this screen. Asking for a grade change is what this page is opened
+        // for, so that is the primary; a refund is the same shape of request and stays outlined
+        // beside it. A role that can only ask for a refund gets that one filled instead, and a role
+        // that can ask for neither sees no action at all rather than two grey buttons with no rule
+        // between them.
+        final canAskGrade = role == 'teacher' || adm;
+        final canAskRefund = role == 'finance' || adm;
+        final primaryAsk = canAskGrade ? 'grade_change' : (canAskRefund ? 'refund' : null);
+        final primaryLabel = primaryAsk == 'refund' ? t('Ask for refund') : t('Ask for grade change');
+        final primaryIcon = primaryAsk == 'refund' ? Icons.payments_outlined : Icons.edit_note;
+        final otherAsks = <String>[if (canAskGrade && primaryAsk != 'grade_change') 'grade_change', if (canAskRefund && primaryAsk != 'refund') 'refund'];
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
             Text(t('A second person must approve a score change or a refund. You cannot approve your own request.'), style: const TextStyle(color: ink2, fontSize: 13)),
             const SizedBox(height: gapSection),
-            Wrap(spacing: 8, runSpacing: gapCard, children: [
-              if (role == 'teacher' || adm) OutlinedButton(onPressed: () => ask('grade_change'), child: Text(t('Ask for grade change'))),
-              if (role == 'finance' || adm) OutlinedButton(onPressed: () => ask('refund'), child: Text(t('Ask for refund'))),
-            ]),
-            const SizedBox(height: gapSection),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-            if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.fact_check_outlined, text: t('No requests.'))),
+            // An empty list carries the action itself: the one thing that fills it is the one thing
+            // the page is for, so it does not need to be offered twice on the same screen.
+            if (l.isEmpty)
+              EmptyBox(
+                icon: Icons.fact_check_outlined,
+                text: t('No request is waiting for a decision. What you ask for shows up here for a second person to approve.'),
+                actionLabel: primaryAsk == null ? null : primaryLabel,
+                actionIcon: primaryAsk == null ? null : primaryIcon,
+                onAction: primaryAsk == null ? null : () => ask(primaryAsk),
+              )
+            else ...[
+              ActionBar(
+                primary: PrimaryAction(primaryLabel, onPressed: () => ask(primaryAsk!), icon: Icon(primaryIcon)),
+                secondaries: [for (final k in otherAsks) SecondaryAction(k == 'refund' ? t('Ask for refund') : t('Ask for grade change'), onPressed: () => ask(k), icon: Icon(k == 'refund' ? Icons.payments_outlined : Icons.edit_note))],
+              ),
+              const SizedBox(height: gapSection),
+            ],
             for (final r in l)
               Padding(
                 padding: const EdgeInsets.only(bottom: gapCard),
@@ -116,7 +138,7 @@ class _ApprovalsState extends State<_Approvals> {
                   trailing: Pill(t('${r['status']}'), color: r['status'] == 'approved' ? okColor : r['status'] == 'rejected' ? badColor : warnColor),
                   lines: ['${r['reason'] ?? ''} · ${atomName('${r['requested_name'] ?? ''}')}${r['decided_name'] == null ? '' : ' · ${atomName('${r['decided_name']}')}'}'],
                   footer: (adm && r['status'] == 'pending')
-                      ? Row(children: [FilledButton(onPressed: () => decide(r, 'approved'), child: Text(t('Approve'))), const SizedBox(width: 8), OutlinedButton(onPressed: () => decide(r, 'rejected'), child: Text(t('Reject')))])
+                      ? ActionBar(primary: PrimaryAction(t('Approve'), onPressed: () => decide(r, 'approved'), icon: const Icon(Icons.check)), secondaries: [SecondaryAction(t('Reject'), onPressed: () => decide(r, 'rejected'), icon: const Icon(Icons.close))])
                       : null,
                 ),
               ),
@@ -190,7 +212,7 @@ class _AskScreenState extends State<AskScreen> {
         TextField(controller: reason, decoration: deco('Reason')),
         if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
         const SizedBox(height: 16),
-        SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : send, child: Text(t('Send for approval')))),
+        PrimaryAction(t('Send for approval'), onPressed: busy ? null : send, expand: true),
       ]),
     );
   }
@@ -259,10 +281,16 @@ class _VisitorsState extends State<_Visitors> {
           child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
             Row(children: [
               Expanded(child: Text(tf('Today: {n} inside', {'n': '${d['inside'] ?? 0}'}), style: const TextStyle(fontWeight: FontWeight.w700))),
-              if (adm) FilledButton.icon(onPressed: checkIn, icon: const DirectionalIcon(Icons.login), label: Text(t('Check in a visitor'))),
+              if (adm) PrimaryAction(t('Check in a visitor'), onPressed: checkIn, icon: const DirectionalIcon(Icons.login)),
             ]),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-            if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.groups_outlined, text: t('No visitors today.'))),
+            if (l.isEmpty)
+              EmptyBox(
+                icon: Icons.groups_outlined,
+                text: t('Nobody is signed in at the gate today.'),
+                actionLabel: adm ? t('Check in a visitor') : null,
+                onAction: adm ? checkIn : null,
+              ),
             for (final x in l)
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                 icon: Icons.badge_outlined,
@@ -307,7 +335,13 @@ class _AlumniState extends State<_Alumni> {
             load: () async => (await widget.api.call('GET', '/alumni?q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['alumni'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No graduated students found.'));
+              if (l.isEmpty) {
+                return EmptyBox(
+                  icon: Icons.school_outlined,
+                  text: q.isEmpty ? t('No graduated student is recorded yet.') : t('Nothing matches this search.'),
+                  onClear: q.isEmpty ? null : () => setState(() => q = ''),
+                );
+              }
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance), children: [

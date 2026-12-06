@@ -150,15 +150,9 @@ class _LoansState extends State<_Loans> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        TabBand(
-          child: SizedBox(
-            height: 52,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-              for (final s in const [('open', 'On loan'), ('overdue', 'Overdue'), ('fines', 'Unpaid fines'), ('all', 'All')])
-                Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(t(s.$2)), selected: st == s.$1, onSelected: (_) => setState(() => st = s.$1))),
-            ]),
-          ),
-        ),
+        ChipBand(children: [
+          for (final s in const [('open', 'On loan'), ('overdue', 'Overdue'), ('fines', 'Unpaid fines'), ('all', 'All')]) ChoiceChip(label: Text(t(s.$2)), selected: st == s.$1, onSelected: (_) => setState(() => st = s.$1)),
+        ]),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$st-$version',
@@ -268,9 +262,9 @@ class _DeskState extends State<_Desk> {
           if (done != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineOk(done!)),
         ]),
         const SizedBox(height: 16),
-        SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : () => go(true), icon: const DirectionalIcon(Icons.logout), label: Text(t('Check out')))),
+        PrimaryAction(t('Check out'), onPressed: busy ? null : () => go(true), icon: const DirectionalIcon(Icons.logout), expand: true),
         const SizedBox(height: 10),
-        SizedBox(height: 52, child: OutlinedButton.icon(onPressed: busy ? null : () => go(false), icon: const DirectionalIcon(Icons.login), label: Text(t('Return')))),
+        SecondaryAction(t('Return'), onPressed: busy ? null : () => go(false), icon: const DirectionalIcon(Icons.login), expand: true),
       ]);
 }
 

@@ -46,7 +46,7 @@ class _ProcureScreenState extends State<ProcureScreen> {
       length: showMore ? 3 : 1,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canRequest(role) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: newRequest, icon: const Icon(Icons.add), label: Text(t('New request'))) : null,
+        floatingActionButton: canRequest(role) ? primaryFab(t('New request'), icon: const Icon(Icons.add), onPressed: newRequest) : null,
         body: Column(children: [
           if (showMore) TabBand(child: TabBar(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))])),
           Expanded(
@@ -166,7 +166,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           TextField(controller: reason, decoration: deco('Reason')),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : submit, child: Text(t('Send request')))),
+          PrimaryAction(t('Send request'), onPressed: busy ? null : submit, expand: true),
         ]),
       );
 }
@@ -288,11 +288,11 @@ class _RequestScreenState extends State<RequestScreen> {
               if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
               if (adm && (st == 'pending' || st == 'pending_l2')) Row(children: [
-                Expanded(child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => approve(p), child: Text(t('Approve'))))),
+                Expanded(child: PrimaryAction(t('Approve'), onPressed: busy ? null : () => approve(p), expand: true)),
                 const SizedBox(width: 12),
-                Expanded(child: SizedBox(height: 52, child: OutlinedButton(onPressed: busy ? null : reject, child: Text(t('Reject'))))),
+                Expanded(child: SecondaryAction(t('Reject'), onPressed: busy ? null : reject, expand: true)),
               ]),
-              if (adm && st == 'approved') SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : order, child: Text(t('Create order')))),
+              if (adm && st == 'approved') PrimaryAction(t('Create order'), onPressed: busy ? null : order, expand: true),
             ]);
           },
         ),

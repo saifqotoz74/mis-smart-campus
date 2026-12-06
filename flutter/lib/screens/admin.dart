@@ -57,7 +57,7 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+        floatingActionButton: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? primaryFab(t('Add'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _body(),
       );
 

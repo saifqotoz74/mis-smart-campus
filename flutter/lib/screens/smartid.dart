@@ -91,7 +91,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canIssueCard(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: issue, icon: const Icon(Icons.badge), label: Text(t('Issue a card'))) : null,
+        floatingActionButton: canIssueCard(widget.api.user?['role'] as String?) ? primaryFab(t('Issue a card'), icon: const Icon(Icons.badge), onPressed: issue) : null,
         body: _list(),
       );
 

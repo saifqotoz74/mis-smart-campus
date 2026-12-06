@@ -139,7 +139,7 @@ class _PlansState extends State<_Plans> {
     final teacher = role == 'teacher', rev = isReviewer(role);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: teacher ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('New lesson plan'))) : null,
+      floatingActionButton: teacher ? primaryFab(t('New lesson plan'), icon: const Icon(Icons.add), onPressed: () => edit()) : null,
       body: Loader<Map>(
         reloadKey: v,
         load: () async => (await widget.api.call('GET', '/lesson-plans')) as Map,
@@ -276,7 +276,7 @@ class _PlanFormState extends State<PlanForm> {
           TextField(controller: hw, decoration: deco('Homework')),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
+          PrimaryAction(t('Save'), onPressed: busy ? null : save, expand: true),
         ]),
       );
 }

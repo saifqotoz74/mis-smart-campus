@@ -55,7 +55,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     final w = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: w ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+      floatingActionButton: w ? primaryFab(t('Add'), icon: const Icon(Icons.add), onPressed: add) : null,
       body: _body(w),
     );
   }

@@ -97,7 +97,7 @@ class _HiringTabState extends State<HiringTab> {
     final admin = canDecideLeave(widget.api.user?['role'] as String?);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: admin ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: () => open(openingForm(widget.api)), icon: const Icon(Icons.add), label: Text(t('New opening'))) : null,
+      floatingActionButton: admin ? primaryFab(t('New opening'), icon: const Icon(Icons.add), onPressed: () => open(openingForm(widget.api))) : null,
       body: Loader<Map>(
         reloadKey: rev,
         load: () async => (await widget.api.call('GET', '/openings')) as Map,
@@ -254,12 +254,9 @@ class _TrainingTabState extends State<TrainingTab> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: admin
-          ? FloatingActionButton.extended(
-              onPressed: () async {
-                if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => trainingForm(widget.api)))) == true && mounted) setState(() => rev++);
-              },
-              icon: const Icon(Icons.add),
-              label: Text(t('New training')))
+          ? primaryFab(t('New training'), icon: const Icon(Icons.add), onPressed: () async {
+              if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => trainingForm(widget.api)))) == true && mounted) setState(() => rev++);
+            })
           : null,
       body: Loader<Map>(
         reloadKey: rev,
@@ -389,12 +386,9 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${widget.employee['full_name']}')),
       floatingActionButton: admin
-          ? FloatingActionButton.extended(
-              onPressed: () async {
-                if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => reviewForm(widget.api, id)))) == true && mounted) setState(() => rev++);
-              },
-              icon: const Icon(Icons.rate_review_outlined),
-              label: Text(t('New review')))
+          ? primaryFab(t('New review'), icon: const Icon(Icons.rate_review_outlined), onPressed: () async {
+              if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => reviewForm(widget.api, id)))) == true && mounted) setState(() => rev++);
+            })
           : null,
       body: Loader<List<Map>>(
         reloadKey: rev,

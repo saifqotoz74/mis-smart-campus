@@ -133,7 +133,7 @@ class _QuizScreenState extends State<QuizScreen> {
       for (var i = 0; i < qs.length; i++) _question(i, qs[i]),
       if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       const SizedBox(height: gapCard),
-      SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => submit(), child: Text(t('Hand in')))),
+      PrimaryAction(t('Hand in'), onPressed: busy ? null : () => submit(), expand: true),
     ]);
   }
 
@@ -181,7 +181,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 : [x['chosen'] == null ? t('Not answered') : '${((x['options'] as List)[x['chosen'] as int])}', if (x['chosen'] != null && x['correct_index'] != null && x['right'] != true) '${t('Correct answer')}: ${(x['options'] as List)[x['correct_index'] as int]}'],
           )),
       const SizedBox(height: gapCard),
-      SizedBox(height: 52, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Done')))),
+      PrimaryAction(t('Done'), onPressed: () => Navigator.pop(context), expand: true),
     ]);
   }
 }
