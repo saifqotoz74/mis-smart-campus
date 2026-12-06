@@ -135,7 +135,7 @@ class _LoansState extends State<_Loans> {
   int version = 0;
 
   Future<void> finePaid(Map l) async {
-    final ok = await confirm(context, t('Mark fine as paid?'), '${l['full_name']} · ${money(l['fine_cents'] as num?)}', ok: t('Mark as paid'));
+    final ok = await confirm(context, t('Mark fine as paid?'), '${atomName('${l['full_name']}')} · ${money(l['fine_cents'] as num?)}', ok: t('Mark as paid'));
     if (!ok) return;
     try {
       await widget.api.call('POST', '/loans/${l['id']}/fine-paid', body: {});
@@ -183,7 +183,7 @@ class _LoansState extends State<_Loans> {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${x['full_name']} · ${x['barcode']}', style: const TextStyle(color: ink2)),
+                          Text('${atomName('${x['full_name']}')} · ${x['barcode']}', style: const TextStyle(color: ink2)),
                         ])),
                       ]),
                       const Divider(height: 28),

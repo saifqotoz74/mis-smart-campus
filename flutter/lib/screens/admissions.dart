@@ -223,7 +223,7 @@ class _EnrollBoxState extends State<EnrollBox> {
 
   Future<void> enroll(List<Map> opts) async {
     final c = opts.firstWhere((x) => x['id'] == cls);
-    final ok = await confirm(context, 'Enroll this child?', '${widget.app['applicant_name']} · ${c['grade_name']} ${c['name']}. ${t('This creates the student record and a guardian record.')}', ok: 'Enroll');
+    final ok = await confirm(context, 'Enroll this child?', '${atomName('${widget.app['applicant_name']}')} · ${c['grade_name']} ${c['name']}. ${t('This creates the student record and a guardian record.')}', ok: 'Enroll');
     if (!ok) return;
     setState(() {
       busy = true;

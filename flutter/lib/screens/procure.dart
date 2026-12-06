@@ -391,7 +391,7 @@ class _SuppliersState extends State<_Suppliers> {
                     tint: infoTint,
                     iconColor: infoColor,
                     title: '${s['name']}',
-                    lines: [[s['contact'], s['phone'], s['email']].where((x) => x != null && '$x'.isNotEmpty).join(' · '), tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
+                    lines: [[atomName('${s['contact'] ?? ''}'), s['phone'], s['email']].where((x) => x != null && '$x'.isNotEmpty).join(' · '), tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
                     trailing: s['on_time_percent'] == null ? Text(t('No deliveries yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor, icon: ((s['on_time_percent'] as num) >= 80) ? Icons.check_circle : Icons.schedule),
                   )),
             ]),

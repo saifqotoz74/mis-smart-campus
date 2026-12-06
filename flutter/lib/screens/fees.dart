@@ -189,7 +189,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                       child: Row(children: [
                         const Icon(Icons.check_circle_outline, color: okColor, size: 20),
                         const SizedBox(width: 10),
-                        Expanded(child: Text('${niceDay('${p['paid_on']}')} · ${t(_cap('${p['method']}'))}${p['received_by_name'] != null ? ' · ${p['received_by_name']}' : ''}')),
+                        Expanded(child: Text('${niceDay('${p['paid_on']}')} · ${t(_cap('${p['method']}'))}${p['received_by_name'] != null ? ' · ${atomName('${p['received_by_name']}')}' : ''}')),
                         Text(money(p['amount_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700)),
                       ]),
                     ),

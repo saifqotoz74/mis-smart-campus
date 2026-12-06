@@ -80,7 +80,7 @@ class _LeaveState extends State<_Leave> {
   String? err;
 
   Future<void> decide(Map l, String status) async {
-    final ok = await confirm(context, status == 'approved' ? 'Approve this leave?' : 'Reject this leave?', '${l['full_name']} · ${dateRangeText('${l['from_on']}', '${l['to_on']}')}', ok: status == 'approved' ? 'Approve' : 'Reject');
+    final ok = await confirm(context, status == 'approved' ? 'Approve this leave?' : 'Reject this leave?', '${atomName('${l['full_name']}')} · ${dateRangeText('${l['from_on']}', '${l['to_on']}')}', ok: status == 'approved' ? 'Approve' : 'Reject');
     if (!ok) return;
     try {
       await widget.api.call('POST', '/leave/${l['id']}/decide', body: {'status': status});

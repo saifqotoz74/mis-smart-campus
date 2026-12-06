@@ -159,7 +159,7 @@ class _PlansState extends State<_Plans> {
                         Expanded(child: Text('${p['topic']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${p['status']}'), color: p['status'] == 'approved' ? okColor : p['status'] == 'returned' ? badColor : p['status'] == 'submitted' ? warnColor : ink2),
                       ]),
-                      Text([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${p['grade_name']} ${p['class_name']}', p['subject_name'], if (rev) p['teacher_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
+                      Text([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${p['grade_name']} ${p['class_name']}', p['subject_name'], if (rev) atomName('${p['teacher_name']}')].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
                       if ('${p['objectives'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['objectives']}')),
                       if ('${p['review_note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Reviewer')}: ${p['review_note']}', style: const TextStyle(color: warnColor))),
                       Padding(

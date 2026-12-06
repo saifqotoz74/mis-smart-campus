@@ -166,7 +166,7 @@ class _MyEventsState extends State<_MyEvents> {
 
   Future<void> act(Map e, Map child, bool register) async {
     if (!register) {
-      final ok = await confirm(context, t('Cancel registration?'), '${child['full_name']} · ${e['title']}', ok: t('Yes'));
+      final ok = await confirm(context, t('Cancel registration?'), '${atomName('${child['full_name']}')} · ${e['title']}', ok: t('Yes'));
       if (!ok) return;
     }
     try {

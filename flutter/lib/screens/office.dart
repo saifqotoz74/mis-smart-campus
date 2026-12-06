@@ -114,7 +114,7 @@ class _ApprovalsState extends State<_Approvals> {
                   icon: r['kind'] == 'refund' ? Icons.payments_outlined : Icons.edit_note,
                   title: _title(r),
                   trailing: Pill(t('${r['status']}'), color: r['status'] == 'approved' ? okColor : r['status'] == 'rejected' ? badColor : warnColor),
-                  lines: ['${r['reason'] ?? ''} · ${r['requested_name'] ?? ''}${r['decided_name'] == null ? '' : ' · ${r['decided_name']}'}'],
+                  lines: ['${r['reason'] ?? ''} · ${atomName('${r['requested_name'] ?? ''}')}${r['decided_name'] == null ? '' : ' · ${atomName('${r['decided_name']}')}'}'],
                   footer: (adm && r['status'] == 'pending')
                       ? Row(children: [FilledButton(onPressed: () => decide(r, 'approved'), child: Text(t('Approve'))), const SizedBox(width: 8), OutlinedButton(onPressed: () => decide(r, 'rejected'), child: Text(t('Reject')))])
                       : null,

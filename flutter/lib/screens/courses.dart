@@ -43,7 +43,7 @@ class CoursesScreen extends StatelessWidget {
                           if (x['certificate'] == true) Pill(t('Certificate'), color: okColor, icon: Icons.workspace_premium_outlined),
                         ]),
                         const SizedBox(height: 4),
-                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${x['student_name']}' : ''}', style: const TextStyle(color: ink2, fontSize: 12)),
+                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${atomName('${x['student_name']}')}' : ''}', style: const TextStyle(color: ink2, fontSize: 12)),
                         if (p != null) ...[
                           const SizedBox(height: 10),
                           ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (p / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),

@@ -100,6 +100,11 @@ String niceDate(String raw) {
   return '${d.day}$_nbsp$m$_nbsp${d.year}';
 }
 
+/// A person's name as one unbreakable run, the way a date is: in a line that also carries other
+/// values the name moves to the next line whole instead of splitting, and a title travels with it
+/// ("أ. منى حسن" never leaves «حسن» alone on the next line).
+String atomName(String s) => s.trim().replaceAll(' ', _nbsp);
+
 /// A day something happened or is due. "Today" is right here, and wrong for a period.
 String niceDay(String raw) {
   final d = DateTime.tryParse(raw)?.toLocal();
