@@ -71,7 +71,12 @@ class NotificationBellState extends State<NotificationBell> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsScreen(api: widget.api)));
         refresh();
       },
-      icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+      // The badge used to run into the translate icon and clip at two digits.
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        label: Text(unread > 99 ? '99+' : '$unread', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, height: 1.1)),
+        child: const Icon(Icons.notifications_outlined),
+      ),
     );
   }
 }
