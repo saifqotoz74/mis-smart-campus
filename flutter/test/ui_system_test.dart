@@ -1,0 +1,160 @@
+// The three rules this branch is about, checked on every screen that takes an API: one filled
+// action per region, an empty state that says something, and a layout that survives a larger
+// system text. Every screen here answers with empty lists, which is the state the owner
+// complained about, so the empty state is what is on screen at 1.0, 1.3 and 1.6.
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mis_campus/api.dart';
+import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/theme.dart';
+import 'package:mis_campus/ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:mis_campus/screens/academics.dart';
+import 'package:mis_campus/screens/account.dart';
+import 'package:mis_campus/screens/admin.dart';
+import 'package:mis_campus/screens/admissions.dart';
+import 'package:mis_campus/screens/attendance.dart';
+import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/cafeteria.dart';
+import 'package:mis_campus/screens/chat.dart';
+import 'package:mis_campus/screens/clinic.dart';
+import 'package:mis_campus/screens/comms.dart';
+import 'package:mis_campus/screens/courses.dart';
+import 'package:mis_campus/screens/events.dart';
+import 'package:mis_campus/screens/exams.dart';
+import 'package:mis_campus/screens/fees.dart';
+import 'package:mis_campus/screens/grades.dart';
+import 'package:mis_campus/screens/home.dart';
+import 'package:mis_campus/screens/homework.dart';
+import 'package:mis_campus/screens/hr.dart';
+import 'package:mis_campus/screens/hr_plus.dart';
+import 'package:mis_campus/screens/inventory.dart';
+import 'package:mis_campus/screens/library.dart';
+import 'package:mis_campus/screens/lmsstats.dart';
+import 'package:mis_campus/screens/notifications.dart';
+import 'package:mis_campus/screens/office.dart';
+import 'package:mis_campus/screens/payroll_edit.dart';
+import 'package:mis_campus/screens/portal.dart';
+import 'package:mis_campus/screens/procure.dart';
+import 'package:mis_campus/screens/questions.dart';
+import 'package:mis_campus/screens/smartid.dart';
+import 'package:mis_campus/screens/students.dart';
+import 'package:mis_campus/screens/teaching.dart';
+import 'package:mis_campus/screens/timetable.dart';
+import 'package:mis_campus/screens/transport.dart';
+
+/// Every list comes back empty. That is the point: the empty state is the screen.
+///
+/// The nine keys a screen reads without a null check get an empty list, and the two it reads as a
+/// map get an empty map, so a screen that assumes the server always sends a list still renders
+/// its empty state here instead of throwing.
+const _listKeys = ['alerts', 'classes', 'messages', 'notifications', 'options', 'questions', 'roster', 'students', 'subjects', 'terms', 'threads', 'years'];
+const _mapKeys = ['certificate', 'student'];
+
+Api emptyApi(String role) {
+  final empty = <String, Object?>{for (final k in _listKeys) k: <Object?>[], for (final k in _mapKeys) k: <String, Object?>{}};
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    final body = <String, Object?>{...empty};
+    if (p == '/dashboard') body['students'] = 312;
+    return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'Nour', 'id': 1, 'branch_id': 2};
+  return api;
+}
+
+Future<void> bootScale(WidgetTester t, Widget w, {required double scale, required bool ar}) async {
+  SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+  await t.binding.setSurfaceSize(const Size(360, 800));
+  await t.pumpWidget(MaterialApp(
+    theme: buildTheme(I18n.i.ar),
+    builder: (c, ch) => MediaQuery(
+      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
+    ),
+    home: Scaffold(body: w),
+  ));
+  await t.pumpAndSettle();
+}
+
+typedef ScreenBuilder = Widget Function(Api);
+
+final screens = <String, ScreenBuilder>{
+  'home': (a) => HomeScreen(api: a),
+  'students': (a) => StudentsScreen(api: a),
+  'attendance': (a) => AttendanceScreen(api: a),
+  'grades': (a) => GradesScreen(api: a),
+  'courses': (a) => CoursesScreen(api: a),
+  'my homework': (a) => MyHomeworkScreen(api: a),
+  'homework': (a) => HomeworkScreen(api: a),
+  'timetable': (a) => TimetableScreen(api: a),
+  'fees': (a) => FeesScreen(api: a),
+  'chat': (a) => ChatScreen(api: a),
+  'library': (a) => LibraryScreen(api: a),
+  'my library': (a) => MyLibraryScreen(api: a),
+  'events': (a) => EventsScreen(api: a),
+  'clinic': (a) => ClinicScreen(api: a),
+  'admissions': (a) => AdmissionsScreen(api: a),
+  'cafeteria': (a) => CafeteriaScreen(api: a),
+  'transport': (a) => TransportScreen(api: a),
+  'my exams': (a) => MyExamsScreen(api: a),
+  'questions': (a) => QuestionsScreen(api: a),
+  'comms': (a) => CommsScreen(api: a),
+  'portal': (a) => PortalScreen(api: a),
+  'bi': (a) => BiScreen(api: a),
+  'inventory': (a) => InventoryScreen(api: a),
+  'smart id': (a) => SmartIdScreen(api: a),
+  'procurement': (a) => ProcureScreen(api: a),
+  'lms stats': (a) => LmsStatsScreen(api: a),
+  'hr': (a) => HrScreen(api: a),
+  'office': (a) => OfficeScreen(api: a),
+  'academics': (a) => AcademicsScreen(api: a),
+  'admin': (a) => AdminScreen(api: a),
+  'teaching': (a) => TeachingScreen(api: a),
+  'notifications': (a) => NotificationsScreen(api: a),
+  'payroll': (a) => PayrollTab(api: a),
+};
+
+void main() {
+  // 1.3 and 1.6 are the two scales the owner asked for, in both languages, at 360 wide.
+  for (final e in screens.entries) {
+    testWidgets('${e.key}: lays out at 1.3x and 1.6x, both languages, and its empty state speaks', (t) async {
+      for (final scale in [1.3, 1.6]) {
+        for (final ar in [false, true]) {
+          await bootScale(t, e.value(emptyApi('branch_admin')), scale: scale, ar: ar);
+          final ex = t.takeException();
+          expect(ex, isNull, reason: '${e.key} at ${scale}x (ar=$ar): $ex');
+          for (final el in find.byType(EmptyBox).evaluate()) {
+            final box = el.widget as EmptyBox;
+            expect(box.text.trim().split(RegExp(r'\s+')).length, greaterThan(2), reason: '${e.key} (ar=$ar) prints "${box.text}" for an empty list, which is a bare word and not a sentence');
+          }
+          await t.pumpWidget(const SizedBox());
+          await t.pumpAndSettle();
+        }
+      }
+    });
+  }
+
+  for (final e in screens.entries) {
+    testWidgets('${e.key}: one filled action on the screen, for every role', (t) async {
+      for (final role in ['super_admin', 'branch_admin', 'teacher', 'finance', 'parent', 'student']) {
+        await bootScale(t, e.value(emptyApi(role)), scale: 1.0, ar: false);
+        // A screen that failed to load shows Retry instead of its own actions; that is the error
+        // state, not a design decision about weight, so it is not counted here.
+        if (find.byType(ErrorBox).evaluate().isEmpty) {
+          final body = find.descendant(of: find.byType(Scaffold), matching: find.byType(FilledButton));
+          expect(body.evaluate().length, lessThanOrEqualTo(1), reason: '${e.key} ($role) shows ${body.evaluate().length} filled actions at once');
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+}
