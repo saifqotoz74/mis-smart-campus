@@ -873,4 +873,7 @@ const Map<String, String> arExtra = {
   "Years, classes and subjects": "الأعوام والصفوف والمواد",
   "Users and branches": "المستخدمون والفروع",
   "My details and cards": "بياناتي وبطاقاتي",
+  "Starts": "تبدأ",
+  "Ends": "تنتهي",
+  "{a} to {b}": "من {a} إلى {b}",
 };

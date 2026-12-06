@@ -80,7 +80,7 @@ class _LeaveState extends State<_Leave> {
   String? err;
 
   Future<void> decide(Map l, String status) async {
-    final ok = await confirm(context, status == 'approved' ? 'Approve this leave?' : 'Reject this leave?', '${l['full_name']} · ${niceDay('${l['from_on']}')} - ${niceDay('${l['to_on']}')}', ok: status == 'approved' ? 'Approve' : 'Reject');
+    final ok = await confirm(context, status == 'approved' ? 'Approve this leave?' : 'Reject this leave?', '${l['full_name']} · ${dateRangeText('${l['from_on']}', '${l['to_on']}')}', ok: status == 'approved' ? 'Approve' : 'Reject');
     if (!ok) return;
     try {
       await widget.api.call('POST', '/leave/${l['id']}/decide', body: {'status': status});
@@ -131,7 +131,7 @@ class _LeaveState extends State<_Leave> {
                         Pill(t('${x['status']}'), icon: x['status'] == 'approved' ? Icons.check_circle_outline : x['status'] == 'rejected' ? Icons.cancel_outlined : Icons.schedule, color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
                       const SizedBox(height: gapCard),
-                      Text('${t('${x['kind']}')} · ${niceDay('${x['from_on']}')} - ${niceDay('${x['to_on']}')}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
+                      Text('${t('${x['kind']}')} · ${dateRangeText('${x['from_on']}', '${x['to_on']}')}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
                       if (can && x['status'] == 'pending')
                         Padding(
                           padding: const EdgeInsets.only(top: 8),

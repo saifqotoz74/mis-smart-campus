@@ -227,6 +227,10 @@ String niceMonth(String raw) {
   return '${(I18n.i.ar ? _monthsAr : _monthsEn)[m - 1]} $y';
 }
 
+/// A date range as a sentence: «من 1 سبتمبر 2026 إلى 30 يونيو 2027». A dash between two dates wraps
+/// inside a narrow card and the break reads as two numbers, so a range is never printed as "a - b".
+String dateRangeText(String from, String to) => tf('{a} to {b}', {'a': niceDay(from), 'b': niceDay(to)});
+
 String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 DateTime? parseYmd(String? s) => s == null ? null : DateTime.tryParse(s);
 
@@ -361,6 +365,20 @@ class MetaLine extends StatelessWidget {
         Text(label, style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w500)),
         const SizedBox(width: 8),
         Text(value, style: valueStyle ?? const TextStyle(fontSize: 13.5, color: ink)),
+      ]);
+}
+
+/// A date range as two labelled lines, one per end. At 360 a card leaves about 232dp for text, less
+/// than one line of two spelled dates, so a range gets a line per end instead of fighting the width.
+class DateRange extends StatelessWidget {
+  const DateRange(this.from, this.to, {super.key, this.icon});
+  final String from, to;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        MetaLine(t('Starts'), niceDay(from), icon: icon),
+        const SizedBox(height: 6),
+        MetaLine(t('Ends'), niceDay(to), icon: icon),
       ]);
 }
 

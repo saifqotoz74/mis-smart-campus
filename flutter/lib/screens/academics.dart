@@ -77,7 +77,8 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                 icon: Icons.calendar_month_outlined,
                 title: '${y['name']}',
-                lines: ['${niceDay('${y['starts_on']}')} - ${niceDay('${y['ends_on']}')}', if (((y['terms'] as List?) ?? []).isNotEmpty) ((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')],
+                lines: [if (((y['terms'] as List?) ?? []).isNotEmpty) ((y['terms'] as List).cast<Map>()).map((x) => x['name']).join(', ')],
+                meta: DateRange('${y['starts_on']}', '${y['ends_on']}'),
                 trailing: y['current'] == true || y['current'] == 1 ? Pill(t('Current'), color: okColor, icon: Icons.check_circle) : w ? OutlinedButton(onPressed: () => makeCurrent(y), child: Text(t('Make current'))) : null,
               )),
             SectionTitle(t('Grade levels')),
