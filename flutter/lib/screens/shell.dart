@@ -243,7 +243,7 @@ class _ShellState extends State<Shell> {
               // whatever the sheet's height. A spacer above them cannot do it: the column is mainAxisSize.min and
               // the sheet is anchored at the bottom, so extra height only makes the sheet taller and the footer
               // stays on its bottom edge. Capping the height alone does not move it either, for the same reason.
-              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8 + 78),
+              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8 + navBarHeight),
               child: Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
                 const SizedBox(width: 12),
