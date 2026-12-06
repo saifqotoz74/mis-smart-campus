@@ -227,9 +227,13 @@ class _ShellState extends State<Shell> {
             Flexible(
               child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(horizontal: gutter), children: [
                 for (var i = 0; i < sheet.length; i++) _domainRow(c, sheet[i], i == 0, i == sheet.length - 1),
-                if (sheet.isEmpty) const SizedBox(height: sp8),
-                const Divider(height: 24),
-                _menuRow(c, icon: Icons.person_outline, grouped: true, title: t('Account'), subtitle: t('Settings and language'), onTap: () => Navigator.pop(c, 'account')),
+                // The avatar above is the Account entry. A role with nothing left in the
+                // sheet (the parent) keeps the row, so Account is never out of reach.
+                if (sheet.isEmpty) ...[
+                  const SizedBox(height: sp8),
+                  const Divider(height: 24),
+                  _menuRow(c, icon: Icons.person_outline, grouped: true, title: t('Account'), subtitle: t('Settings and language'), onTap: () => Navigator.pop(c, 'account')),
+                ],
               ]),
             ),
             const Divider(height: 16),
@@ -352,7 +356,8 @@ class DomainPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context;
-    return ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, sp24), children: [
+    // 96 clears the floating bar so the last row is never under it.
+    return ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, 96), children: [
       Rise(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, sp12),
