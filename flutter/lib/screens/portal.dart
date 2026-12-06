@@ -87,7 +87,7 @@ class _PortalScreenState extends State<PortalScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(children: [
-                        Text('${r['day']}'),
+                        Text(niceDay('${r['day']}')),
                         const Spacer(),
                         Text(t(switch ('${r['status']}') { 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', _ => 'Excused' }), style: TextStyle(color: switch ('${r['status']}') { 'present' => okColor, 'absent' => badColor, 'late' => warnColor, _ => infoColor }, fontWeight: FontWeight.w600)),
                       ]),
@@ -105,7 +105,7 @@ class _PortalScreenState extends State<PortalScreen> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['description']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                          Text('${t('Due')} ${x['due_on']} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                          Text('${t('Due')} ${niceDay('${x['due_on']}')} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
                         ]),
                       ),
                       Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),
@@ -161,7 +161,7 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              Expanded(child: Text('${x['day']} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
               Text(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
             ]),
           ),

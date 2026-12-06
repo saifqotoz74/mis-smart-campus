@@ -52,7 +52,7 @@ class _StaffEvents extends StatelessWidget {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                          Text('${niceDay('${e['held_on']}')}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                         ])),
                         Pill(t(st.$1), color: st.$2),
                       ]),
@@ -122,7 +122,7 @@ class _EventScreenState extends State<EventScreen> {
                 Panel(children: [
                   Text('${e['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                  Text('${niceDay('${e['held_on']}')}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                   if ('${e['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${e['description']}')),
                   const SizedBox(height: 8),
                   Pill(t(st.$1), color: st.$2),
@@ -202,7 +202,7 @@ class _MyEventsState extends State<_MyEvents> {
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                        Text('${niceDay('${e['held_on']}')}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Row(children: [
                           if (e['attended'] == true) Pill(t('Attended'), color: okColor, icon: Icons.check_circle) else if (e['registered'] == true) Pill(t('Registered'), color: infoColor),

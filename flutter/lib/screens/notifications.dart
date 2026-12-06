@@ -178,7 +178,7 @@ class _NoticeRow extends StatelessWidget {
     final unread = '${x['read_at'] ?? ''}'.isEmpty;
     final (icon, color, tint) = kindStyle('${x['kind'] ?? ''}');
     final raw = '${x['created_at'] ?? ''}';
-    final when = raw.length > 16 ? raw.replaceAll('T', ' ').substring(0, 16) : raw;
+    final when = niceWhen(raw);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Container(
@@ -193,7 +193,7 @@ class _NoticeRow extends StatelessWidget {
               MixedText('${x['title'] ?? ''}', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: unread ? FontWeight.w700 : FontWeight.w500)),
               if ('${x['body'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 2), MixedText('${x['body']}', style: Theme.of(context).textTheme.bodySmall)],
               const SizedBox(height: 4),
-              Text(isoLtr(when), style: Theme.of(context).textTheme.labelSmall),
+              Text(when, style: Theme.of(context).textTheme.labelSmall),
             ]),
           ),
           if (unread) ...[const SizedBox(width: 8), Container(width: 9, height: 9, margin: const EdgeInsets.only(top: 5), decoration: const BoxDecoration(color: brand, shape: BoxShape.circle))],

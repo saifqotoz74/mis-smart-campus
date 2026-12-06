@@ -217,6 +217,15 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 }
 
 String money(num? cents) => cents == null ? '-' : (cents / 100).toStringAsFixed(2);
+/// A month the server sends as YYYY-MM: spelled, so it cannot be read as the year after the month.
+String niceMonth(String raw) {
+  final p = raw.split('-');
+  if (p.length < 2) return raw;
+  final y = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  if (y == null || m == null || m < 1 || m > 12) return raw;
+  return '${(I18n.i.ar ? _monthsAr : _monthsEn)[m - 1]} $y';
+}
+
 String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 DateTime? parseYmd(String? s) => s == null ? null : DateTime.tryParse(s);
 

@@ -105,7 +105,7 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                       if (d != null) setState(() => dob = d);
                     },
                     icon: const Icon(Icons.cake_outlined, size: 18),
-                    label: Text(dob == null ? t('Date of birth') : ymd(dob!)),
+                    label: Text(dob == null ? t('Date of birth') : niceDay(ymd(dob!))),
                   ),
                 ),
                 const SizedBox(width: 12),

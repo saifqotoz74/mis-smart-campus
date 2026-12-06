@@ -53,7 +53,7 @@ class _MyHomeworkScreenState extends State<MyHomeworkScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [Expanded(child: Text('${h['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))), Pill(t(st.$1), color: st.$2, icon: st.$3)]),
                         const SizedBox(height: 4),
-                        Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(fontSize: 13, color: ink2)),
+                        Text('${h['subject_name']} · ${t('Due')} ${niceDay('${h['due_on']}')}', style: const TextStyle(fontSize: 13, color: ink2)),
                         if (h['score'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${t('Score')}: ${h['score']} / ${h['max_score']}', style: const TextStyle(fontWeight: FontWeight.w700, color: okColor))),
                       ]),
                     ),
@@ -115,7 +115,7 @@ class _HandInState extends State<_HandIn> {
       appBar: AppBar(title: Text('${h['title']}')),
       body: ListView(padding: const EdgeInsets.all(gutter), children: [
         Panel(children: [
-          Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(color: ink2)),
+          Text('${h['subject_name']} · ${t('Due')} ${niceDay('${h['due_on']}')}', style: const TextStyle(color: ink2)),
           if ('${h['details'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${h['details']}')),
           if ('${h['rubric'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${t('Rubric')}: ${h['rubric']}')),
         ]),
@@ -207,7 +207,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                                       Expanded(
                                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                           Text('${h['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-                                          Text('${h['subject_name']} · ${t('Due')} ${h['due_on']}', style: const TextStyle(fontSize: 13, color: ink2)),
+                                          Text('${h['subject_name']} · ${t('Due')} ${niceDay('${h['due_on']}')}', style: const TextStyle(fontSize: 13, color: ink2)),
                                         ]),
                                       ),
                                       const Icon(forwardChevron, color: ink3),
@@ -282,7 +282,7 @@ class _NewHomeworkState extends State<_NewHomework> {
                   if (d != null) setState(() => due = d);
                 },
                 icon: const Icon(Icons.event, size: 18),
-                label: Text('${t('Due')}: ${ymd(due)}'),
+                label: Text('${t('Due')}: ${niceDay(ymd(due))}'),
               ),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
               const SizedBox(height: 12),

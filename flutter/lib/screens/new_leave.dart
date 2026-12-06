@@ -74,9 +74,9 @@ class _NewLeaveScreenState extends State<NewLeaveScreen> {
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in const ['annual', 'sick', 'unpaid']) DropdownMenuItem(value: k, child: Text(t(k)))], onChanged: (v) => setState(() => kind = v ?? 'annual')),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(true), icon: const Icon(Icons.event, size: 18), label: Text(from == null ? t('First day') : ymd(from!)))),
+                Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(true), icon: const Icon(Icons.event, size: 18), label: Text(from == null ? t('First day') : niceDay(ymd(from!))))),
                 const SizedBox(width: 12),
-                Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(false), icon: const Icon(Icons.event, size: 18), label: Text(to == null ? t('Last day') : ymd(to!)))),
+                Expanded(child: OutlinedButton.icon(onPressed: () => pickDay(false), icon: const Icon(Icons.event, size: 18), label: Text(to == null ? t('Last day') : niceDay(ymd(to!))))),
               ]),
               const SizedBox(height: 12),
               TextField(controller: reason, maxLength: 200, decoration: InputDecoration(labelText: t('Reason (optional)'), filled: true, fillColor: cardColor)),

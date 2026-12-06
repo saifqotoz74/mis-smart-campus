@@ -47,7 +47,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${e['subject_name']} · ${e['held_on']}', style: const TextStyle(color: ink2)),
+                          Text('${e['subject_name']} · ${niceDay('${e['held_on']}')}', style: const TextStyle(color: ink2)),
                         ])),
                       ]),
                       const Divider(height: 28),

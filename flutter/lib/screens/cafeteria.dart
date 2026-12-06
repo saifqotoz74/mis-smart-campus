@@ -105,7 +105,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                       if (top.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No sales yet.'))),
                       for (final x in top) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.restaurant_outlined, tint: infoTint, iconColor: infoColor, title: '${x['name']}', lines: [money(x['revenue_cents'] as num?)], trailing: Pill('× ${x['qty']}', color: infoColor, icon: Icons.shopping_bag_outlined))),
                       SectionTitle(t('Days')),
-                      for (final x in daily.reversed) RowCard(leading: const Icon(Icons.restaurant_outlined), dense: true, title: Text('${x['day']}'), trailing: Text(money(x['sales_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      for (final x in daily.reversed) RowCard(leading: const Icon(Icons.restaurant_outlined), dense: true, title: Text(niceDay('${x['day']}')), trailing: Text(money(x['sales_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700))),
                     ]),
                   );
                 },

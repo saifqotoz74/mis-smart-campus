@@ -76,7 +76,7 @@ class _PayrollTabState extends State<PayrollTab> {
                     },
                     child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Expanded(child: Text('${r['month']}', style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600))),
+                        Expanded(child: Text(niceMonth('${r['month']}'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600))),
                         Pill(t('${r['status']}'), icon: r['status'] == 'final' ? Icons.lock_outline : Icons.edit_outlined, color: r['status'] == 'final' ? okColor : warnColor),
                       ]),
                       const SizedBox(height: 16),
@@ -106,7 +106,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
   bool get admin => canDecideLeave(widget.api.user?['role'] as String?);
 
   Future<void> finalize(Map run, num total) async {
-    if (!await confirm(context, 'Finalise this payroll?', tf('{m}: net total {n}. It cannot be changed afterwards.', {'m': '${run['month']}', 'n': money(total)}), ok: 'Finalise')) return;
+    if (!await confirm(context, 'Finalise this payroll?', tf('{m}: net total {n}. It cannot be changed afterwards.', {'m': niceMonth('${run['month']}'), 'n': money(total)}), ok: 'Finalise')) return;
     try {
       await widget.api.call('POST', '/payroll/${widget.id}/finalize', body: {});
       if (mounted) setState(() => rev++);
@@ -127,7 +127,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
             final draft = run['status'] == 'draft';
             final total = l.fold<num>(0, (a, p) => a + ((p['net_cents'] as num?) ?? 0));
             return ListView(padding: const EdgeInsets.all(gutter), children: [
-              HeroCard(eyebrow: '${run['month']} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
+              HeroCard(eyebrow: '${niceMonth('${run['month']}')} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
               const SizedBox(height: 12),
               Align(alignment: AlignmentDirectional.centerStart, child: Pill(t('${run['status']}'), icon: draft ? Icons.edit_outlined : Icons.lock_outline, color: draft ? warnColor : okColor)),
               if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: SizedBox(height: 52, child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise'))))),

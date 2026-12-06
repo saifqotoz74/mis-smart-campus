@@ -145,7 +145,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               child: OutlinedButton.icon(
                 onPressed: chooseDay,
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text('${ymd(day)}${today ? '  (${t('Today')})' : ''}'),
+                label: Text(niceDay(ymd(day))),
               ),
             ),
             IconButton(tooltip: t('Next day'), onPressed: today ? null : () => moveDay(1), icon: const Icon(forwardChevron)),

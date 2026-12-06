@@ -177,7 +177,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                 const SizedBox(height: 6),
                 Pill(t(s.$1), color: s.$2),
                 row('Grade', '${a['grade_name']} · ${a['year_name']}'),
-                row('Date of birth', '${a['dob'] ?? ''}'),
+                row('Date of birth', niceDay('${a['dob'] ?? ''}')),
                 row('Guardian', '${a['guardian_name'] ?? ''}'),
                 row('Phone', '${a['guardian_phone'] ?? ''}'),
                 row('Email', '${a['guardian_email'] ?? ''}'),

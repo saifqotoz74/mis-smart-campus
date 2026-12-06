@@ -84,7 +84,7 @@ class _GradesScreenState extends State<GradesScreen> {
                                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                         Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                                         const SizedBox(height: 2),
-                                        Text('${a['subject_name']} · ${t(_cap('${a['kind']}'))} · ${a['held_on']}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                        Text('${a['subject_name']} · ${t(_cap('${a['kind']}'))} · ${niceDay('${a['held_on']}')}', style: const TextStyle(fontSize: 12, color: ink2)),
                                         const SizedBox(height: 6),
                                         Row(children: [
                                           Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
@@ -359,7 +359,7 @@ class _NewAssessmentState extends State<_NewAssessment> {
                   if (d != null) setState(() => on = d);
                 },
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(ymd(on)),
+                label: Text(niceDay(ymd(on))),
               ),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
               const SizedBox(height: 12),

@@ -97,7 +97,7 @@ class _FeesScreenState extends State<FeesScreen> {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text('${x['student_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                  Text('${x['description']} · ${t('Due')} ${x['due_on']}', style: const TextStyle(color: ink2, fontSize: 13.5)),
+                                  Text('${x['description']} · ${t('Due')} ${niceDay('${x['due_on']}')}', style: const TextStyle(color: ink2, fontSize: 13.5)),
                                 ]),
                               ),
                               const SizedBox(width: 12),
@@ -160,7 +160,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Rise(child: Text('${i['student_name']}', style: Theme.of(c).textTheme.headlineSmall)),
                 Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: Text('${i['student_no']} · ${i['description']}', style: const TextStyle(color: ink2)))),
-                Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${i['due_on']}')),
+                Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
                 const SizedBox(height: 8),
                 Align(alignment: AlignmentDirectional.centerStart, child: Pill(t(st.$1), color: st.$2, icon: st.$3)),
                 const SizedBox(height: 12),
@@ -185,7 +185,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                       child: Row(children: [
                         const Icon(Icons.check_circle_outline, color: okColor, size: 20),
                         const SizedBox(width: 10),
-                        Expanded(child: Text('${p['paid_on']} · ${t(_cap('${p['method']}'))}${p['received_by_name'] != null ? ' · ${p['received_by_name']}' : ''}')),
+                        Expanded(child: Text('${niceDay('${p['paid_on']}')} · ${t(_cap('${p['method']}'))}${p['received_by_name'] != null ? ' · ${p['received_by_name']}' : ''}')),
                         Text(money(p['amount_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700)),
                       ]),
                     ),
@@ -253,7 +253,7 @@ class _PaySheetState extends State<_PaySheet> {
               if (d != null) setState(() => on = d);
             },
             icon: const Icon(Icons.event, size: 18),
-            label: Text(ymd(on)),
+            label: Text(niceDay(ymd(on))),
           ),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
           const SizedBox(height: 12),

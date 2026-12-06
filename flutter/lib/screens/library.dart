@@ -111,7 +111,7 @@ class BookScreen extends StatelessWidget {
                 for (final x in copies)
                   RowCard(leading: const Icon(Icons.menu_book_outlined), 
                       title: Text('${x['barcode']}'),
-                      subtitle: x['borrower'] == null ? null : Text('${x['borrower']} · ${t('Due')} ${x['due_on']}'),
+                      subtitle: x['borrower'] == null ? null : Text('${x['borrower']} · ${t('Due')} ${niceDay('${x['due_on']}')}'),
                       trailing: Pill(t(x['status'] == 'available' ? 'Available' : x['status'] == 'loaned' ? 'On loan' : 'Not available'), color: x['status'] == 'available' ? okColor : warnColor),
                     ),
                 if (res.isNotEmpty) SectionTitle(t('Reservations')),
@@ -186,7 +186,7 @@ class _LoansState extends State<_Loans> {
                       ]),
                       const Divider(height: 28),
                       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.calendar_today_outlined, size: 16, color: ink3), const SizedBox(width: 6), Text('${t('Due')} ${x['due_on']}', style: const TextStyle(fontWeight: FontWeight.w600))]),
+                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.calendar_today_outlined, size: 16, color: ink3), const SizedBox(width: 6), Text('${t('Due')} ${niceDay('${x['due_on']}')}', style: const TextStyle(fontWeight: FontWeight.w600))]),
                         if (x['returned_on'] != null) Pill(t('Returned'), icon: Icons.check_circle_outline, color: okColor),
                         if (late) Pill(tf('{n} days late', {'n': '${x['overdue_days']}'}), icon: Icons.schedule, color: badColor),
                         if (fine) Pill('${t('Fine')} ${money(x['fine_cents'] as num?)}', icon: Icons.payments_outlined, color: badColor),
@@ -237,7 +237,7 @@ class _DeskState extends State<_Desk> {
       setState(() {
         busy = false;
         if (checkout) {
-          done = tf('Checked out. Due {d}.', {'d': '${r['due_on']}'});
+          done = tf('Checked out. Due {d}.', {'d': niceDay('${r['due_on']}')});
         } else {
           final fine = ((r['fine_cents'] as num?) ?? 0) > 0;
           done = fine ? tf('Returned {n} days late. Fine {f}.', {'n': '${r['days_late']}', 'f': money(r['fine_cents'] as num?)}) : t('Returned.');
@@ -315,7 +315,7 @@ class _MyLibraryScreenState extends State<MyLibraryScreen> {
                     tint: l['returned_on'] == null && '${l['due_on']}'.compareTo(today) < 0 ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: l['returned_on'] == null && '${l['due_on']}'.compareTo(today) < 0 ? badColor : brandDark,
                     title: '${l['title']}',
-                    lines: ['${t('Due')} ${l['due_on']}'],
+                    lines: ['${t('Due')} ${niceDay('${l['due_on']}')}'],
                     trailing: l['returned_on'] != null
                         ? Pill(t('Returned'), color: okColor, icon: Icons.check_circle)
                         : ('${l['due_on']}'.compareTo(today) < 0 ? Pill(t('Overdue'), color: badColor, icon: Icons.error_outline) : Pill(t('On loan'), color: infoColor, icon: Icons.schedule)),

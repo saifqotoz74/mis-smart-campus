@@ -286,7 +286,7 @@ class _TrainingTabState extends State<TrainingTab> {
                     ]),
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [
-                      Pill('${x['held_on']}', icon: Icons.event_outlined, color: brand),
+                      Pill(niceDay('${x['held_on']}'), icon: Icons.event_outlined, color: brand),
                       Pill(tf('{n} hours', {'n': '${x['hours']}'}), icon: Icons.schedule, color: infoColor),
                     ]),
                     const SizedBox(height: 16),
@@ -337,7 +337,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
                 Text('${tr['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-                MixedText('${tr['provider'] ?? ''}${'${tr['provider'] ?? ''}'.isEmpty ? '' : ' · '}${tr['held_on']} · ${tf('{n} hours', {'n': '${tr['hours']}'})}'),
+                MixedText('${tr['provider'] ?? ''}${'${tr['provider'] ?? ''}'.isEmpty ? '' : ' · '}${niceDay('${tr['held_on']}')} · ${tf('{n} hours', {'n': '${tr['hours']}'})}'),
                 if (admin)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -421,7 +421,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                   tint: infoTint,
                   iconColor: infoColor,
                   title: '${x['title']}',
-                  lines: ['${x['held_on']}${'${x['expires_on'] ?? ''}'.isEmpty ? '' : ' · ${t('Expires')} ${x['expires_on']}'}'],
+                  lines: ['${niceDay('${x['held_on']}')}${'${x['expires_on'] ?? ''}'.isEmpty ? '' : ' · ${t('Expires')} ${niceDay('${x['expires_on']}')}'}'],
                   trailing: Pill(t(x['expired'] == true ? 'Expired' : x['status'] == 'completed' ? 'Completed' : x['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: x['expired'] == true ? badColor : x['status'] == 'completed' ? okColor : infoColor, icon: x['expired'] == true ? Icons.error_outline : x['status'] == 'completed' ? Icons.check_circle : Icons.schedule),
                 )),
           ]);

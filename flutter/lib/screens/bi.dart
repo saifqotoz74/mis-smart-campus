@@ -62,7 +62,8 @@ class BiScreen extends StatelessWidget {
 List<Widget> _executive(Map d) {
   final today = (d['today'] as Map?) ?? {};
   final branches = ((d['by_branch'] as List?) ?? []).cast<Map>();
-  final coll = ((d['collections_by_month'] as List?) ?? []).cast<Map>();
+  // The month arrives as 2026-09: spelled here so no raw date string reaches the chart.
+  final coll = ((d['collections_by_month'] as List?) ?? []).cast<Map>().map((m) => {...m, 'month': niceMonth('${m['month']}')}).toList();
   final maxC = coll.fold<num>(1, (a, x) => ((x['cents'] as num?) ?? 0) > a ? x['cents'] as num : a);
   final fc = (d['forecast'] as Map?) ?? {};
   return [
@@ -140,7 +141,8 @@ List<Widget> _teacher(Map d) {
 }
 
 List<Widget> _finance(Map d) {
-  final months = ((d['months'] as List?) ?? []).cast<Map>();
+  // Same here: the month is spelled before it becomes a label.
+  final months = ((d['months'] as List?) ?? []).cast<Map>().map((m) => {...m, 'month': niceMonth('${m['month']}')}).toList();
   final aging = ((d['aging_cents'] as List?) ?? []).cast<Map>();
   final maxB = months.fold<num>(1, (a, x) => ((x['billed_cents'] as num?) ?? 0) > a ? x['billed_cents'] as num : a);
   final maxA = aging.fold<num>(1, (a, x) => ((x['cents'] as num?) ?? 0) > a ? x['cents'] as num : a);
