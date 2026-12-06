@@ -178,8 +178,13 @@
     if (has('super_admin', 'executive', 'branch_admin', 'finance')) items.push(['finance', 'Finance']);
     if (has('super_admin', 'executive', 'branch_admin')) items.push(['hr', 'HR']);
     if (has('super_admin', 'executive', 'branch_admin', 'principal', 'teacher')) items.push(['warning', 'Early warning']);
-    const cur = sub || items[0][0];
-    const out = h('div', {}, h('h1', {}, 'Dashboards'), needBranch(), tabs('bi', cur === items[0][0] ? '' : cur, items));
+    // A tab someone asks for but cannot open falls back to their first tab instead of a 403.
+    const cur = items.some(([k]) => k === sub) ? sub : items[0][0];
+    // Academic is branch-specific for global roles; Early warning aggregates only for the owner.
+    const branchRequired = isGlobal() && !branchSel && (cur === 'principal' || (cur === 'warning' && !has('super_admin')));
+    const branchPrompt = branchRequired ? h('p', { class: 'note' }, 'Pick one branch first to view this dashboard.') : needBranch();
+    const out = h('div', {}, h('h1', {}, 'Dashboards'), branchPrompt, tabs('bi', cur === items[0][0] ? '' : cur, items));
+    if (branchRequired) return ['bi', out];
     const note = (t) => h('p', { class: 'muted small' }, t);
     if (cur === '') {
       const d = await api('GET', '/bi/executive');
@@ -546,7 +551,7 @@
     const r = d.report, st = d.student, a = r.attendance;
     const commentBlock = (kind, label) => { const c = r.comments[kind]; return h('div', { class: 'rc-comment' }, h('b', {}, label), c ? h('p', {}, c.body, h('span', { class: 'muted small' }, ' ' + (c.author || ''))) : h('p', { class: 'muted' }, 'No comment yet.'),
       r.can_comment[kind] ? h('button', { class: 'btn sm alt noprint', onclick: () => dialogForm(label, [field('Comment (empty removes it)', 'body', { area: true, max: 600, value: c ? c.body : '' })], (v) => api('PUT', '/students/' + id + '/report/comment', { term_id: d.term.id, kind, body: v.body }), 'Save') }, c ? 'Edit' : 'Write') : null); };
-    const scaleBtn = has('super_admin', 'branch_admin') ? h('button', { class: 'btn sm alt noprint', onclick: async () => { const sc = (await api('GET', '/grade-scale' + (isGlobal() && branchSel ? '?branch_id=' + branchSel : ''))).scale; dialogForm('Grade scale', [field('One row per line: letter, minimum percent, grade points', 'scale', { area: true, max: 400, value: sc.map((x) => x.letter + ', ' + x.min_pct + ', ' + x.points).join('\n') })], (v) => api('PUT', '/grade-scale', { branch_id: isGlobal() && branchSel ? Number(branchSel) : undefined, scale: v.scale.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const p = l.split(',').map((x) => x.trim()); return { letter: p[0], min_pct: Number(p[1]), points: Number(p[2]) }; }) }), 'Save scale'); } }, 'Grade scale') : null;
+    const scaleBtn = has('super_admin', 'branch_admin') ? h('button', { class: 'btn sm alt noprint', onclick: async () => { if (isGlobal() && !branchSel) return toast('Pick a branch first: the grade scale is set for each branch.'); const sc = (await api('GET', '/grade-scale' + (isGlobal() && branchSel ? '?branch_id=' + branchSel : ''))).scale; dialogForm('Grade scale', [field('One row per line: letter, minimum percent, grade points', 'scale', { area: true, max: 400, value: sc.map((x) => x.letter + ', ' + x.min_pct + ', ' + x.points).join('\n') })], (v) => api('PUT', '/grade-scale', { branch_id: isGlobal() && branchSel ? Number(branchSel) : undefined, scale: v.scale.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const p = l.split(',').map((x) => x.trim()); return { letter: p[0], min_pct: Number(p[1]), points: Number(p[2]) }; }) }), 'Save scale'); } }, 'Grade scale') : null;
     return [has('parent', 'student') ? 'portal' : 'students', h('div', { class: 'rc' }, h('a', { class: 'noprint', href: has('parent', 'student') ? '#/portal' : '#/student/' + id }, 'Back'),
       h('div', { class: 'rc-head' }, h('div', { class: 'muted small' }, st.branch || ''), h('h1', {}, 'Report card'), h('div', {}, h('b', {}, st.full_name), ' · ' + (st.student_no || '') + (st.class_name ? ' · ' + st.class_name : '')), h('div', { class: 'muted small' }, d.term.name + ' (' + d.term.starts_on + ' to ' + d.term.ends_on + ')')),
       h('div', { class: 'tabs noprint' }, d.terms.map((t) => h('a', { href: '#/report/' + id + '?term=' + t.id, class: t.id === d.term.id ? 'on' : '' }, t.name))),
