@@ -2302,14 +2302,18 @@ void restyle5() {
     });
   }
 
-  test('only ui.dart flips an icon, and nothing picks an icon by direction', () {
-    final byHand = RegExp(r'TextDirection\.rtl\s*\?\s*Icons\.');
-    final flip = RegExp(r'Transform\.flip|flipX:');
+  test('nothing picks a chevron by hand, and only ui.dart flips an icon', () {
+    // The shapes that were in the tree, and the shapes a fix tends to come back as:
+    // a ternary on Directionality, a ternary on a local, a ternary between the two
+    // constants, and a flip wrapped around an icon that already mirrors itself.
+    final chevrons = RegExp(r'\?(?![?.])[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)[^?;:]{0,200}?:[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)');
+    final flips = RegExp(r'Transform\.flip|Transform\.scale|flipX:|flipY:|Matrix4\.[A-Za-z]*[sS]cale|scale\(-1');
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
-      final src = f.readAsStringSync();
-      expect(byHand.hasMatch(src), false, reason: '${f.path} picks an icon by direction; use forwardChevron, backChevron or DirectionalIcon from ui.dart');
+      // One line, so a ternary split over three lines is read as one expression.
+      final src = f.readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+      expect(chevrons.hasMatch(src), false, reason: '${f.path} picks a chevron by hand; use forwardChevron or backChevron from ui.dart');
       if (!f.path.endsWith('lib/ui.dart')) {
-        expect(flip.hasMatch(src), false, reason: '${f.path} flips an icon by hand; use DirectionalIcon from ui.dart');
+        expect(flips.hasMatch(src), false, reason: '${f.path} flips or scales an icon by hand; use DirectionalIcon from ui.dart');
       }
     }
   });
