@@ -138,7 +138,12 @@ class _ShellState extends State<Shell> {
 
   IconData iconOf(String r) => navIcon(r);
 
+  /// The domain page shows exactly what the sheet row promised: the places that are
+  /// not already in the bar, so the count on the row and the rows on the page agree.
   DomainView? domainView(String key) {
+    for (final v in sheetFor(role, perms: perms)) {
+      if (v.domain.key == key) return v;
+    }
     for (final v in domainsFor(role, perms: perms)) {
       if (v.domain.key == key) return v;
     }
