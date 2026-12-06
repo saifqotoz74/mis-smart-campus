@@ -875,5 +875,5 @@ const Map<String, String> arExtra = {
   "My details and cards": "بياناتي وبطاقاتي",
   "Starts": "تبدأ",
   "Ends": "تنتهي",
-  "{a} to {b}": "من {a} إلى {b}",
+  "{a} to {b}": "من\u00A0{a} إلى\u00A0{b}",
 };

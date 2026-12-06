@@ -69,18 +69,22 @@ String serverText(String m) {
   return m;
 }
 
+/// A space that never breaks. Every date this file formats is one unbreakable run, so a narrow row
+/// can only break between two dates, never inside one ("20 ديسمبر" and "2026" cannot be split).
+const _nbsp = '\u00A0';
+
 /// A server timestamp as a person reads it: local time, "today" and "yesterday" spelled out.
 String niceWhen(String iso) {
   final d = DateTime.tryParse(iso)?.toLocal();
   if (d == null) return iso;
   final now = DateTime.now();
   final hh = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  final time = '$hh:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? (I18n.i.ar ? 'ص' : 'am') : (I18n.i.ar ? 'م' : 'pm')}';
+  final time = '$hh:${d.minute.toString().padLeft(2, '0')}$_nbsp${d.hour < 12 ? (I18n.i.ar ? 'ص' : 'am') : (I18n.i.ar ? 'م' : 'pm')}';
   bool same(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
   if (same(now)) return tf('Today {t}', {'t': time});
   if (same(now.subtract(const Duration(days: 1)))) return tf('Yesterday {t}', {'t': time});
   final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
-  return '${d.day} $m ${d.year} · $time';
+  return '${d.day}$_nbsp$m$_nbsp${d.year}$_nbsp· $time';
 }
 
 const _monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -95,7 +99,7 @@ String niceDay(String raw) {
   final now = DateTime.now();
   if (d.year == now.year && d.month == now.month && d.day == now.day) return t('Today');
   final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
-  return '${d.day} $m ${d.year}';
+  return '${d.day}$_nbsp$m$_nbsp${d.year}';
 }
 
 /// The session list stores whatever the client sent as its user agent. A school user needs a word.
@@ -224,11 +228,13 @@ String niceMonth(String raw) {
   if (p.length < 2) return raw;
   final y = int.tryParse(p[0]), m = int.tryParse(p[1]);
   if (y == null || m == null || m < 1 || m > 12) return raw;
-  return '${(I18n.i.ar ? _monthsAr : _monthsEn)[m - 1]} $y';
+  return '${(I18n.i.ar ? _monthsAr : _monthsEn)[m - 1]}$_nbsp$y';
 }
 
 /// A date range as a sentence: «من 1 سبتمبر 2026 إلى 30 يونيو 2027». A dash between two dates wraps
 /// inside a narrow card and the break reads as two numbers, so a range is never printed as "a - b".
+/// Each date is unbreakable and the template glues «من» to the first and «إلى» to the second, so the
+/// only place a range can wrap is between the two dates.
 String dateRangeText(String from, String to) => tf('{a} to {b}', {'a': niceDay(from), 'b': niceDay(to)});
 
 String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
