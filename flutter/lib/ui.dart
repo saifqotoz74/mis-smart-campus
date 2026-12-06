@@ -424,9 +424,15 @@ const IconData backChevron = Icons.chevron_left;
 ///
 /// This is the only place in the app allowed to flip an icon. Material marks most
 /// direction icons as mirroring themselves in right-to-left (`matchTextDirection`),
-/// and those are left alone so the framework mirrors them once. The few that point
-/// somewhere but are not marked are flipped here. Never wrap an icon in a flip
-/// yourself, and never pick a side with Directionality.
+/// and those are left alone so the framework mirrors them once. The few that show a
+/// reading direction without being marked are flipped here. Never wrap an icon in a
+/// flip yourself, and never pick a side with Directionality.
+///
+/// The test is meaning, not shape: an icon that says "onward" or "in" follows the
+/// reader, so login and logout flip. An icon that is a symbol in its own right keeps
+/// the orientation it was drawn in, so play_arrow stays pointing right even in
+/// Arabic: a left-pointing triangle reads as back, and media controls are the same
+/// in every language.
 class DirectionalIcon extends StatelessWidget {
   const DirectionalIcon(this.icon, {super.key, this.size, this.color, this.semanticLabel});
   final IconData icon;
@@ -435,7 +441,7 @@ class DirectionalIcon extends StatelessWidget {
   final String? semanticLabel;
 
   /// Icons that point somewhere but are not marked as mirroring themselves.
-  static const pointsSomewhere = <IconData>[Icons.login, Icons.logout, Icons.play_arrow_rounded];
+  static const pointsSomewhere = <IconData>[Icons.login, Icons.logout];
 
   @override
   Widget build(BuildContext context) {

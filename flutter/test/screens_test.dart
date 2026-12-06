@@ -2320,11 +2320,12 @@ void restyle5() {
 
   for (final ar in [false, true]) {
     testWidgets('directional icons: marked ones are mirrored once, the rest are flipped once (ar=$ar)', (t) async {
-      await bootApp(t, Scaffold(body: Column(children: const [DirectionalIcon(Icons.send), DirectionalIcon(Icons.logout), DirectionalIcon(Icons.chevron_right)])), ar: ar);
+      await bootApp(t, Scaffold(body: Column(children: const [DirectionalIcon(Icons.send), DirectionalIcon(Icons.logout), DirectionalIcon(Icons.play_arrow_rounded), DirectionalIcon(Icons.chevron_right)])), ar: ar);
       bool flipped(Finder icon) => find.ancestor(of: icon, matching: find.byType(Transform)).evaluate().isNotEmpty;
       expect(flipped(find.byIcon(Icons.send)), false, reason: 'send mirrors itself; flipping it again points it backwards');
       expect(flipped(find.byIcon(Icons.chevron_right)), false, reason: 'so does the chevron');
-      expect(flipped(find.byIcon(Icons.logout)), ar, reason: 'logout is not marked, so DirectionalIcon is the one place that flips it');
+      expect(flipped(find.byIcon(Icons.logout)), ar, reason: 'logout says "out", so it follows the reader and DirectionalIcon is the one place that flips it');
+      expect(flipped(find.byIcon(Icons.play_arrow_rounded)), false, reason: 'play is a symbol, not a reading direction: it keeps pointing right in Arabic');
     });
   }
 }
