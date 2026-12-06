@@ -713,6 +713,29 @@ class Pill extends StatelessWidget {
 }
 
 
+
+/// A label and a figure side by side. The gap between them never goes below [minGap] at any scale:
+/// a figure sitting hard against the last letter of its label reads as part of the word.
+class LabelFigureRow extends StatelessWidget {
+  const LabelFigureRow({super.key, required this.label, required this.figure, required this.figureStyle, this.leading, this.leadingGap = 14, this.minGap = sp12, this.figureShare = 0.42});
+  final Widget label;
+  final String figure;
+  final TextStyle figureStyle;
+  final Widget? leading;
+  final double leadingGap, minGap;
+  final double figureShare;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (c, box) => Row(children: [
+        if (leading != null) ...[leading!, SizedBox(width: leadingGap)],
+        Expanded(child: label),
+        SizedBox(width: minGap),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * figureShare),
+          child: FigureText(figure, alignment: AlignmentDirectional.centerEnd, style: figureStyle),
+        ),
+      ]));
+}
+
 /// A row of stat tiles that lays itself out by the width each tile actually gets, not by the text
 /// scale. A tile narrower than [minTileWidth] is not readable, so the row drops to two per line and,
 /// if that is still too narrow, to one. The rule is width, so it holds on a narrow phone at 1.0 as

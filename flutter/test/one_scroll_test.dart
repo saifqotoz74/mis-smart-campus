@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mis_campus/screens/admissions.dart';
 import 'package:mis_campus/screens/clinic.dart';
 import 'package:mis_campus/screens/fees.dart';
+import 'package:mis_campus/screens/grades.dart';
 import 'package:mis_campus/screens/inventory.dart';
 import 'package:mis_campus/screens/library.dart';
 import 'package:mis_campus/screens/office.dart';
@@ -122,6 +123,40 @@ void main() {
       expect(gap, 1, reason: 'there is no page background between the rule and the clipped content');
     });
   }
+
+  testWidgets('grades pins its class picker as one strip over one scroll', (t) async {
+    // The class picker is the control for the list under it, so it is pinned and the assessment
+    // cards scroll under a single rule with a gap, the same as a search field.
+    final api = Api(client: MockClient((r) async {
+      final p = r.url.path.replaceFirst('/api/v1', '');
+      final body = switch (p) {
+        '/classes' => {
+            'classes': [
+              {'id': 1, 'grade_name': 'Grade 10', 'name': 'A', 'enrolled': 28, 'year_id': 1}
+            ]
+          },
+        '/classes/1/assessments' => {
+            'assessments': [
+              for (var i = 1; i <= 6; i++) {'id': i, 'title': 'Algebra quiz $i', 'subject_name': 'Mathematics', 'kind': 'midterm', 'held_on': '2026-11-20', 'scored': 3, 'max_score': 20, 'weight': 10}
+            ]
+          },
+        _ => <String, Object?>{},
+      };
+      return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+    }));
+    api.token = 'x';
+    api.user = {'role': 'teacher', 'name': 'Nour', 'id': 1, 'branch_id': 2};
+    await boot(t, GradesScreen(api: api), ar: false, scale: 1.6);
+    expect(verticalScrolls(t), 1, reason: 'grades has more than one vertical scroll view');
+    final strip = find.byType(PinnedStrip).first;
+    expect(strip, findsOneWidget, reason: 'the class picker is not pinned in a strip');
+    final rules = t
+        .widgetList<DecoratedBox>(find.descendant(of: strip, matching: find.byType(DecoratedBox)))
+        .where((b) => b.decoration is BoxDecoration && (b.decoration as BoxDecoration).border != null)
+        .length;
+    expect(rules, 1, reason: 'the picker strip draws $rules rules, not one');
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('fees scrolls its summary and its invoices as one page', (t) async {
     // One scroll, and dragging it moves the summary under the pinned search field rather than

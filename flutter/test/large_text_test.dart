@@ -155,6 +155,19 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
+    testWidgets('a label and its figure keep a gap at 1.6 in ${ar ? 'Arabic' : 'English'}', (t) async {
+      // A figure hard against the last letter of its label reads as part of the word.
+      final api = apiWith('super_admin', (p) => p == '/dashboard'
+          ? {'students': 312, 'attendance_today': {'present': 280, 'late': 4}, 'open_applications': 4, 'fees_outstanding_cents': 6525000}
+          : {});
+      await boot(t, HomeScreen(api: api), ar: ar, scale: 1.6);
+      final label = t.getRect(find.text(I18n.i.tr('Open applications')));
+      final figure = t.getRect(find.text('4'));
+      final gap = ar ? (label.left - figure.right).abs() : (figure.left - label.right).abs();
+      expect(gap >= 12, isTrue, reason: 'the figure sits ${gap.toStringAsFixed(1)} from its label');
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('a money figure is one line at 1.6 in ${ar ? 'Arabic' : 'English'}', (t) async {
       // A money value that breaks at the decimal point reads as two numbers: "65250." over "00".
       // Every figure renders on one line and shrinks to the width it has.

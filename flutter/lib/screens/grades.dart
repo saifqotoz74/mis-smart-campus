@@ -47,7 +47,9 @@ class _GradesScreenState extends State<GradesScreen> {
         backgroundColor: Colors.transparent,
         floatingActionButton: canWrite && cls != null ? primaryFab(t('New assessment'), icon: const Icon(Icons.add), onPressed: create) : null,
         body: Column(children: [
-          Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
+          // The class picker is the control for the list under it, exactly like a search field, so
+          // it is pinned and it gets the strip's rule and gap.
+          PinnedStrip(child: Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c)))),
           Expanded(
             child: cls == null
                 ? const SizedBox()
