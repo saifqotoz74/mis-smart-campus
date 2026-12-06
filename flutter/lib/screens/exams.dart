@@ -54,7 +54,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
                       Row(children: [
                         const Icon(Icons.help_outline, size: 16, color: ink3),
                         const SizedBox(width: 6),
-                        Expanded(child: Text(tf('{n} questions', {'n': '${e['questions']}'}), style: const TextStyle(fontWeight: FontWeight.w600))),
+                        Expanded(child: Text(countOf((e['questions'] as num?) ?? 0, one: '{n} question', two: 'Two questions', many: '{n} questions'), style: const TextStyle(fontWeight: FontWeight.w600))),
                         done ? Pill(t('Done'), color: okColor, icon: Icons.check_circle) : Pill(t('Start'), color: infoColor, icon: Icons.play_arrow_rounded),
                       ]),
                     ]),
@@ -86,7 +86,7 @@ class _ExamScreenState extends State<ExamScreen> {
     final ok = await confirm(
       context,
       t('Hand in the exam?'),
-      left == 0 ? t('You can only do this once.') : '${tf('{n} questions have no answer.', {'n': '$left'})} ${t('You can only do this once.')}',
+      left == 0 ? t('You can only do this once.') : '${countOf(left, one: '{n} question has no answer.', two: 'Two questions have no answer.', many: '{n} questions have no answer.')} ${t('You can only do this once.')}',
       ok: t('Hand in'),
     );
     if (!ok) return;

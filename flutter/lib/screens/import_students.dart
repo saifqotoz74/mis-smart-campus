@@ -89,7 +89,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
 
   Future<void> run() async {
     final n = (result?['valid'] as num?)?.toInt() ?? 0;
-    final ok = await confirm(context, 'Add these students?', tf('{n} students will be added. If one fails, none are added.', {'n': '$n'}), ok: 'Import');
+    final ok = await confirm(context, 'Add these students?', countOf(n, one: '{n} student will be added. If one fails, none are added.', two: 'Two students will be added. If one fails, none are added.', many: '{n} students will be added. If one fails, none are added.'), ok: 'Import');
     if (!ok) return;
     setState(() {
       busy = true;
@@ -98,7 +98,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
     try {
       final r = await widget.api.call('POST', '/students/import', body: body(false)) as Map;
       if (mounted) {
-        showMsg(context, tf('{n} students added.', {'n': '${r['imported']}'}));
+        showMsg(context, countOf((r['imported'] as num?) ?? 0, one: '{n} student added.', two: 'Two students added.', many: '{n} students added.'));
         Navigator.pop(context, true);
       }
     } catch (e) {

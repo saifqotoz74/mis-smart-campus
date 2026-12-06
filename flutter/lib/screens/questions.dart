@@ -47,7 +47,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance),
+                  padding: const EdgeInsets.fromLTRB(12, bandGap, 12, navBarClearance),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
@@ -66,7 +66,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                           ]),
                         ),
                       const SizedBox(height: 6),
-                      Text('${tf('{n} points', {'n': '${x['points']}'})}', style: const TextStyle(color: ink2, fontSize: 12)),
+                      Text(countOf((x['points'] as num?) ?? 0, one: '{n} point', two: 'Two points', many: '{n} points'), style: const TextStyle(color: ink2, fontSize: 12)),
                     ]);
                   },
                 ),

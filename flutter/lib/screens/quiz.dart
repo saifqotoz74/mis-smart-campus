@@ -93,7 +93,7 @@ class _QuizScreenState extends State<QuizScreen> {
     }
     if (!auto) {
       final n = unansweredQuestions(qs, answers);
-      final ok = await confirm(context, 'Hand in this quiz?', n > 0 ? tf('{n} questions are not answered.', {'n': '$n'}) : 'You cannot change your answers after this.', ok: 'Hand in');
+      final ok = await confirm(context, 'Hand in this quiz?', n > 0 ? countOf(n, one: '{n} question is not answered.', two: 'Two questions are not answered.', many: '{n} questions are not answered.') : 'You cannot change your answers after this.', ok: 'Hand in');
       if (!ok) return;
     }
     setState(() {

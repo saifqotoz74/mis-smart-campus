@@ -99,10 +99,12 @@ class _ApprovalsState extends State<_Approvals> {
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
             Text(t('A second person must approve a score change or a refund. You cannot approve your own request.'), style: const TextStyle(color: ink2, fontSize: 13)),
-            Wrap(spacing: 8, children: [
+            const SizedBox(height: gapSection),
+            Wrap(spacing: 8, runSpacing: gapCard, children: [
               if (role == 'teacher' || adm) OutlinedButton(onPressed: () => ask('grade_change'), child: Text(t('Ask for grade change'))),
               if (role == 'finance' || adm) OutlinedButton(onPressed: () => ask('refund'), child: Text(t('Ask for refund'))),
             ]),
+            const SizedBox(height: gapSection),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.fact_check_outlined, text: t('No requests.'))),
             for (final r in l)

@@ -50,7 +50,7 @@ class _BooksState extends State<_Books> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
+                  padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
@@ -111,7 +111,7 @@ class BookScreen extends StatelessWidget {
                 for (final x in copies)
                   RowCard(leading: const Icon(Icons.menu_book_outlined), 
                       title: Text('${x['barcode']}'),
-                      subtitle: x['borrower'] == null ? null : Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${x['borrower']}'), MetaLine(t('Due'), niceDay('${x['due_on']}'))]),
+                      subtitle: x['borrower'] == null ? null : Wrap(spacing: 8, runSpacing: gapCard, crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${x['borrower']}'), MetaLine(t('Due'), niceDay('${x['due_on']}'))]),
                       trailing: Pill(t(x['status'] == 'available' ? 'Available' : x['status'] == 'loaned' ? 'On loan' : 'Not available'), color: x['status'] == 'available' ? okColor : warnColor),
                     ),
                 if (res.isNotEmpty) SectionTitle(t('Reservations')),
@@ -169,7 +169,7 @@ class _LoansState extends State<_Loans> {
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance),
+                  padding: const EdgeInsets.fromLTRB(12, bandGap, 12, navBarClearance),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
@@ -190,7 +190,7 @@ class _LoansState extends State<_Loans> {
                       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                         MetaLine(t('Due'), niceDay('${x['due_on']}'), icon: Icons.calendar_today_outlined, valueStyle: const TextStyle(fontWeight: FontWeight.w600)),
                         if (x['returned_on'] != null) Pill(t('Returned'), icon: Icons.check_circle_outline, color: okColor),
-                        if (late) Pill(tf('{n} days late', {'n': '${x['overdue_days']}'}), icon: Icons.schedule, color: badColor),
+                        if (late) Pill(countOf((x['overdue_days'] as num?) ?? 0, one: '{n} day late', two: 'Two days late', many: '{n} days late'), icon: Icons.schedule, color: badColor),
                         if (fine) Pill('${t('Fine')} ${money(x['fine_cents'] as num?)}', icon: Icons.payments_outlined, color: badColor),
                       ]),
                       if (fine) Padding(padding: const EdgeInsets.only(top: 14), child: SizedBox(width: double.infinity, height: 48, child: OutlinedButton(onPressed: () => finePaid(x), child: Text(t('Mark as paid'))))),

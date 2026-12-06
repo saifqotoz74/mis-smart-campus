@@ -177,7 +177,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     : d.rows.isEmpty
                         ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
+                            padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
                             itemCount: d.rows.length,
                             separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                             itemBuilder: (c, i) => Rise(index: i < 8 ? i : 0, child: _Row(row: d.rows[i], value: d.current[d.rows[i]['student_id']], dirty: d.dirty.contains(d.rows[i]['student_id']), onSet: (s) => setState(() => d.set(d.rows[i]['student_id'] as int, s)))),

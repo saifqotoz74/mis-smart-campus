@@ -27,7 +27,7 @@ class TransportScreen extends StatelessWidget {
                   iconColor: infoColor,
                   title: '${r['name']}',
                   lines: ['${r['plate'] ?? ''}${'${r['driver_name'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_name']}'}'],
-                  trailing: Pill(tf('{n} riders', {'n': '${r['riders'] ?? 0}'}), icon: Icons.groups_outlined, color: infoColor),
+                  trailing: Pill(countOf((r['riders'] as num?) ?? 0, one: '{n} rider', two: 'Two riders', many: '{n} riders'), icon: Icons.groups_outlined, color: infoColor),
                   onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => RouteScreen(api: api, id: r['id'] as int))),
                 ));
               },

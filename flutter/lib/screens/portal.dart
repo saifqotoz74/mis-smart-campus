@@ -194,6 +194,6 @@ Widget _health(Map k) {
     if (v('conditions').isNotEmpty) Text('${t('Conditions')}: ${v('conditions')}'),
     if (v('blood_type').isEmpty && v('allergies').isEmpty && v('conditions').isEmpty) Text(t('No health notes recorded.')),
     const SizedBox(height: 6),
-    overdue > 0 ? Pill(tf('{n} vaccines overdue', {'n': '$overdue'}), color: warnColor, icon: Icons.vaccines_outlined) : Pill(t('Vaccines up to date'), color: okColor, icon: Icons.check_circle),
+    overdue > 0 ? Pill(countOf(overdue, one: '{n} vaccine overdue', two: 'Two vaccines overdue', many: '{n} vaccines overdue'), color: warnColor, icon: Icons.vaccines_outlined) : Pill(t('Vaccines up to date'), color: okColor, icon: Icons.check_circle),
   ]);
 }

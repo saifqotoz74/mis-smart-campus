@@ -60,7 +60,7 @@ class _GradesScreenState extends State<GradesScreen> {
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, navBarClearance),
+                          padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
                           itemCount: l.length,
                           separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                           itemBuilder: (c, i) {

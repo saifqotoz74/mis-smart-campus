@@ -50,7 +50,7 @@ class ExportView extends StatelessWidget {
             final rows = csv.trim().isEmpty ? 0 : csv.trim().split('\n').length - 1;
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
-                Text(tf('{n} rows', {'n': '$rows'}), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(countOf(rows, one: '{n} row', two: 'Two rows', many: '{n} rows'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: csv.isEmpty

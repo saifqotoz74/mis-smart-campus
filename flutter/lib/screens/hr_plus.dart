@@ -126,7 +126,7 @@ class _HiringTabState extends State<HiringTab> {
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       Pill(t(o['status'] == 'open' ? 'Open' : 'Closed'), icon: o['status'] == 'open' ? Icons.check_circle_outline : Icons.lock_outline, color: o['status'] == 'open' ? okColor : ink3),
-                      Pill(tf('{n} candidates', {'n': '${o['candidates'] ?? 0}'}), icon: Icons.people_outline, color: infoColor),
+                      Pill(countOf((o['candidates'] as num?) ?? 0, one: '{n} candidate', two: 'Two candidates', many: '{n} candidates'), icon: Icons.people_outline, color: infoColor),
                     ]),
                     const Divider(height: 24),
                     Text(tf('{a} of {b} hired', {'a': '${o['hired'] ?? 0}', 'b': '${o['positions'] ?? 1}'}), style: const TextStyle(color: ink2)),
@@ -203,7 +203,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                 if (admin)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Wrap(spacing: 8, children: [
+                    child: Wrap(spacing: 8, runSpacing: gapCard, children: [
                       if (o['status'] == 'open') FilledButton.icon(onPressed: () => add(candidateForm(widget.api, widget.id)), icon: const Icon(Icons.person_add_alt), label: Text(t('New candidate'))),
                       OutlinedButton(onPressed: () => toggle(o), child: Text(t(o['status'] == 'open' ? 'Close' : 'Reopen'))),
                     ]),
@@ -225,7 +225,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                       '${x['note'] ?? ''}',
                     ],
                     footer: (admin && ((candidateNext['${x['stage']}'] ?? const <String>[]).isNotEmpty || x['stage'] == 'offer'))
-                        ? Wrap(spacing: 8, children: [
+                        ? Wrap(spacing: 8, runSpacing: gapCard, children: [
                             for (final to in candidateNext['${x['stage']}'] ?? const <String>[])
                               OutlinedButton(onPressed: () => move(x, to), child: Text(t(stageLabels[to] ?? to))),
                             if (x['stage'] == 'offer') FilledButton(onPressed: () => hire(x), child: Text(t('Hire'))),
@@ -287,7 +287,7 @@ class _TrainingTabState extends State<TrainingTab> {
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       Pill(niceDay('${x['held_on']}'), icon: Icons.event_outlined, color: brand),
-                      Pill(tf('{n} hours', {'n': '${x['hours']}'}), icon: Icons.schedule, color: infoColor),
+                      Pill(countOf((x['hours'] as num?) ?? 0, one: '{n} hour', two: 'Two hours', many: '{n} hours'), icon: Icons.schedule, color: infoColor),
                     ]),
                     const SizedBox(height: 16),
                     Text(tf('{a} of {b} completed', {'a': '${x['completed'] ?? 0}', 'b': '${x['attendees'] ?? 0}'}), style: const TextStyle(color: ink2)),
@@ -362,7 +362,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     title: '${a['full_name']}',
                     trailing: Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor),
                     footer: (admin && a['status'] != 'completed')
-                        ? Wrap(spacing: 8, children: [OutlinedButton(onPressed: () => setStatus(a, 'completed'), child: Text(t('Completed'))), if (a['status'] != 'absent') OutlinedButton(onPressed: () => setStatus(a, 'absent'), child: Text(t('Absent')))])
+                        ? Wrap(spacing: 8, runSpacing: gapCard, children: [OutlinedButton(onPressed: () => setStatus(a, 'completed'), child: Text(t('Completed'))), if (a['status'] != 'absent') OutlinedButton(onPressed: () => setStatus(a, 'absent'), child: Text(t('Absent')))])
                         : null,
                   ),
                 ),

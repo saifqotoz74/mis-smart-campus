@@ -27,6 +27,9 @@ const sp4 = 4.0, sp8 = 8.0, sp12 = 12.0, sp16 = 16.0, sp24 = 24.0, sp32 = 32.0, 
 /// section header keeps 8 more above itself than that gap.
 const gapCard = sp16, gapSection = sp32, gapHeader = sp8;
 
+/// The space between a chip band and the first card under it, so every tabbed list starts the same.
+const bandGap = sp16;
+
 /// The floating bottom bar in shell.dart: 4 top margin + 7 padding + 52 tab + 7 padding + 12 bottom
 /// margin = 82. Pages render in the Scaffold body above it, so a page body ends with this much
 /// padding below its last card; the app already used 88 to 96 in the lists that had it right, and

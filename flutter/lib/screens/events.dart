@@ -130,7 +130,7 @@ class _EventScreenState extends State<EventScreen> {
                 if (canWrite)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Wrap(spacing: 8, children: [
+                    child: Wrap(spacing: 8, runSpacing: gapCard, children: [
                       if (e['status'] != 'open') OutlinedButton(onPressed: () => setStatus('open'), child: Text(t('Open registration'))),
                       if (e['status'] == 'open') OutlinedButton(onPressed: () => setStatus('closed'), child: Text(t('Close registration'))),
                       if (e['status'] != 'cancelled') OutlinedButton(onPressed: () => setStatus('cancelled'), child: Text(t('Cancel event'))),

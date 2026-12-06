@@ -155,7 +155,7 @@ class _ShellState extends State<Shell> {
   String domainLine(DomainView v) {
     final names = v.dests.take(3).map(_name).join(I18n.i.ar ? '، ' : ', ');
     final more = v.dests.length > 3 ? '…' : '';
-    return '${tf('{n} destinations', {'n': '${v.dests.length}'})} · $names$more';
+    return '${countOf(v.dests.length, one: '{n} destination', two: 'Two destinations', many: '{n} destinations')} · $names$more';
   }
 
   Widget _tile(IconData icon, bool grouped) => Container(

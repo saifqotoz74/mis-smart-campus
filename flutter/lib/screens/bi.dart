@@ -80,7 +80,7 @@ List<Widget> _executive(Map d) {
     for (final b in branches)
       Panel(children: [
         Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        Text('${tf('{n} students', {'n': '${b['students']}'})} · ${tf('{n} staff', {'n': '${b['staff']}'})}', style: const TextStyle(color: ink2)),
+        Text('${countOf((b['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')} · ${countOf((b['staff'] as num?) ?? 0, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')}', style: const TextStyle(color: ink2)),
         RateRow(t('Attendance, 30 days'), b['attendance_rate'] as num?, color: rateColor(b['attendance_rate'] as num?)),
         RateRow(t('Fees collected'), b['collection_rate'] as num?, color: rateColor(b['collection_rate'] as num?)),
       ]),
@@ -103,7 +103,7 @@ List<Widget> _principal(Map d) {
   final work = ((d['teacher_workload'] as List?) ?? []).cast<Map>();
   return [
     SectionTitle(t('Attendance by class, 30 days')),
-    Panel(children: [for (final c in classes) RateRow('${c['grade_name']} ${c['name']} · ${tf('{n} students', {'n': '${c['students']}'})}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
+    Panel(children: [for (final c in classes) RateRow('${c['grade_name']} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
     SectionTitle(t('Average score by subject')),
     Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),

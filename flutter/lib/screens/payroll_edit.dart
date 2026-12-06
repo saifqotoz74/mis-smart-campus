@@ -83,7 +83,7 @@ class _PayrollTabState extends State<PayrollTab> {
                       Text(t('Net'), style: const TextStyle(color: ink2, fontSize: 13)),
                       Text(money(r['total_net_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 31, fontWeight: FontWeight.w600)),
                       const Divider(height: 24),
-                      Text(tf('{n} payslips', {'n': '${r['slips'] ?? 0}'}), style: const TextStyle(color: ink2)),
+                      Text(countOf((r['slips'] as num?) ?? 0, one: '{n} payslip', two: 'Two payslips', many: '{n} payslips'), style: const TextStyle(color: ink2)),
                     ])),
                   ))),
               ]),

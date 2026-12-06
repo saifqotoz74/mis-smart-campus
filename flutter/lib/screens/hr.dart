@@ -36,7 +36,7 @@ class _Staff extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
-              HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: tf('{n} staff', {'n': '${l.length}'})),
+              HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: countOf(l.length, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')),
               SectionTitle(t('Staff')),
               for (var i = 0; i < l.length; i++)
                 Rise(index: i < 6 ? i : 0, child: Padding(
