@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, t, fmtDate } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, t, fmtDate, Phrase } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 export default function MyLibrary({ user }) {
@@ -33,7 +33,7 @@ export default function MyLibrary({ user }) {
           <div className="field"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search title or author')} aria-label={t('Search')} /></div>
           <Card>{d.catalogue.filter((b) => !q || (b.title + ' ' + (b.author || '')).toLowerCase().includes(q.toLowerCase())).map((b) => (
             <div className="item" key={b.id}><div className="main"><span className="t">{b.title}</span>
-              <div className="muted small">{[b.author, t('Available') + ': ' + b.available + '/' + b.copies].filter(Boolean).join(' · ')}</div>
+              <div className="muted small">{<Phrase p={[b.author, t('Available') + ': ' + b.available + '/' + b.copies]} />}</div>
               {b.digital_url && <p><a href={b.digital_url} target="_blank" rel="noopener noreferrer">{t('Read online')}</a></p>}
               {!b.available && b.copies > 0 && <p><button type="button" className="btn alt" onClick={() => reserve(b)}>{t('Reserve')}</button></p>}</div></div>
           ))}</Card>

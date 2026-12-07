@@ -309,3 +309,14 @@ form.row > .field { flex: 1 1 140px; min-width: 0; margin: 0; }
 .qrbox{display:inline-block;text-align:center;margin:8px 0;padding:8px;background:#fff;border:1px solid var(--line,#ddd);border-radius:10px}.qrbox svg{display:block;margin:0 auto 4px;max-width:100%;height:auto}
 
 @media (max-width: 760px) { .nav a { min-width: 60px; font-size: 12px; padding: 10px 4px; } }
+
+/* A meta line is a run of segments: the dot belongs to the segment after it, so no
+   line can start or end on a lone dot and a label never parts from its value. */
+.seg { display: inline-block; }
+.seg + .seg::before { content: '\00B7'; margin: 0 .4em; color: var(--ink3); }
+/* A rider carries four status actions: two per line at phone width. */
+@media (max-width: 760px) {
+  .row.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .row.acts .actions { display: contents; }
+  .row.acts .btn { width: 100%; }
+}

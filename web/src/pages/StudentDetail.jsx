@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import StudentEdit from './StudentEdit.jsx';
-import { api, useLoad, Screen, Card, Stat, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Stat, Badge, t, Phrase } from '../ui.jsx';
 
 export default function StudentDetail({ parts }) {
   const id = parts[1];
@@ -29,7 +29,7 @@ export default function StudentDetail({ parts }) {
           <h2>{t('Guardians')}</h2>
           <Card>{d.guardians.length ? d.guardians.map((g) => (
             <div className="item" key={g.id}><div className="main"><span className="t">{g.full_name}</span>
-              <div className="muted small">{[g.relation, g.phone, g.email].filter(Boolean).join(' · ')}</div></div></div>
+              <div className="muted small">{<Phrase p={[g.relation, g.phone, g.email]} />}</div></div></div>
           )) : <p className="muted">{t('No guardians on record. Add them from Edit student.')}</p>}</Card>
           <h2>{t('Enrollment history')}</h2>
           <Card>{d.enrollments.map((e) => (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDateTime } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDateTime, Phrase } from '../ui.jsx';
 import { getBranch } from '../lib/api.js';
 
 const cap = (s) => t(String(s || '').replace(/_/g, ' '));
@@ -39,7 +39,7 @@ function Users({ user, onChange }) {
       <Screen state={st}>{(d) => (
         <Card>{d.users.map((u) => (
           <div className="item" key={u.id}><div className="main"><b>{u.name}</b>
-            <div className="muted small">{[u.username, cap(u.role), u.branch_code].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{<Phrase p={[u.username, cap(u.role), u.branch_code]} />}</div>
             {u.id !== user.id && (
               <div className="actions">
                 <button type="button" className={'btn ' + (u.active ? 'danger' : 'alt')} onClick={() => { if (u.active && !window.confirm(t('Disable') + ' ' + u.name + '? ' + t('They will be signed out and cannot sign in until you enable them again.'))) return; act(() => api('PATCH', '/users/' + u.id, { active: u.active ? 0 : 1 }), u.active ? t('Disabled') : t('Enabled')); }}>{u.active ? t('Disable') : t('Enable')}</button>
@@ -68,7 +68,7 @@ function Audit({ v }) {
       <Screen state={st}>{(d) => (
         <Card>{d.audit.length ? d.audit.slice(0, 60).map((a) => (
           <div className="item" key={a.id}><div className="main"><span className="t">{a.action} {a.entity}{a.detail ? ': ' + a.detail : ''}</span>
-            <div className="muted small">{[fmtDateTime(a.ts || a.created_at), a.user_name].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{<Phrase p={[fmtDateTime(a.ts || a.created_at), a.user_name]} />}</div></div></div>
         )) : <p className="muted">{t('Nothing logged yet. Every sign-in and every change is recorded here.')}</p>}</Card>
       )}</Screen>
     </div>

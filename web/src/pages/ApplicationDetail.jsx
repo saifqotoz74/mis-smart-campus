@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Form, Field, Card, Badge, t, useClassLabel, fmtDate, fmtDateTime } from '../ui.jsx';
+import { api, useLoad, Screen, Form, Field, Card, Badge, t, useClassLabel, fmtDate, fmtDateTime, Phrase } from '../ui.jsx';
 
 const FLOW = { submitted: ['review', 'rejected'], review: ['interview', 'accepted', 'waitlisted', 'rejected'], interview: ['accepted', 'waitlisted', 'rejected'], waitlisted: ['accepted', 'rejected'], rejected: ['review'], accepted: [], enrolled: [] };
 const cap = (s) => t(s[0].toUpperCase() + s.slice(1));
@@ -37,10 +37,10 @@ export default function ApplicationDetail({ id }) {
         return (
           <div>
             <h1>{a.applicant_name}</h1>
-            <p className="muted">{[a.grade_name, a.year_name].join(' · ')} <Badge>{cap(a.status)}</Badge></p>
+            <p className="muted">{<Phrase p={[a.grade_name, a.year_name]} />} <Badge>{cap(a.status)}</Badge></p>
             <Card>
               <p>{t('Date of birth') + ': ' + fmtDate(a.dob) + ' · ' + (a.gender === 'female' ? t('Female') : t('Male'))}</p>
-              <p>{t('Guardian') + ': ' + [a.guardian_name, a.guardian_phone, a.guardian_email].filter(Boolean).join(' · ')}</p>
+              <p>{t('Guardian') + ': ' + <Phrase p={[a.guardian_name, a.guardian_phone, a.guardian_email]} />}</p>
               {a.score != null && a.score !== '' && <p>{t('Score') + ': ' + a.score}</p>}
               {a.interview_at && <p>{t('Interview') + ': ' + fmtDateTime(a.interview_at)}</p>}
               {a.notes && <p>{a.notes}</p>}

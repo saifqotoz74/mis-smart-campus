@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api, useLoad, Screen, Card, Badge, Err, t, fmtDateTime } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Err, t, fmtDateTime, Phrase } from '../ui.jsx';
 
 function Review({ r }) {
   return (
@@ -69,7 +69,7 @@ export default function LmsQuiz({ id }) {
         <div>
           <p><a className="backlink" href={'#/lms/' + d.quiz.course_id}>{t('Course')}</a></p>
           <h1>{d.quiz.title}</h1>
-          <p className="muted">{[t('Pass') + ' ' + d.quiz.pass_pct + '%', d.quiz.time_limit_min ? d.quiz.time_limit_min + ' ' + t('minutes') : '', d.quiz.max_attempts ? t('Tries') + ': ' + d.quiz.max_attempts : ''].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{<Phrase p={[t('Pass') + ' ' + d.quiz.pass_pct + '%', d.quiz.time_limit_min ? d.quiz.time_limit_min + ' ' + t('minutes') : '', d.quiz.max_attempts ? t('Tries') + ': ' + d.quiz.max_attempts : '']} />}</p>
           {d.attempts === undefined ? (
             <Card><p>{d.questions.length + ' ' + t('questions')}</p><p className="muted small">{t('Only students take quizzes. Editing quizzes is in the classic version.')} <a href={'/#/lms/quiz/' + id}>{t('Open classic')}</a></p></Card>
           ) : run ? <Run id={id} run={run} onDone={() => setN((x) => x + 1)} /> : (

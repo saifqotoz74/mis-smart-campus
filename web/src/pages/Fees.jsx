@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Stat, t, fmtDate } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Stat, t, fmtDate, Phrase } from '../ui.jsx';
 import InvoiceDetail from './InvoiceDetail.jsx';
 import { money } from '../lib/nav.js';
 
@@ -47,7 +47,7 @@ const stateText = (g) => {
 // pupil and the balance stay on the row, because those are what differ.
 function InvoiceRow({ i, link, showDesc = true, showDue = true, badge = 'pay' }) {
   const title = showDesc ? (i.description || t('Invoice') + ' ' + i.id) : (i.student_name || i.description || t('Invoice') + ' ' + i.id);
-  const meta = [showDesc ? i.student_name : '', showDue ? fmtDate(i.due_on) : '', t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ');
+  const meta = <Phrase p={[showDesc ? i.student_name : '', showDue ? fmtDate(i.due_on) : '', t('Balance') + ' ' + money(i.balance_cents)]} />;
   return (
     <div className="item"><div className="main">{link ? <a className="t" href={'#/fees/' + i.id}>{title}</a> : <span className="t">{title}</span>}
       <div className="muted small">{meta}</div></div>

@@ -1,12 +1,12 @@
 import React from 'react';
 import EventDetail from './EventDetail.jsx';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate, Phrase } from '../ui.jsx';
 
 function StockRow({ i, onDone }) {
   const [open, setOpen] = React.useState(false);
   return (
     <div className="item"><div className="main"><span className="t">{i.name}</span>
-      <div className="muted small">{[i.sku, t('In stock') + ': ' + i.qty, t('Reorder at') + ': ' + i.reorder_level, i.location].filter(Boolean).join(' · ')}</div>
+      <div className="muted small">{<Phrase p={[i.sku, t('In stock') + ': ' + i.qty, t('Reorder at') + ': ' + i.reorder_level, i.location]} />}</div>
       {!open && <p><button className="btn alt" type="button" onClick={() => setOpen(true)}>{t('Change stock')}</button></p>}
       {open && (
         <Form label="Save" onSubmit={async (v) => {
@@ -58,7 +58,7 @@ export function Events({ parts }) {
       <Screen state={st}>{(d) => (
         <Card>{d.events.length ? d.events.map((e) => (
           <div className="item" key={e.id}><div className="main"><a className="t" href={'#/events/' + e.id}>{e.title}</a>
-            <div className="muted small">{[fmtDate(e.held_on), e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in].filter(Boolean).join(' · ')}</div></div>
+            <div className="muted small">{<Phrase p={[fmtDate(e.held_on), e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in]} />}</div></div>
             {e.status && <Badge>{t(e.status[0].toUpperCase() + e.status.slice(1))}</Badge>}</div>
         )) : <p className="muted">{t('No events yet. Create one with the form above.')}</p>}</Card>
       )}</Screen>
@@ -84,12 +84,12 @@ export function Teaching() {
           <h2>{t('Homework')}</h2>
           <Card>{d.homework.length ? d.homework.map((h) => (
             <div className="item" key={h.homework_id + '-' + h.student_id}><div className="main"><span className="t">{h.full_name}</span>
-              <div className="muted small">{[h.title, h.class_name, h.subject_name, h.late ? t('Late') : ''].filter(Boolean).join(' · ')}</div></div></div>
+              <div className="muted small">{<Phrase p={[h.title, h.class_name, h.subject_name, h.late ? t('Late') : '']} />}</div></div></div>
           )) : <p className="muted">{t('Nothing to mark yet. Homework handed in appears here for marking.')}</p>}</Card>
           <h2>{t('Written answers')}</h2>
           <Card>{d.written.length ? d.written.map((w) => (
             <div className="item" key={w.attempt_id}><div className="main"><span className="t">{w.full_name}</span>
-              <div className="muted small">{[w.title, w.course_title, w.class_name].filter(Boolean).join(' · ')}</div></div></div>
+              <div className="muted small">{<Phrase p={[w.title, w.course_title, w.class_name]} />}</div></div></div>
           )) : <p className="muted">{t('Nothing to mark yet. Homework handed in appears here for marking.')}</p>}</Card>
           <p><a className="btn" href="/#/teacher">{t('Mark in classic version')}</a></p>
         </div>

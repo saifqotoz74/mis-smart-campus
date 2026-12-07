@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate, Phrase } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 // Salary is not shown here on purpose: pay detail stays in the classic Staff and pay screen.
@@ -11,7 +11,7 @@ export function Hr() {
         <div>
           <Card>{d.employees.length ? d.employees.map((e) => (
             <div className="item" key={e.id}><div className="main"><span className="t">{e.full_name}</span>
-              <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)].filter(Boolean).join(' · ')}</div></div></div>
+              <div className="muted small">{<Phrase p={[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)]} />}</div></div></div>
           )) : <p className="muted">{t('No staff yet. Staff records are kept on Staff and pay.')}</p>}</Card>
           <p><a className="btn alt" href="/#/hr">{t('Payroll and details in classic version')}</a></p>
         </div>
@@ -50,7 +50,7 @@ function Buying({ read, canApprove }) {
       <Screen state={rq}>{(d) => (
         <Card>{d.requests.length ? d.requests.map((r) => (
           <div className="item" key={r.id}><div className="main"><span className="t">{r.title}</span>
-            <div className="muted small">{[money(r.total_cents), r.requested_by_name || r.requester].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{<Phrase p={[money(r.total_cents), r.requested_by_name || r.requester]} />}</div>
             {r.status === 'approved' && <OrderForm r={r} sup={sup.data ? sup.data.suppliers : []} done={() => { setMsg(t('Ordered.')); setN(n + 1); }} />}
             {(canApprove && (r.status === 'pending' || r.status === 'pending_l2')) && (
               <div className="row">
@@ -77,7 +77,7 @@ function Buying({ read, canApprove }) {
       <Screen state={od}>{(d) => (
         <Card>{d.orders.length ? d.orders.map((o) => (
           <div className="item" key={o.id}><div className="main"><span className="t">{o.title}</span>
-            <div className="muted small">{[o.supplier, money(o.total_cents), fmtDate(o.expected_on), o.received_on ? fmtDate(o.received_on) : ''].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{<Phrase p={[o.supplier, money(o.total_cents), fmtDate(o.expected_on), o.received_on ? fmtDate(o.received_on) : '']} />}</div>
             {o.status === 'ordered' && <p><button className="btn" type="button" onClick={() => { if (window.confirm(t('Mark as received? Stock goes up for linked items.'))) act(() => api('POST', '/orders/' + o.id + '/receive', {}), t('Received.')); }}>{t('Receive')}</button></p>}
           </div><Badge>{t(o.status[0].toUpperCase() + o.status.slice(1))}</Badge></div>
         )) : <p className="muted">{t('No orders yet. An approved request becomes an order here.')}</p>}</Card>
@@ -94,7 +94,7 @@ export function Procure({ user }) {
       {read ? <Screen state={st}>{(d) => (
         <Card>{d.suppliers.length ? d.suppliers.map((s) => (
           <div className="item" key={s.id}><div className="main"><span className="t">{s.name}</span>
-            <div className="muted small">{[s.contact, s.phone, s.email, t('Orders') + ': ' + s.orders].filter(Boolean).join(' · ')}</div></div>
+            <div className="muted small">{<Phrase p={[s.contact, s.phone, s.email, t('Orders') + ': ' + s.orders]} />}</div></div>
             {s.on_time_percent != null && <Badge c={s.on_time_percent >= 80 ? 'ok' : 'bad'}>{s.on_time_percent + '% ' + t('on time')}</Badge>}</div>
         )) : <p className="muted">{t('No suppliers yet. A purchase request needs a supplier on record.')}</p>}</Card>
       )}</Screen> : null}
@@ -111,7 +111,7 @@ export function SmartId() {
       <Screen state={st}>{(d) => (
         <Card>{d.cards.length ? d.cards.map((c) => (
           <div className="item" key={c.id}><div className="main"><span className="t">{c.holder}</span>
-            <div className="muted small">{[c.kind, c.code, c.issued_at && fmtDate(c.issued_at)].filter(Boolean).join(' · ')}</div></div>
+            <div className="muted small">{<Phrase p={[c.kind, c.code, c.issued_at && fmtDate(c.issued_at)]} />}</div></div>
             <Badge c={c.status === 'active' ? 'ok' : 'bad'}>{t(c.status[0].toUpperCase() + c.status.slice(1))}</Badge></div>
         )) : <p className="muted">{t('No cards yet. A card is issued against a student record.')}</p>}</Card>
       )}</Screen>

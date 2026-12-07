@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, useLoad, Screen, Card, Err, t, useClassLabel, fmtDate } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Err, t, useClassLabel, fmtDate, Phrase } from '../ui.jsx';
 
 function Scores({ id }) {
   const st = useLoad(() => api('GET', '/assessments/' + id), [id]);
@@ -48,7 +48,7 @@ function List({ cls, setCls }) {
       {cls && <Screen state={as}>{(d) => (
         <Card>{d.assessments.length ? d.assessments.map((a) => (
           <div className="item" key={a.id}><div className="main"><a className="t" href={'#/grades/' + a.id}>{a.title}</a>
-            <div className="muted small">{[a.subject_name, fmtDate(a.held_on), '/' + a.max_score].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{<Phrase p={[a.subject_name, fmtDate(a.held_on), '/' + a.max_score]} />}</div></div></div>
         )) : <p className="muted">{t('No assessments yet. An assessment appears here once a mark is recorded for it.')}</p>}</Card>
       )}</Screen>}
     </div>

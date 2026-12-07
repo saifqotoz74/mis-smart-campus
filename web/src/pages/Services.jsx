@@ -1,6 +1,9 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t, fmtDate, fmtDateTime } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t, fmtDate, fmtDateTime, Phrase } from '../ui.jsx';
 import ChatThread from './ChatThread.jsx';
+
+// The rider's state as the same words the buttons use, never the stored value.
+const RIDER_STATE = { boarded: 'Boarded', dropped_off: 'Dropped off', absent: 'Absent' };
 import { money } from '../lib/nav.js';
 
 export async function findStudent(no) {
@@ -20,7 +23,7 @@ function RouteDetail({ id }) {
     <div><p><a className="backlink" href="#/transport">{t('Transport')}</a></p>
       <Screen state={st}>{(d) => (
         <div><h1>{d.route.name}</h1>
-          <p className="muted">{[d.route.plate, d.route.driver_name, d.route.driver_phone, t('Seats') + ': ' + d.route.capacity].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{<Phrase p={[d.route.plate, d.route.driver_name, d.route.driver_phone, t('Seats') + ': ' + d.route.capacity]} />}</p>
           {err && <div className="err" role="alert">{err}</div>}
           {msg && <p className="muted" role="status">{msg}</p>}
           <h2>{t('Stops')}</h2>
@@ -33,7 +36,7 @@ function RouteDetail({ id }) {
           <h2>{t('Riders')}</h2>
           <Card>{d.riders.length ? d.riders.map((r) => (
             <div className="item" key={r.id}><div className="main"><span className="t">{r.full_name}</span>
-              <div className="muted small">{[r.student_no, r.stop, r.today].filter(Boolean).join(' · ')}</div>
+              <div className="muted small">{<Phrase p={[r.student_no, r.stop, r.today && t(RIDER_STATE[r.today] || r.today)]} />}</div>
               <div className="row acts"><span className="actions">{[['boarded', 'Boarded'], ['dropped_off', 'Dropped off'], ['absent', 'Absent']].map(([k, l]) => <button key={k} className="btn alt" type="button" onClick={() => act(async () => { await api('POST', '/transport/log', { student_id: r.id, kind: k }); setMsg(r.full_name + ': ' + t(l) + '. ' + t('Parents were notified.')); })}>{t(l)}</button>)}</span>
                 <button className="btn danger" type="button" onClick={() => { if (window.confirm(t('Remove from this bus?'))) act(() => api('DELETE', '/transport/riders/' + r.id)); }}>{t('Remove from route')}</button></div></div></div>
           )) : <p className="muted">{t('No riders yet. Add a pupil to this bus with the form below.')}</p>}
@@ -58,7 +61,7 @@ export function Transport({ parts }) {
       <Screen state={st}>{(d) => (
         <Card>{d.routes.length ? d.routes.map((r) => (
           <div className="item" key={r.id}><div className="main"><a className="t" href={'#/transport/' + r.id}>{r.name}</a>
-            <div className="muted small">{[r.plate, r.driver_name, t('Riders') + ': ' + r.riders + '/' + r.capacity, t('Stops') + ': ' + r.stops].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{<Phrase p={[r.plate, r.driver_name, t('Riders') + ': ' + r.riders + '/' + r.capacity, t('Stops') + ': ' + r.stops]} />}</div></div></div>
         )) : <p className="muted">{t('No routes yet. Add the first route with the form above.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Add route')}</h2>
@@ -147,7 +150,7 @@ export function Cafeteria() {
       <Screen state={st}>{(d) => (
         <Card>{d.items.length ? d.items.map((m) => (
           <div className="item" key={m.id}><div className="main"><span className="t">{m.name}</span>
-            <div className="muted small">{[m.category, m.allergens && t('Allergens') + ': ' + m.allergens, !m.active && t('Hidden')].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{<Phrase p={[m.category, m.allergens && t('Allergens') + ': ' + m.allergens, !m.active && t('Hidden')]} />}</div>
             <p><button className="btn alt" type="button" onClick={async () => { setErr(''); try { await api('POST', '/cafeteria/menu/' + m.id + '/active', { active: !m.active }); bump(); } catch (e) { setErr(e.message); } }}>{m.active ? t('Hide') : t('Show')}</button></p></div>
             <b>{money(m.price_cents)}</b></div>
         )) : <p className="muted">{t('No menu items yet. Add the first item with the form below.')}</p>}</Card>
@@ -179,7 +182,7 @@ export function Comms() {
       <Screen state={st}>{(d) => (
         <Card>{d.messages.length ? d.messages.map((m) => (
           <div className="item" key={m.id}><div className="main"><span className="t">{m.title}</span>
-            <div className="muted small">{[m.audience, fmtDate(m.created_at), m.by].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{<Phrase p={[m.audience, fmtDate(m.created_at), m.by]} />}</div>
             <div>{m.body}</div></div>
             {m.kind === 'emergency' && <Badge c="bad">{t('Emergency')}</Badge>}</div>
         )) : <p className="muted">{t('No announcements yet. Send the first one with the form above.')}</p>}</Card>
