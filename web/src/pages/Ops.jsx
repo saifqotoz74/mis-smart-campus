@@ -59,7 +59,7 @@ export function Events({ parts }) {
         <Card>{d.events.length ? d.events.map((e) => (
           <div className="item" key={e.id}><div className="main"><a className="t" href={'#/events/' + e.id}>{e.title}</a>
             <div className="muted small">{[fmtDate(e.held_on), e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in].filter(Boolean).join(' · ')}</div></div>
-            {e.status && <Badge>{e.status}</Badge>}</div>
+            {e.status && <Badge>{t(e.status[0].toUpperCase() + e.status.slice(1))}</Badge>}</div>
         )) : <p className="muted">{t('No events.')}</p>}</Card>
       )}</Screen>
       <h2>{t('New event')}</h2>

@@ -57,7 +57,7 @@ function Buying({ read, canApprove }) {
                 <button className="btn" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'approved' }), t('Approved.'))}>{t('Approve')}</button>
                 <button className="btn alt" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'rejected' }), t('Rejected.'))}>{t('Reject')}</button>
               </div>)}
-          </div><Badge>{r.status}</Badge></div>
+          </div><Badge>{t(r.status[0].toUpperCase() + r.status.slice(1))}</Badge></div>
         )) : <p className="muted">{t('No requests.')}</p>}</Card>
       )}</Screen>
       <h2>{t('New request')}</h2>
@@ -79,7 +79,7 @@ function Buying({ read, canApprove }) {
           <div className="item" key={o.id}><div className="main"><span className="t">{o.title}</span>
             <div className="muted small">{[o.supplier, money(o.total_cents), fmtDate(o.expected_on), o.received_on ? fmtDate(o.received_on) : ''].filter(Boolean).join(' · ')}</div>
             {o.status === 'ordered' && <p><button className="btn" type="button" onClick={() => { if (window.confirm(t('Mark as received? Stock goes up for linked items.'))) act(() => api('POST', '/orders/' + o.id + '/receive', {}), t('Received.')); }}>{t('Receive')}</button></p>}
-          </div><Badge>{o.status}</Badge></div>
+          </div><Badge>{t(o.status[0].toUpperCase() + o.status.slice(1))}</Badge></div>
         )) : <p className="muted">{t('No orders.')}</p>}</Card>
       )}</Screen></> : null}
     </div>
@@ -112,7 +112,7 @@ export function SmartId() {
         <Card>{d.cards.length ? d.cards.map((c) => (
           <div className="item" key={c.id}><div className="main"><span className="t">{c.holder}</span>
             <div className="muted small">{[c.kind, c.code, c.issued_at && fmtDate(c.issued_at)].filter(Boolean).join(' · ')}</div></div>
-            <Badge c={c.status === 'active' ? 'ok' : 'bad'}>{c.status}</Badge></div>
+            <Badge c={c.status === 'active' ? 'ok' : 'bad'}>{t(c.status[0].toUpperCase() + c.status.slice(1))}</Badge></div>
         )) : <p className="muted">{t('No cards yet.')}</p>}</Card>
       )}</Screen>
     </div>

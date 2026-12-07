@@ -17,7 +17,7 @@ export function Courses({ parts, user }) {
               <span className="muted small">{[c.subject_name, c.class_name].filter(Boolean).join(' · ')}</span>
               <span className="muted small">{[c.lessons !== undefined && c.lessons + ' ' + t('lessons'), c.learners !== undefined && c.learners + ' ' + t('learners')].filter(Boolean).join(' · ')}</span>
               {c.avg_progress !== null && c.avg_progress !== undefined ? <div className="pbar"><div style={{ width: c.avg_progress + '%' }} /></div> : null}
-              {c.status && c.status !== 'published' ? <Badge>{c.status}</Badge> : null}</div></a>))}</div> : <Card><p className="muted">{user && user.role === 'student' ? t('You are not enrolled in a course yet. Your courses appear here once a teacher adds you.') : t('You have no courses yet. They appear here once they are set up for your classes.')}</p></Card>
+              {c.status && c.status !== 'published' ? <Badge>{t(c.status[0].toUpperCase() + c.status.slice(1))}</Badge> : null}</div></a>))}</div> : <Card><p className="muted">{user && user.role === 'student' ? t('You are not enrolled in a course yet. Your courses appear here once a teacher adds you.') : t('You have no courses yet. They appear here once they are set up for your classes.')}</p></Card>
       )}</Screen>
     </div>
   );
