@@ -491,7 +491,7 @@ class EmptyBox extends StatelessWidget {
       if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), PrimaryAction(t(actionLabel!), onPressed: onAction, icon: actionIcon == null ? null : Icon(actionIcon))],
     ]);
     return LayoutBuilder(builder: (c, box) {
-      final centred = Center(child: Padding(padding: const EdgeInsets.all(sp32), child: words));
+      final centred = Center(child: Padding(padding: EdgeInsets.all(spaceFor(context, 8)), child: words));
       // Inside a list the height is unbounded and the list already scrolls; inside a tab it is not,
       // and a long sentence at a large text scale needs a scroll of its own.
       if (!box.hasBoundedHeight) return centred;
@@ -666,7 +666,7 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, gapSection + gapHeader, 4, sp8),
+        padding: EdgeInsets.fromLTRB(spaceFor(context, 1), spaceFor(context, 8) + spaceFor(context, 2), spaceFor(context, 1), spaceFor(context, 2)),
         child: LayoutBuilder(builder: (c, box) {
           // A header action keeps its own words: at a large text size it may take at most most of
           // the row, and its label wraps inside that, instead of running off the screen edge and
@@ -944,7 +944,7 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+        padding: EdgeInsets.symmetric(horizontal: spaceFor(context, 6), vertical: spaceFor(context, 6)),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(rHero), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [brand, brandDark])),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.82))),
@@ -1317,7 +1317,7 @@ class InfoCard extends StatelessWidget {
   final String? tileText;
   static bool _lineHasText(Object l) => l is List ? l.any((p) => '$p'.trim().isNotEmpty) : '$l'.trim().isNotEmpty;
 
-  static Widget _lineWidget(Object l) => l is List
+  static Widget _lineWidget(BuildContext c, Object l) => l is List
       ? PhraseLine([for (final p in l) '$p'], style: const TextStyle(color: ink2))
       : _ltrAware('$l', const TextStyle(color: ink2));
 
@@ -1332,7 +1332,7 @@ class InfoCard extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _ltrAware(title, Theme.of(context).textTheme.titleMedium),
-        for (final l in lines.where(_lineHasText)) Padding(padding: const EdgeInsets.only(top: 2), child: _lineWidget(l)),
+        for (final l in lines.where(_lineHasText)) Padding(padding: EdgeInsets.only(top: spaceFor(context, 1)), child: _lineWidget(context, l)),
         if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
       ])),
     ];

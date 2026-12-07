@@ -2209,6 +2209,23 @@ void restyle1() {
     expect(find.widgetWithText(AppBar, 'Inventory'), findsOneWidget);
   });
 
+  // The More sheet's footer puts «تسجيل الخروج» and «English» side by side. At 1.6 the Arabic label
+  // wrapped to two lines and the English one did not, and a Row centres its children, so the two
+  // buttons sat at different heights and the row read as broken. They are one height now, whatever
+  // their labels do, and this is the state that showed it.
+  testWidgets('shell: the two footer actions are one height at 1.6 in Arabic', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}), ar: true);
+    await t.tap(find.byIcon(Icons.more_horiz));
+    await t.pumpAndSettle();
+    final lang = t.getSize(find.widgetWithText(OutlinedButton, 'English'));
+    final out = t.getSize(find.widgetWithText(OutlinedButton, I18n.i.tr('Sign out')));
+    expect(out.height, closeTo(lang.height, 0.5),
+        reason: 'the two footer actions are ${out.height} and ${lang.height} high at 1.6 Arabic');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('shell: a one-place domain goes straight to the place, with no page in between', (t) async {
     await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
     await t.tap(find.text('More'));

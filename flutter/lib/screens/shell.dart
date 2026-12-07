@@ -171,7 +171,7 @@ class _ShellState extends State<Shell> {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+        padding: EdgeInsets.symmetric(vertical: spaceFor(context, 3), horizontal: spaceFor(context, 1)),
         child: Row(children: [
           _tile(icon, grouped),
           const SizedBox(width: 14),
@@ -244,11 +244,17 @@ class _ShellState extends State<Shell> {
               // the sheet is anchored at the bottom, so extra height only makes the sheet taller and the footer
               // stays on its bottom edge. Capping the height alone does not move it either, for the same reason.
               padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8 + navBarHeight),
-              child: Row(children: [
-                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
-                const SizedBox(width: 12),
-                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':out'), icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out')))),
-              ]),
+              // Both actions take the height of the taller one. A Row centres its children by
+              // default, so when «تسجيل الخروج» wrapped at 1.6 and «English» did not, the two buttons
+              // sat at different heights and the row looked broken. Stretch inside an IntrinsicHeight
+              // makes them one height whatever their labels do; the 12 between them is not the issue.
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
+                  const SizedBox(width: 12),
+                  Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':out'), icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out')))),
+                ]),
+              ),
             ),
           ]),
         ),
@@ -358,7 +364,7 @@ class _MenuRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+        padding: EdgeInsets.symmetric(vertical: spaceFor(context, 3), horizontal: spaceFor(context, 1)),
         child: Row(children: [
           Container(width: 44, height: 44, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 22, color: brandDark)),
           const SizedBox(width: 14),

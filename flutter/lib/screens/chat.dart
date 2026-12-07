@@ -250,7 +250,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                   child: Container(
                                     constraints: BoxConstraints(maxWidth: MediaQuery.of(c).size.width * 0.78),
                                     margin: const EdgeInsets.symmetric(vertical: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    padding: EdgeInsets.symmetric(horizontal: spaceFor(c, 4), vertical: spaceFor(c, 3)),
                                     decoration: BoxDecoration(color: mine ? brand : cardColor, borderRadius: BorderRadiusDirectional.only(topStart: const Radius.circular(rButton), topEnd: const Radius.circular(rButton), bottomStart: Radius.circular(mine ? rButton : 4), bottomEnd: Radius.circular(mine ? 4 : rButton)), border: mine ? null : Border.all(color: lineColor)),
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Text('${m['body']}', style: TextStyle(color: mine ? Colors.white : ink, height: 1.6, fontSize: 15)),
