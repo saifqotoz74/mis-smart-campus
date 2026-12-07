@@ -57,11 +57,25 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             load: () async => (await widget.api.call('GET', '/admissions/funnel')) as Map,
             builder: (c, d, _) {
               final f = (d['funnel'] as Map?) ?? {};
-              return StatRow(tiles: [
-                StatTile('${d['total'] ?? 0}', t('Applications')),
-                StatTile('${f['review'] ?? 0}', t('In review'), color: infoColor),
-                StatTile('${f['accepted'] ?? 0}', t('Accepted'), color: okColor),
-                StatTile('${f['enrolled'] ?? 0}', t('Enrolled'), color: okColor),
+              // Every stage the server counts, each exactly once: the three a school watches keep their
+              // cards and the rest ride in a strip under them. A row that skipped a stage left an
+              // application counted in the total and explained by nothing, so the stages here always
+              // add up to the total above them.
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                StatRow(tiles: [
+                  StatTile('${d['total'] ?? 0}', t('Applications')),
+                  StatTile('${f['review'] ?? 0}', t('In review'), color: infoColor),
+                  StatTile('${f['accepted'] ?? 0}', t('Accepted'), color: okColor),
+                  StatTile('${f['enrolled'] ?? 0}', t('Enrolled'), color: okColor),
+                ]),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final s in const ['submitted', 'interview', 'waitlisted', 'rejected'])
+                      Pill('${t(appState(s).$1)} ${f[s] ?? 0}', color: appState(s).$2),
+                  ]),
+                ),
               ]);
             },
           ),
