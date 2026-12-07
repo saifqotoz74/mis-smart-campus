@@ -26,7 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final marked = a.values.fold<num>(0, (x, y) => x + (y as num));
           // The first figure is the hero. The rest are rows with an icon tile.
           final rows = <(IconData, Color, Color, String, String)>[
-            if (d['attendance_today'] != null) (Icons.how_to_reg_outlined, okColor, okTint, t('Present today (marked)'), '${(a['present'] ?? 0) + (a['late'] ?? 0)} / $marked'),
+            if (d['attendance_today'] != null) (Icons.how_to_reg_outlined, okColor, okTint, t('Present today (marked)'), tf('{n} of {m}', {'n': '${(a['present'] ?? 0) + (a['late'] ?? 0)}', 'm': '$marked'})),
             if (d['open_applications'] != null) (Icons.assignment_outlined, warnColor, saffronTint, t('Open applications'), '${d['open_applications']}'),
             if (d['fees_outstanding_cents'] != null) (Icons.account_balance_wallet_outlined, infoColor, infoTint, t('Fees outstanding'), (d['fees_outstanding_cents'] / 100).toStringAsFixed(2)),
           ];
@@ -35,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             // 96 clears the floating bar under the shortcuts.
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, 96), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, navBarClearance), children: [
               Rise(child: Padding(padding: const EdgeInsets.only(bottom: sp16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (name.isNotEmpty) Text(name, style: Theme.of(c).textTheme.labelMedium?.copyWith(color: ink2)), const SizedBox(height: 4), Text(t('Today'), style: Theme.of(c).textTheme.headlineMedium)]))),
               Rise(index: 1, child: HeroCard(eyebrow: t('Active students'), figure: '${d['students'] ?? 0}')),
               const SizedBox(height: sp16),
@@ -52,13 +52,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         Container(
                           decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: lineColor))),
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          child: Row(children: [
+                          // The figure keeps its own width but never more than a little under half the
+                          // row: at a larger system text a money figure grew past the row and the label
+                          // was left a word per line. The label wraps, the figure scales down, and
+                          // neither can push the other off the card.
+                          child: LayoutBuilder(builder: (c, box) => Row(children: [
                             Container(width: 44, height: 44, decoration: BoxDecoration(color: rows[i].$3, borderRadius: BorderRadius.circular(13)), child: Icon(rows[i].$1, color: rows[i].$2)),
                             const SizedBox(width: 14),
                             Expanded(child: Text(rows[i].$4, style: Theme.of(c).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
                             const SizedBox(width: 8),
-                            Text(rows[i].$5, style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600, color: ink)),
-                          ]),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.42),
+                              child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerEnd, child: Text(rows[i].$5, maxLines: 1, softWrap: false, style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600, color: ink))),
+                            ),
+                          ])),
                         ),
                     ]),
                   ),

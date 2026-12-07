@@ -12,7 +12,7 @@ class InventoryScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Stock')), Tab(text: t('Assets'))])),
+          TabBand(child: TabBar(tabs: [Tab(text: t('Stock')), Tab(text: t('Assets'))])),
           Expanded(child: TabBarView(children: [_Stock(api: api), _Assets(api: api)])),
         ]),
       );
@@ -50,7 +50,7 @@ class _StockState extends State<_Stock> {
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
         ),
-        Align(alignment: AlignmentDirectional.centerStart, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: FilterChip(label: Text(t('Low stock only')), selected: lowOnly, onSelected: (v) => setState(() => lowOnly = v)))),
+        TabBand(child: Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: FilterChip(label: Text(t('Low stock only')), selected: lowOnly, onSelected: (v) => setState(() => lowOnly = v))))),
         Expanded(
           child: Loader<Map>(
             reloadKey: version,
@@ -59,13 +59,13 @@ class _StockState extends State<_Stock> {
               var l = ((d['items'] as List?) ?? []).cast<Map>();
               if (lowOnly) l = l.where((x) => x['low'] == true).toList();
               if (q.isNotEmpty) l = l.where((x) => '${x['name']} ${x['sku']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: Icons.inventory_2_outlined, text: t('No items found.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.inventory_2_outlined : Icons.search_off, text: q.isEmpty ? t('No items yet.') : t('Nothing matches.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 24),
+                  padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final x = l[i];
                     final low = x['low'] == true;
@@ -185,18 +185,18 @@ class _ItemScreenState extends State<ItemScreen> {
                 const SizedBox(height: 8),
                 TextField(controller: reason, decoration: InputDecoration(labelText: t('Reason'), filled: true, fillColor: cardColor)),
                 if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-                const SizedBox(height: 12),
+                const SizedBox(height: gapCard),
                 SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => change(i), child: Text(t('Change stock')))),
               ],
               SectionTitle(t('History')),
               if (moves.isEmpty) Text(t('No changes yet.')),
               for (final m in moves)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.inventory_2_outlined,
                     tint: ((m['delta'] as num?) ?? 0) < 0 ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: ((m['delta'] as num?) ?? 0) < 0 ? badColor : brandDark,
                     title: '${m['reason']}',
-                    lines: ['${'${m['ts']}'.split('T').first} · ${m['by'] ?? ''}'],
+                    lines: ['${niceDay('${m['ts']}')} · ${m['by'] ?? ''}'],
                     trailing: Directionality(textDirection: TextDirection.ltr, child: Text('${((m['delta'] as num?) ?? 0) > 0 ? '+' : ''}${m['delta']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: ((m['delta'] as num?) ?? 0) < 0 ? badColor : okColor))),
                   )),
             ]);
@@ -217,9 +217,9 @@ class _Assets extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final a = l[i];
                 return Rise(index: i < 6 ? i : 0, child: Panel(children: [
@@ -237,7 +237,7 @@ class _Assets extends StatelessWidget {
                     ]),
                   ]),
                   const Divider(height: 28),
-                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${t('Bought')} ${a['purchased_on']} · ${money(a['cost_cents'] as num?)}', style: const TextStyle(color: ink2)))]),
+                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${t('Bought')} ${niceDay('${a['purchased_on']}')} · ${money(a['cost_cents'] as num?)}', style: const TextStyle(color: ink2)))]),
                 ]));
               },
             ),

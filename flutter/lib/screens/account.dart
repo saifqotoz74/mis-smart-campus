@@ -60,7 +60,7 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final u = widget.api.user ?? {};
-    return ListView(padding: const EdgeInsets.all(gutter), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
       Rise(child: Panel(children: [
         Row(children: [
           CircleAvatar(radius: 28, backgroundColor: brandTint, child: Text('${u['name'] ?? '?'}'.isEmpty ? '?' : String.fromCharCode('${u['name']}'.runes.first), style: const TextStyle(color: brandDark, fontSize: 22, fontWeight: FontWeight.w700))),
@@ -79,12 +79,12 @@ class _AccountScreenState extends State<AccountScreen> {
       SectionTitle(t('Change password')),
       Panel(children: [
         TextField(controller: cur, obscureText: true, decoration: InputDecoration(labelText: t('Current password'))),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         TextField(controller: neu, obscureText: true, decoration: InputDecoration(labelText: t('New password'), helperText: t('At least 8 characters'))),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         TextField(controller: neu2, obscureText: true, decoration: InputDecoration(labelText: t('New password again'))),
         if (pwErr != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(pwErr!)),
-        const SizedBox(height: 12),
+        const SizedBox(height: gapCard),
         SizedBox(width: double.infinity, height: 52, child: FilledButton(onPressed: busy ? null : changePw, child: Text(t('Change password')))),
       ]),
       SectionTitle(t('Devices signed in')),
@@ -94,13 +94,14 @@ class _AccountScreenState extends State<AccountScreen> {
         builder: (c, d, _) {
           final l = ((d['sessions'] as List?) ?? []).cast<Map>();
           return Panel(children: [
+            if (l.length <= 1) Text(t('No other devices.'), style: const TextStyle(color: ink2)),
             for (final s in l)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(children: [
                   Icon(s['current'] == true ? Icons.smartphone : Icons.devices_other, color: s['current'] == true ? okColor : ink3, semanticLabel: s['current'] == true ? t('This device') : null),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('${s['device'] ?? t('Device')}${s['current'] == true ? ' · ${t('This device')}' : ''}\n${s['created_at']}', style: const TextStyle(fontSize: 13))),
+                  Expanded(child: Text('${deviceLabel('${s['device'] ?? ''}')}${s['current'] == true ? ' · ${t('This device')}' : ''}\n${niceWhen('${s['created_at'] ?? ''}')}', style: const TextStyle(fontSize: 13))),
                 ]),
               ),
             if (l.length > 1) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: revokeOthers, icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out other devices')))),

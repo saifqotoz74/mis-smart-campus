@@ -42,7 +42,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
       body: DefaultTabController(
         length: 2,
         child: Column(children: [
-          Material(color: cardColor, child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
+          TabBand(child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(
@@ -54,9 +54,9 @@ class _ClinicScreenState extends State<ClinicScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88),
+                      padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, navBarClearance),
                       itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) {
                         final v = l[i];
                         final med = '${v['medication'] ?? ''}';
@@ -70,7 +70,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
-                              Text('${v['student_no']} · ${'${v['ts']}'.split('T').first}', style: const TextStyle(color: ink2)),
+                              Text('${v['student_no']} · ${niceDay('${v['ts']}')}', style: const TextStyle(color: ink2)),
                               const Divider(height: 28),
                               Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),
@@ -95,9 +95,9 @@ class _ClinicScreenState extends State<ClinicScreen> {
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.all(gutter),
+                      padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
                       itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) => Rise(index: i < 6 ? i : 0, child: Panel(children: [
                         Row(children: [
                           Container(width: 44, height: 44, decoration: BoxDecoration(color: saffronTint, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.vaccines_outlined, color: warnColor)),
@@ -209,11 +209,11 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
           const SizedBox(height: 14),
           Panel(children: [
             TextField(controller: complaint, decoration: deco('Complaint')),
-            const SizedBox(height: 12),
+            const SizedBox(height: gapCard),
             TextField(controller: action, decoration: deco('Action taken')),
-            const SizedBox(height: 12),
+            const SizedBox(height: gapCard),
             Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
-            const SizedBox(height: 12),
+            const SizedBox(height: gapCard),
             Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
           ]),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineError(err!)),

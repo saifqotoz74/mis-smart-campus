@@ -21,7 +21,20 @@ const infoColor = Color(0xFF1F5A9E);
 const infoTint = Color(0xFFDCE8F6);
 
 /// Spacing scale and page gutter.
-const sp4 = 4.0, sp8 = 8.0, sp12 = 12.0, sp16 = 16.0, sp24 = 24.0, gutter = 18.0;
+const sp4 = 4.0, sp8 = 8.0, sp12 = 12.0, sp16 = 16.0, sp24 = 24.0, sp32 = 32.0, gutter = 18.0;
+
+/// Vertical rhythm: a card sits 16 from the next card, a section 32 from the one before it, and a
+/// section header keeps 8 more above itself than that gap.
+const gapCard = sp16, gapSection = sp32, gapHeader = sp8;
+
+/// The space between a chip band and the first card under it, so every tabbed list starts the same.
+const bandGap = sp16;
+
+/// The floating bottom bar in shell.dart: 4 top margin + 7 padding + 52 tab + 7 padding + 12 bottom
+/// margin = 82. Pages render in the Scaffold body above it, so a page body ends with this much
+/// padding below its last card; the app already used 88 to 96 in the lists that had it right, and
+/// this is the same number derived from the bar itself.
+const navBarHeight = 82.0, navBarClearance = navBarHeight + sp16;
 
 /// Radii: 10 chips, 16 buttons and fields, 22 cards, 26 hero, 28 sheets.
 const rChip = 10.0, rButton = 16.0, rCard = 22.0, rHero = 26.0, rSheet = 28.0;
@@ -79,7 +92,7 @@ ThemeData buildTheme(bool ar) {
     textTheme: text,
     primaryTextTheme: text,
     splashFactory: InkRipple.splashFactory,
-    appBarTheme: AppBarTheme(backgroundColor: paper, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: false, titleTextStyle: s(19, w: FontWeight.w600, display: true, h: ar ? 1.5 : 1.3)),
+    appBarTheme: AppBarTheme(backgroundColor: cardColor, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: false, shape: const Border(bottom: BorderSide(color: lineColor)), titleTextStyle: s(19, w: FontWeight.w600, display: true, h: ar ? 1.5 : 1.3)),
     cardTheme: CardThemeData(color: cardColor, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), surfaceTintColor: Colors.transparent, shadowColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rCard), side: const BorderSide(color: lineColor))),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16), minVerticalPadding: 10, iconColor: ink2, textColor: ink),
     dividerTheme: const DividerThemeData(color: lineColor, thickness: 1, space: 1),

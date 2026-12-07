@@ -16,9 +16,9 @@ class TransportScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final r = l[i];
                 return Rise(index: i < 6 ? i : 0, child: InfoCard(
@@ -27,7 +27,7 @@ class TransportScreen extends StatelessWidget {
                   iconColor: infoColor,
                   title: '${r['name']}',
                   lines: ['${r['plate'] ?? ''}${'${r['driver_name'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_name']}'}'],
-                  trailing: Pill(tf('{n} riders', {'n': '${r['riders'] ?? 0}'}), icon: Icons.groups_outlined, color: infoColor),
+                  trailing: Pill(countOf((r['riders'] as num?) ?? 0, one: '{n} rider', two: 'Two riders', many: '{n} riders'), icon: Icons.groups_outlined, color: infoColor),
                   onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => RouteScreen(api: api, id: r['id'] as int))),
                 ));
               },
@@ -60,11 +60,11 @@ class RouteScreen extends StatelessWidget {
                 ]),
                 SectionTitle(t('Stops')),
                 if (stops.isEmpty) Text(t('No stops yet.')),
-                for (final s in stops) Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(icon: Icons.place_outlined, tint: infoTint, iconColor: infoColor, tileText: '${s['seq']}', title: '${s['name']}', trailing: Pill('${s['pickup_time']}', icon: Icons.schedule, color: infoColor))),
+                for (final s in stops) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.place_outlined, tint: infoTint, iconColor: infoColor, tileText: '${s['seq']}', title: '${s['name']}', trailing: Pill('${s['pickup_time']}', icon: Icons.schedule, color: infoColor))),
                 SectionTitle(t('Riders')),
                 if (riders.isEmpty) Text(t('No riders yet.')),
                 for (final x in riders)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.person_outline,
                       title: '${x['full_name']}',
                       lines: ['${x['student_no']} · ${x['stop']}'],

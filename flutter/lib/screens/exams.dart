@@ -26,9 +26,9 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final e = l[i];
                 final done = e['points'] != null;
@@ -47,14 +47,14 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${e['subject_name']} · ${e['held_on']}', style: const TextStyle(color: ink2)),
+                          Text('${e['subject_name']} · ${niceDay('${e['held_on']}')}', style: const TextStyle(color: ink2)),
                         ])),
                       ]),
                       const Divider(height: 28),
                       Row(children: [
                         const Icon(Icons.help_outline, size: 16, color: ink3),
                         const SizedBox(width: 6),
-                        Expanded(child: Text(tf('{n} questions', {'n': '${e['questions']}'}), style: const TextStyle(fontWeight: FontWeight.w600))),
+                        Expanded(child: Text(countOf((e['questions'] as num?) ?? 0, one: '{n} question', two: 'Two questions', many: '{n} questions'), style: const TextStyle(fontWeight: FontWeight.w600))),
                         done ? Pill(t('Done'), color: okColor, icon: Icons.check_circle) : Pill(t('Start'), color: infoColor, icon: Icons.play_arrow_rounded),
                       ]),
                     ]),
@@ -86,7 +86,7 @@ class _ExamScreenState extends State<ExamScreen> {
     final ok = await confirm(
       context,
       t('Hand in the exam?'),
-      left == 0 ? t('You can only do this once.') : '${tf('{n} questions have no answer.', {'n': '$left'})} ${t('You can only do this once.')}',
+      left == 0 ? t('You can only do this once.') : '${countOf(left, one: '{n} question has no answer.', two: 'Two questions have no answer.', many: '{n} questions have no answer.')} ${t('You can only do this once.')}',
       ok: t('Hand in'),
     );
     if (!ok) return;
@@ -133,7 +133,7 @@ class _ExamScreenState extends State<ExamScreen> {
                 Text('${d['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(tf('{a} of {n} answered', {'a': '${answers.length}', 'n': '${qs.length}'}), style: const TextStyle(color: ink2)),
-                const SizedBox(height: 12),
+                const SizedBox(height: gapCard),
                 for (var i = 0; i < qs.length; i++)
                   Panel(children: [
                     Text('${i + 1}. ${qs[i]['text']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),

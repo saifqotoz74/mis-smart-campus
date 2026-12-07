@@ -30,9 +30,9 @@ class _StaffEvents extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final e = l[i];
                 final st = eventState('${e['status']}');
@@ -52,7 +52,7 @@ class _StaffEvents extends StatelessWidget {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                          Text('${niceDay('${e['held_on']}')}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                         ])),
                         Pill(t(st.$1), color: st.$2),
                       ]),
@@ -122,7 +122,7 @@ class _EventScreenState extends State<EventScreen> {
                 Panel(children: [
                   Text('${e['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                  Text('${niceDay('${e['held_on']}')}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                   if ('${e['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${e['description']}')),
                   const SizedBox(height: 8),
                   Pill(t(st.$1), color: st.$2),
@@ -130,7 +130,7 @@ class _EventScreenState extends State<EventScreen> {
                 if (canWrite)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Wrap(spacing: 8, children: [
+                    child: Wrap(spacing: 8, runSpacing: gapCard, children: [
                       if (e['status'] != 'open') OutlinedButton(onPressed: () => setStatus('open'), child: Text(t('Open registration'))),
                       if (e['status'] == 'open') OutlinedButton(onPressed: () => setStatus('closed'), child: Text(t('Close registration'))),
                       if (e['status'] != 'cancelled') OutlinedButton(onPressed: () => setStatus('cancelled'), child: Text(t('Cancel event'))),
@@ -139,7 +139,7 @@ class _EventScreenState extends State<EventScreen> {
                 SectionTitle(t('Registered')),
                 if (regs.isEmpty) Text(t('Nobody has registered yet.')),
                 for (final r in regs)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.person_outline,
                       title: '${r['full_name']}',
                       lines: ['${r['student_no']}'],
@@ -166,7 +166,7 @@ class _MyEventsState extends State<_MyEvents> {
 
   Future<void> act(Map e, Map child, bool register) async {
     if (!register) {
-      final ok = await confirm(context, t('Cancel registration?'), '${child['full_name']} · ${e['title']}', ok: t('Yes'));
+      final ok = await confirm(context, t('Cancel registration?'), '${atomName('${child['full_name']}')} · ${e['title']}', ok: t('Yes'));
       if (!ok) return;
     }
     try {
@@ -193,7 +193,7 @@ class _MyEventsState extends State<_MyEvents> {
           if (kids.every((k) => ((k['events'] as List?) ?? []).isEmpty)) return EmptyBox(icon: Icons.event_outlined, text: t('No events yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, navBarClearance), children: [
               for (final k in kids) ...[
                 SectionTitle('${k['student']['full_name']}'),
                 for (final e in ((k['events'] as List?) ?? []).cast<Map>())
@@ -202,7 +202,7 @@ class _MyEventsState extends State<_MyEvents> {
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${e['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('${e['held_on']}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
+                        Text('${niceDay('${e['held_on']}')}${'${e['location'] ?? ''}'.isEmpty ? '' : ' · ${e['location']}'}', style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Row(children: [
                           if (e['attended'] == true) Pill(t('Attended'), color: okColor, icon: Icons.check_circle) else if (e['registered'] == true) Pill(t('Registered'), color: infoColor),

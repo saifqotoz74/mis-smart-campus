@@ -21,9 +21,9 @@ class CoursesScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance),
               itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
                 final x = l[i] as Map;
                 final p = staff ? (x['avg_progress'] as num?) : pct(x['progress']);
@@ -43,7 +43,7 @@ class CoursesScreen extends StatelessWidget {
                           if (x['certificate'] == true) Pill(t('Certificate'), color: okColor, icon: Icons.workspace_premium_outlined),
                         ]),
                         const SizedBox(height: 4),
-                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${x['student_name']}' : ''}', style: const TextStyle(color: ink2, fontSize: 12)),
+                        Text('${x['subject_name']} · ${x['class_name']}${x['student_name'] != null ? ' · ${atomName('${x['student_name']}')}' : ''}', style: const TextStyle(color: ink2, fontSize: 12)),
                         if (p != null) ...[
                           const SizedBox(height: 10),
                           ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (p / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),
@@ -100,7 +100,7 @@ class _CourseScreenState extends State<CourseScreen> {
             Text('${t(_cap('${l['kind']}'))}${l['minutes'] != null && l['minutes'] != 0 ? ' · ${l['minutes']} ${t('min')}' : ''}', style: const TextStyle(color: ink2)),
             const SizedBox(height: 16),
             if ('${l['body'] ?? ''}'.isNotEmpty) SelectableText('${l['body']}', style: const TextStyle(height: 1.6)),
-            if ('${l['url'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 12), Text(t('Link'), style: const TextStyle(fontWeight: FontWeight.w700)), SelectableText('${l['url']}', style: const TextStyle(color: infoColor))],
+            if ('${l['url'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: gapCard), Text(t('Link'), style: const TextStyle(fontWeight: FontWeight.w700)), SelectableText('${l['url']}', style: const TextStyle(color: infoColor))],
             if (isStudent && l['done'] != true) ...[
               const SizedBox(height: 20),
               FilledButton.icon(onPressed: () { Navigator.pop(c); complete(l['id'] as int); }, icon: const Icon(Icons.check), label: Text(t('Mark as done'))),
@@ -129,7 +129,7 @@ class _CourseScreenState extends State<CourseScreen> {
                   Text('${co['subject_name']} · ${co['class_name']}', style: const TextStyle(color: ink2)),
                   if ('${co['description'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${co['description']}')),
                   if (prog != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: gapCard),
                     ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct(prog) / 100).clamp(0, 1).toDouble(), minHeight: 8, color: okColor, backgroundColor: const Color(0xFFEAE6DD))),
                     const SizedBox(height: 4),
                     Text('${pct(prog).round()}%', style: const TextStyle(fontSize: 12, color: ink2)),
@@ -139,7 +139,7 @@ class _CourseScreenState extends State<CourseScreen> {
                 SectionTitle(t('Lessons')),
                 if (lessons.isEmpty) Panel(children: [Text(t('No lessons yet.'), style: const TextStyle(color: ink2))]),
                 for (final l in lessons)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: l['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked,
                       tint: l['done'] == true ? brandTint : const Color(0xFFEFEBE2),
                       iconColor: l['done'] == true ? okColor : ink3,
@@ -151,7 +151,7 @@ class _CourseScreenState extends State<CourseScreen> {
                 SectionTitle(t('Quizzes')),
                 if (quizzes.isEmpty) Panel(children: [Text(t('No quizzes yet.'), style: const TextStyle(color: ink2))]),
                 for (final z in quizzes)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                  Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.quiz_outlined,
                       tint: infoTint,
                       iconColor: infoColor,

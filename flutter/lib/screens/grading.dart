@@ -41,7 +41,7 @@ class _GradingScreenState extends State<GradingScreen> {
                 const SizedBox(height: 8),
                 for (final a in l)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: gapCard),
                     child: InfoCard(
                       icon: Icons.rate_review_outlined,
                       tint: a['score'] == null ? saffronTint : brandTint,

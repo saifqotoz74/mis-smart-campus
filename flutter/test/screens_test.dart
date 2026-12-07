@@ -415,7 +415,7 @@ void batch4() {
     await t.tap(find.text('Check out'));
     await t.pumpAndSettle();
     expect(log.firstWhere((l) => l.startsWith('POST /loans/checkout')), allOf(contains('B-1'), contains('S5')));
-    expect(find.textContaining('2026-12-14'), findsOneWidget);
+    expect(find.textContaining(niceDate('2026-12-14')), findsOneWidget);
   });
 
   testWidgets('library desk: return shows the late fine', (t) async {
@@ -567,7 +567,7 @@ void batch6() {
     expect(find.text('1 of 2 answered'), findsOneWidget);
     await t.tap(find.widgetWithText(FilledButton, 'Hand in'));
     await t.pumpAndSettle();
-    expect(find.textContaining('1 questions have no answer'), findsOneWidget);
+    expect(find.textContaining('1 question has no answer'), findsOneWidget);
     expect(log.any((l) => l.startsWith('POST')), false);
     await t.tap(find.text('Hand in').last);
     await t.pumpAndSettle();
@@ -637,9 +637,14 @@ void batch7() {
     await t.pumpAndSettle();
     expect(find.text('Sara'), findsWidgets);
     expect(find.text('5.00'), findsWidgets);
+    // The bus section is below the fold at this height: the page scrolls, so the test scrolls.
+    await t.scrollUntilVisible(find.text('Route A'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Route A'), findsOneWidget);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsWidgets);
     expect(find.text('999.00'), findsNothing);
+    // Back to the top, where the child picker is, before switching child.
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 900));
+    await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ChoiceChip, 'Omar'));
     await t.pumpAndSettle();
     expect(find.text('999.00'), findsOneWidget);
@@ -1033,7 +1038,7 @@ void batch12() {
     await t.tap(find.widgetWithText(FilledButton, 'Hand in'));
     await t.pumpAndSettle();
     expect(find.text('Hand in this quiz?'), findsOneWidget);
-    expect(find.text('1 questions are not answered.'), findsOneWidget);
+    expect(find.text('1 question is not answered.'), findsOneWidget);
     expect(log.any((l) => l.contains('/attempt')), false);
     await t.tap(find.widgetWithText(FilledButton, 'Hand in').last);
     await t.pumpAndSettle();
@@ -2041,7 +2046,7 @@ void batch18() {
     });
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await boot(t, ExportView(api: fake18('branch_admin', []), path: '/export/students', title: 'Students'), ar: false);
-    expect(find.text('2 rows'), findsOneWidget);
+    expect(find.text('Two rows'), findsOneWidget);
     await t.tap(find.text('Copy'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
@@ -2175,7 +2180,7 @@ void restyle1() {
     await bootApp(t, Scaffold(body: HomeScreen(api: fakeR('branch_admin'))));
     expect(find.text('312'), findsOneWidget);
     expect(find.text('Active students'), findsOneWidget);
-    expect(find.text('284 / 292'), findsOneWidget);
+    expect(find.text('284 of 292'), findsOneWidget);
     expect(find.text('Open applications'), findsOneWidget);
     expect(find.text('25800.00'), findsOneWidget);
   });
@@ -2530,12 +2535,12 @@ void restyle7() {
 void restyle8() {
   testWidgets('R8 payroll list shows month, net and payslip count', (tester) async {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
-    expect(find.text('2026-10'), findsOneWidget);
+    expect(find.text(niceMonth('2026-10')), findsOneWidget);
     expect(find.text('8000.00'), findsOneWidget);
   });
   testWidgets('R8 payslip lists base, allowances and deductions apart', (tester) async {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
-    await tester.tap(find.text('2026-10'));
+    await tester.tap(find.text(niceMonth('2026-10')));
     await tester.pumpAndSettle();
     expect(find.text('Base: 9000.00'), findsOneWidget);
     expect(find.textContaining('Deductions: 1000.00'), findsOneWidget);
@@ -2568,8 +2573,8 @@ void restyle10() {
   testWidgets('R10 exam card shows subject, question count and start state', (tester) async {
     await bootApp(tester, Scaffold(body: MyExamsScreen(api: fake6('student', []))));
     expect(find.text('Math quiz'), findsOneWidget);
-    expect(find.text('Math · 2026-12-01'), findsOneWidget);
-    expect(find.text('2 questions'), findsOneWidget);
+    expect(find.text('Math · ${niceDate('2026-12-01')}'), findsOneWidget);
+    expect(find.text('Two questions'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
   });
   testWidgets('R10 event card shows counts and opens the event', (tester) async {

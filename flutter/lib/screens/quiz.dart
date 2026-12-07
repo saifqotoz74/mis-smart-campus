@@ -93,7 +93,7 @@ class _QuizScreenState extends State<QuizScreen> {
     }
     if (!auto) {
       final n = unansweredQuestions(qs, answers);
-      final ok = await confirm(context, 'Hand in this quiz?', n > 0 ? tf('{n} questions are not answered.', {'n': '$n'}) : 'You cannot change your answers after this.', ok: 'Hand in');
+      final ok = await confirm(context, 'Hand in this quiz?', n > 0 ? countOf(n, one: '{n} question is not answered.', two: 'Two questions are not answered.', many: '{n} questions are not answered.') : 'You cannot change your answers after this.', ok: 'Hand in');
       if (!ok) return;
     }
     setState(() {
@@ -132,7 +132,7 @@ class _QuizScreenState extends State<QuizScreen> {
     return ListView(padding: const EdgeInsets.all(gutter), children: [
       for (var i = 0; i < qs.length; i++) _question(i, qs[i]),
       if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
-      const SizedBox(height: 12),
+      const SizedBox(height: gapCard),
       SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => submit(), child: Text(t('Hand in')))),
     ]);
   }
@@ -171,7 +171,7 @@ class _QuizScreenState extends State<QuizScreen> {
       ]),
       SectionTitle(t('Your answers')),
       for (final x in review)
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+        Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
             icon: x['kind'] == 'written' ? Icons.edit_note : (x['right'] == true ? Icons.check_circle : Icons.cancel),
             tint: x['kind'] == 'written' ? infoTint : (x['right'] == true ? brandTint : const Color(0xFFF1E0DC)),
             iconColor: x['kind'] == 'written' ? infoColor : (x['right'] == true ? okColor : badColor),
@@ -180,7 +180,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 ? ['${x['answer'] ?? ''}']
                 : [x['chosen'] == null ? t('Not answered') : '${((x['options'] as List)[x['chosen'] as int])}', if (x['chosen'] != null && x['correct_index'] != null && x['right'] != true) '${t('Correct answer')}: ${(x['options'] as List)[x['correct_index'] as int]}'],
           )),
-      const SizedBox(height: 12),
+      const SizedBox(height: gapCard),
       SizedBox(height: 52, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Done')))),
     ]);
   }

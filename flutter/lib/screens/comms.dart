@@ -43,9 +43,9 @@ class _CommsScreenState extends State<CommsScreen> {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance),
                 itemCount: l.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                 itemBuilder: (c, i) {
                   final m = l[i];
                   final st = (m['stats'] as Map?) ?? {};
@@ -58,7 +58,7 @@ class _CommsScreenState extends State<CommsScreen> {
                     const SizedBox(height: 4),
                     Text('${m['body']}'),
                     const SizedBox(height: 8),
-                    Text('${t(audienceText('${m['audience']}'))} · ${m['by']} · ${'${m['created_at']}'.split('T').first}', style: const TextStyle(color: ink2, fontSize: 12)),
+                    Text('${t(audienceText('${m['audience']}'))} · ${m['by']} · ${niceDay('${m['created_at']}')}', style: const TextStyle(color: ink2, fontSize: 12)),
                     Text('${tf('{n} read', {'n': '${st['in_app_read'] ?? 0}'})} · ${tf('{n} confirmed', {'n': '${st['acknowledged'] ?? 0}'})}', style: const TextStyle(color: ink2, fontSize: 12)),
                   ]);
                 },
@@ -116,7 +116,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
         appBar: AppBar(title: Text(t('New announcement'))),
         body: ListView(padding: const EdgeInsets.all(gutter), children: [
           Pick<String>(label: t('To'), value: audience, items: [for (final a in audiences) DropdownMenuItem(value: a, child: Text(t(audienceText(a))))], onChanged: (v) => setState(() => audience = v ?? 'all')),
-          const SizedBox(height: 12),
+          const SizedBox(height: gapCard),
           TextField(controller: title, maxLength: 120, decoration: InputDecoration(labelText: t('Title'), filled: true, fillColor: cardColor)),
           const SizedBox(height: 4),
           TextField(controller: body, maxLines: 6, maxLength: 2000, decoration: InputDecoration(labelText: t('Message'), alignLabelWithHint: true, filled: true, fillColor: cardColor)),

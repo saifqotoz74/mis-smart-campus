@@ -43,13 +43,13 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
             builder: (c, d, reload) {
               var l = ((d['questions'] as List?) ?? []).cast<Map>();
               if (q.isNotEmpty) l = l.where((x) => '${x['text']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: Icons.help_outline, text: t('No questions found.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.help_outline : Icons.search_off, text: q.isEmpty ? t('No questions yet.') : t('Nothing matches.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(12, bandGap, 12, navBarClearance),
                   itemCount: l.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {
                     final x = l[i];
                     final opts = (x['options'] as List?) ?? [];
@@ -66,7 +66,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                           ]),
                         ),
                       const SizedBox(height: 6),
-                      Text('${tf('{n} points', {'n': '${x['points']}'})}', style: const TextStyle(color: ink2, fontSize: 12)),
+                      Text(countOf((x['points'] as num?) ?? 0, one: '{n} point', two: 'Two points', many: '{n} points'), style: const TextStyle(color: ink2, fontSize: 12)),
                     ]);
                   },
                 ),

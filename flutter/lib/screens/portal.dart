@@ -58,7 +58,7 @@ class _PortalScreenState extends State<PortalScreen> {
             onRefresh: () async {
               setState(() => version++);
             },
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               if (kids.length > 1)
                 SizedBox(
                   height: 48,
@@ -87,7 +87,7 @@ class _PortalScreenState extends State<PortalScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(children: [
-                        Text('${r['day']}'),
+                        Text(niceDay('${r['day']}')),
                         const Spacer(),
                         Text(t(switch ('${r['status']}') { 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', _ => 'Excused' }), style: TextStyle(color: switch ('${r['status']}') { 'present' => okColor, 'absent' => badColor, 'late' => warnColor, _ => infoColor }, fontWeight: FontWeight.w600)),
                       ]),
@@ -105,7 +105,10 @@ class _PortalScreenState extends State<PortalScreen> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['description']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                          Text('${t('Due')} ${x['due_on']} · ${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                          Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            MetaLine(t('Due'), niceDay('${x['due_on']}'), valueStyle: const TextStyle(fontSize: 13)),
+                            Text('${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                          ]),
                         ]),
                       ),
                       Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),
@@ -161,7 +164,7 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              Expanded(child: Text('${x['day']} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
               Text(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
             ]),
           ),
@@ -191,6 +194,6 @@ Widget _health(Map k) {
     if (v('conditions').isNotEmpty) Text('${t('Conditions')}: ${v('conditions')}'),
     if (v('blood_type').isEmpty && v('allergies').isEmpty && v('conditions').isEmpty) Text(t('No health notes recorded.')),
     const SizedBox(height: 6),
-    overdue > 0 ? Pill(tf('{n} vaccines overdue', {'n': '$overdue'}), color: warnColor, icon: Icons.vaccines_outlined) : Pill(t('Vaccines up to date'), color: okColor, icon: Icons.check_circle),
+    overdue > 0 ? Pill(countOf(overdue, one: '{n} vaccine overdue', two: 'Two vaccines overdue', many: '{n} vaccines overdue'), color: warnColor, icon: Icons.vaccines_outlined) : Pill(t('Vaccines up to date'), color: okColor, icon: Icons.check_circle),
   ]);
 }

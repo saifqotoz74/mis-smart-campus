@@ -157,7 +157,7 @@ class _FormScreenState extends State<FormScreen> {
             if (p != null) setState(() => val[f.key] = p);
           },
           icon: const Icon(Icons.event, size: 18),
-          label: Text(d == null ? label : '$label: ${ymd(d)}'),
+          label: Text(d == null ? label : '$label: ${niceDay(ymd(d))}'),
         );
       case Kind.choice:
         return Pick<String>(label: label, value: val[f.key] as String?, items: [for (final o in f.options) DropdownMenuItem(value: o.$1, child: Text(t(o.$2)))], onChanged: (x) => setState(() => val[f.key] = x));

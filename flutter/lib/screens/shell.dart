@@ -155,7 +155,7 @@ class _ShellState extends State<Shell> {
   String domainLine(DomainView v) {
     final names = v.dests.take(3).map(_name).join(I18n.i.ar ? '، ' : ', ');
     final more = v.dests.length > 3 ? '…' : '';
-    return '${tf('{n} destinations', {'n': '${v.dests.length}'})} · $names$more';
+    return '${countOf(v.dests.length, one: '{n} destination', two: 'Two destinations', many: '{n} destinations')} · $names$more';
   }
 
   Widget _tile(IconData icon, bool grouped) => Container(
@@ -237,7 +237,13 @@ class _ShellState extends State<Shell> {
             ),
             const Divider(height: 16),
             Padding(
-              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8),
+              // The sheet covers the bar, so its footer lands on the same spot as the More tab and the pointer that
+              // opened it is left hovering Sign out: the highlight never clears, and the next tap there signs out.
+              // This inset is below the buttons, so they sit above the bar band (66 of bar plus its 12 margin)
+              // whatever the sheet's height. A spacer above them cannot do it: the column is mainAxisSize.min and
+              // the sheet is anchored at the bottom, so extra height only makes the sheet taller and the footer
+              // stays on its bottom edge. Capping the height alone does not move it either, for the same reason.
+              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp8 + navBarHeight),
               child: Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
                 const SizedBox(width: 12),
@@ -319,7 +325,7 @@ class _ShellState extends State<Shell> {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        actions: [NotificationBell(api: widget.api), IconButton(tooltip: I18n.i.ar ? 'English' : 'العربية', icon: const Icon(Icons.translate), onPressed: () => I18n.i.setArabic(!I18n.i.ar)), const SizedBox(width: 4)],
+        actions: [NotificationBell(api: widget.api), const SizedBox(width: 6), IconButton(tooltip: I18n.i.ar ? 'English' : 'العربية', icon: const Icon(Icons.translate), onPressed: () => I18n.i.setArabic(!I18n.i.ar)), const SizedBox(width: 4)],
       ),
       body: Column(children: [const OfflineBanner(), Expanded(child: page(route))]),
       bottomNavigationBar: SafeArea(

@@ -76,14 +76,14 @@ class _PayrollTabState extends State<PayrollTab> {
                     },
                     child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Expanded(child: Text('${r['month']}', style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600))),
+                        Expanded(child: Text(niceMonth('${r['month']}'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600))),
                         Pill(t('${r['status']}'), icon: r['status'] == 'final' ? Icons.lock_outline : Icons.edit_outlined, color: r['status'] == 'final' ? okColor : warnColor),
                       ]),
                       const SizedBox(height: 16),
                       Text(t('Net'), style: const TextStyle(color: ink2, fontSize: 13)),
                       Text(money(r['total_net_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 31, fontWeight: FontWeight.w600)),
                       const Divider(height: 24),
-                      Text(tf('{n} payslips', {'n': '${r['slips'] ?? 0}'}), style: const TextStyle(color: ink2)),
+                      Text(countOf((r['slips'] as num?) ?? 0, one: '{n} payslip', two: 'Two payslips', many: '{n} payslips'), style: const TextStyle(color: ink2)),
                     ])),
                   ))),
               ]),
@@ -106,7 +106,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
   bool get admin => canDecideLeave(widget.api.user?['role'] as String?);
 
   Future<void> finalize(Map run, num total) async {
-    if (!await confirm(context, 'Finalise this payroll?', tf('{m}: net total {n}. It cannot be changed afterwards.', {'m': '${run['month']}', 'n': money(total)}), ok: 'Finalise')) return;
+    if (!await confirm(context, 'Finalise this payroll?', tf('{m}: net total {n}. It cannot be changed afterwards.', {'m': niceMonth('${run['month']}'), 'n': money(total)}), ok: 'Finalise')) return;
     try {
       await widget.api.call('POST', '/payroll/${widget.id}/finalize', body: {});
       if (mounted) setState(() => rev++);
@@ -127,13 +127,13 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
             final draft = run['status'] == 'draft';
             final total = l.fold<num>(0, (a, p) => a + ((p['net_cents'] as num?) ?? 0));
             return ListView(padding: const EdgeInsets.all(gutter), children: [
-              HeroCard(eyebrow: '${run['month']} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
-              const SizedBox(height: 12),
+              HeroCard(eyebrow: '${niceMonth('${run['month']}')} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
+              const SizedBox(height: gapCard),
               Align(alignment: AlignmentDirectional.centerStart, child: Pill(t('${run['status']}'), icon: draft ? Icons.edit_outlined : Icons.lock_outline, color: draft ? warnColor : okColor)),
               if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: SizedBox(height: 52, child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise'))))),
               const SizedBox(height: 8),
               for (final p in l)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: InfoCard(
+                Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.payments_outlined,
                     title: '${p['full_name']}',
                     lines: ['${t('Base')}: ${money(p['base_cents'] as num?)}', '${t('Allowances')}: ${money(p['allowances_cents'] as num?)}', '${t('Deductions')}: ${money(p['deductions_cents'] as num?)}', if (((p['unpaid_days'] as num?) ?? 0) > 0) tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})],

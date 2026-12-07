@@ -90,7 +90,7 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
             final subs = s.data!;
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Pick<int>(label: t('Subject'), value: subject, items: [for (final x in subs) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subject = v)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               TextField(controller: text, maxLines: 3, maxLength: 500, decoration: deco('Question')),
               Text(t('Answer options. Tap the circle next to the right one.'), style: const TextStyle(color: ink2)),
               RadioGroup<int>(

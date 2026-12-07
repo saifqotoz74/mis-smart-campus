@@ -18,7 +18,7 @@ class HrScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 5,
         child: Column(children: [
-          Material(color: cardColor, child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
+          TabBand(child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
           Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), PayrollTab(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );
@@ -35,8 +35,8 @@ class _Staff extends StatelessWidget {
           if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No staff yet.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
-              HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: tf('{n} staff', {'n': '${l.length}'})),
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+              HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: countOf(l.length, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')),
               SectionTitle(t('Staff')),
               for (var i = 0; i < l.length; i++)
                 Rise(index: i < 6 ? i : 0, child: Padding(
@@ -80,7 +80,7 @@ class _LeaveState extends State<_Leave> {
   String? err;
 
   Future<void> decide(Map l, String status) async {
-    final ok = await confirm(context, status == 'approved' ? 'Approve this leave?' : 'Reject this leave?', '${l['full_name']} · ${l['from_on']} - ${l['to_on']}', ok: status == 'approved' ? 'Approve' : 'Reject');
+    final ok = await confirm(context, status == 'approved' ? 'Approve this leave?' : 'Reject this leave?', '${atomName('${l['full_name']}')} · ${dateRangeText('${l['from_on']}', '${l['to_on']}')}', ok: status == 'approved' ? 'Approve' : 'Reject');
     if (!ok) return;
     try {
       await widget.api.call('POST', '/leave/${l['id']}/decide', body: {'status': status});
@@ -117,7 +117,7 @@ class _LeaveState extends State<_Leave> {
           if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave requests.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.all(gutter), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
               HeroCard(eyebrow: t('Leave'), figure: '${l.where((x) => x['status'] == 'pending').length}', line: t('pending')),
               const SizedBox(height: 16),
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
@@ -130,8 +130,8 @@ class _LeaveState extends State<_Leave> {
                         Expanded(child: Text('${x['full_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${x['status']}'), icon: x['status'] == 'approved' ? Icons.check_circle_outline : x['status'] == 'rejected' ? Icons.cancel_outlined : Icons.schedule, color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
-                      const SizedBox(height: 12),
-                      Text('${t('${x['kind']}')} · ${x['from_on']} - ${x['to_on']}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
+                      const SizedBox(height: gapCard),
+                      Text('${t('${x['kind']}')} · ${dateRangeText('${x['from_on']}', '${x['to_on']}')}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
                       if (can && x['status'] == 'pending')
                         Padding(
                           padding: const EdgeInsets.only(top: 8),

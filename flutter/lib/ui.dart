@@ -69,6 +69,59 @@ String serverText(String m) {
   return m;
 }
 
+/// A space that never breaks. Every date this file formats is one unbreakable run, so a narrow row
+/// can only break between two dates, never inside one ("20 ديسمبر" and "2026" cannot be split).
+const _nbsp = '\u00A0';
+
+/// A server timestamp as a person reads it: local time, "today" and "yesterday" spelled out.
+String niceWhen(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return iso;
+  final now = DateTime.now();
+  final hh = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  final time = '$hh:${d.minute.toString().padLeft(2, '0')}$_nbsp${d.hour < 12 ? (I18n.i.ar ? 'ص' : 'am') : (I18n.i.ar ? 'م' : 'pm')}';
+  bool same(DateTime a) => a.year == d.year && a.month == d.month && a.day == d.day;
+  if (same(now)) return tf('Today {t}', {'t': time});
+  if (same(now.subtract(const Duration(days: 1)))) return tf('Yesterday {t}', {'t': time});
+  final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
+  return '${d.day}$_nbsp$m$_nbsp${d.year}$_nbsp· $time';
+}
+
+const _monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// A date the server sends as YYYY-MM-DD or as a timestamp. The month is spelled, so the day and the month
+/// cannot be read the other way round, and an ISO string cannot be reordered by the Arabic bidi pass
+/// ("2026-10-01" is shown as "01-10-2026" inside an RTL paragraph).
+String niceDate(String raw) {
+  final d = DateTime.tryParse(raw)?.toLocal();
+  if (d == null) return raw;
+  final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
+  return '${d.day}$_nbsp$m$_nbsp${d.year}';
+}
+
+/// A person's name as one unbreakable run, the way a date is: in a line that also carries other
+/// values the name moves to the next line whole instead of splitting, and a title travels with it
+/// ("أ. منى حسن" never leaves «حسن» alone on the next line).
+String atomName(String s) => s.trim().replaceAll(' ', _nbsp);
+
+/// A day something happened or is due. "Today" is right here, and wrong for a period.
+String niceDay(String raw) {
+  final d = DateTime.tryParse(raw)?.toLocal();
+  if (d == null) return raw;
+  final now = DateTime.now();
+  if (d.year == now.year && d.month == now.month && d.day == now.day) return t('Today');
+  return niceDate(raw);
+}
+
+/// The session list stores whatever the client sent as its user agent. A school user needs a word.
+String deviceLabel(String raw) {
+  final r = raw.toLowerCase();
+  if (r.contains('dart:io') || r.contains('dart/')) return t('The app');
+  if (r.contains('mozilla') || r.contains('chrome') || r.contains('safari') || r.contains('firefox')) return t('A browser');
+  return raw.isEmpty ? t('Device') : raw;
+}
+
 String niceError(Object e) {
   if (e is ApiError) return serverText(e.message);
   return t('Could not reach the server. Check your connection and try again.');
@@ -174,13 +227,38 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
             block(26, w: 160),
             const SizedBox(height: 14),
             block(110, r: rHero),
-            for (var i = 0; i < widget.rows; i++) ...[const SizedBox(height: 12), block(68, r: rCard)],
+            for (var i = 0; i < widget.rows; i++) ...[const SizedBox(height: gapCard), block(68, r: rCard)],
           ],
         ),
       );
 }
 
 String money(num? cents) => cents == null ? '-' : (cents / 100).toStringAsFixed(2);
+
+/// A count and its noun, in the form the number needs. Every form is its own dictionary entry, so
+/// nothing here adds an "s" to a word: English supplies one and many, and Arabic also supplies a
+/// dual, which is why a count of two gets its own string ("قسيمتا راتب") instead of the plural.
+/// A noun whose dual reads the same as its plural can leave [two] out.
+String countOf(num n, {required String one, String? two, required String many}) {
+  final key = n == 1 ? one : (n == 2 && two != null ? two : many);
+  return tf(key, {'n': '$n'});
+}
+/// A month the server sends as YYYY-MM: spelled, so it cannot be read as the year after the month.
+String niceMonth(String raw) {
+  final p = raw.split('-');
+  if (p.length < 2) return raw;
+  final y = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  if (y == null || m == null || m < 1 || m > 12) return raw;
+  return '${(I18n.i.ar ? _monthsAr : _monthsEn)[m - 1]}$_nbsp$y';
+}
+
+/// A date range as a sentence: «من 1 سبتمبر 2026 إلى 30 يونيو 2027». A dash between two dates wraps
+/// inside a narrow card and the break reads as two numbers, so a range is never printed as "a - b".
+/// Each date is unbreakable and the template glues «من» to the first and «إلى» to the second, so the
+/// only place a range can wrap is between the two dates. The ends go through niceDate: a range is a
+/// period, so neither end says "Today".
+String dateRangeText(String from, String to) => tf('{a} to {b}', {'a': niceDate(from), 'b': niceDate(to)});
+
 String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 DateTime? parseYmd(String? s) => s == null ? null : DateTime.tryParse(s);
 
@@ -242,7 +320,7 @@ class ErrorBox extends StatelessWidget {
             decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: badTint, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_off_outlined, size: 26, color: badColor)),
-              const SizedBox(height: 12),
+              const SizedBox(height: gapCard),
               Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
               if (onRetry != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
             ]),
@@ -278,12 +356,86 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+        padding: const EdgeInsets.fromLTRB(4, gapSection + gapHeader, 4, sp8),
         child: Row(children: [
           Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium))),
           if (trailing != null) trailing!,
         ]),
       );
+}
+
+/// The tab strip under the app bar. It gets its own surface and a 1px divider, so it reads as a band
+/// of chrome and the content below starts on a clean edge instead of running into the tabs.
+class TabBand extends StatelessWidget {
+  const TabBand({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: cardColor,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
+          child: child,
+        ),
+      );
+}
+
+/// A label and the value that belongs to it: the label small and quiet, an explicit 8 gap, then the
+/// value at normal weight. Used wherever a row prints "due <date>" so the label reads as a caption
+/// instead of running into the date. The icon, when there is one, keeps 6 before the label.
+class MetaLine extends StatelessWidget {
+  const MetaLine(this.label, this.value, {super.key, this.icon, this.valueStyle, this.labelWidth});
+  final String label, value;
+  final IconData? icon;
+  final TextStyle? valueStyle;
+
+  /// A fixed label width, so the values in a stack of lines start at the same x.
+  final double? labelWidth;
+  @override
+  Widget build(BuildContext context) {
+    // Label and value sit on one line while they fit and the value drops to its own line when they
+    // do not. A spelled date in a card 148 wide overflowed by 55 at the default text size, and a
+    // larger system text only makes the line longer; a Row cannot wrap, a Wrap can.
+    final lab = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) ...[Icon(icon, size: 15, color: ink3), const SizedBox(width: 6)],
+      // The label keeps the column width while there is room for it and gives way when the card is
+      // narrower than the icon plus the word: a 67-wide cell overflowed by 5 even after the value
+      // learned to wrap.
+      Flexible(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: labelWidth ?? double.infinity), child: Text(label, style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w500)))),
+    ]);
+    return Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      lab,
+      Text(value, style: valueStyle ?? const TextStyle(fontSize: 13.5, color: ink)),
+    ]);
+  }
+}
+
+/// A date range as two labelled lines, one per end. At 360 a card leaves about 232dp for text, less
+/// than one line of two spelled dates, so a range gets a line per end instead of fighting the width.
+/// A range is a period, so both ends are plain dates and neither says "Today".
+class DateRange extends StatelessWidget {
+  const DateRange(this.from, this.to, {super.key, this.icon});
+  final String from, to;
+  final IconData? icon;
+  static const _labelStyle = TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w500);
+
+  double _labelWidth(String s, TextScaler scaler) {
+    final p = TextPainter(text: TextSpan(text: s, style: _labelStyle), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+    return p.width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The two labels are different widths ("Starts" and "Ends"), so in a stack the values would
+    // start at different x. One width for the column, taken from the wider label, lines them up.
+    final scaler = MediaQuery.textScalerOf(context);
+    final a = _labelWidth(t('Starts'), scaler), b = _labelWidth(t('Ends'), scaler);
+    final w = a > b ? a : b;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      MetaLine(t('Starts'), niceDate(from), icon: icon, labelWidth: w),
+      const SizedBox(height: 6),
+      MetaLine(t('Ends'), niceDate(to), icon: icon, labelWidth: w),
+    ]);
+  }
 }
 
 /// A card block. Children are laid out in a column.
@@ -335,26 +487,71 @@ class Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
-          Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
+          Flexible(child: FitLabel(text, maxLines: 1, textAlign: TextAlign.start, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
       );
 }
 
+/// A label that never breaks inside a word. Text wraps between words as usual; when one word is
+/// wider than the space, the type shrinks (down to [minScale]) instead of splitting the word, and
+/// past that the word is ellipsized. "Applicatio" over "ns" in a stat card is what this stops.
+class FitLabel extends StatelessWidget {
+  const FitLabel(this.text, {super.key, this.style, this.maxLines = 2, this.minScale = 0.75, this.textAlign = TextAlign.center});
+  final String text;
+  final TextStyle? style;
+  final int maxLines;
+  final double minScale;
+  final TextAlign textAlign;
+
+  double _widestWord(TextStyle style, TextScaler scaler) {
+    var widest = 0.0;
+    for (final w in text.split(RegExp(r'\s+'))) {
+      if (w.isEmpty) continue;
+      final p = TextPainter(text: TextSpan(text: w, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+      if (p.width > widest) widest = p.width;
+    }
+    return widest;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = style ?? const TextStyle(fontSize: 12.5);
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(builder: (c, box) {
+      var size = base.fontSize ?? 12.5;
+      if (box.maxWidth.isFinite && box.maxWidth > 0) {
+        final widest = _widestWord(base.copyWith(fontSize: size), scaler);
+        if (widest > box.maxWidth) size = size * (box.maxWidth / widest).clamp(minScale, 1.0);
+      }
+      return Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: textAlign, style: base.copyWith(fontSize: size));
+    });
+  }
+}
+
 class StatTile extends StatelessWidget {
-  const StatTile(this.value, this.label, {super.key, this.color});
+  const StatTile(this.value, this.label, {super.key, this.color, this.flush = false});
   final String value;
   final String label;
   final Color? color;
+
+  /// Drop the outer half of the gap so a row of tiles lines up with the page gutter instead of sitting 4 in.
+  final bool flush;
   @override
   Widget build(BuildContext context) => Expanded(
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
+          margin: EdgeInsets.symmetric(horizontal: flush ? 0 : 4),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
           decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
-          child: Column(children: [
-            Text(value, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.3), textAlign: TextAlign.center),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            // A money figure such as 10000.00 is wider than the cell at 25 and used to wrap onto two lines.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, maxLines: 1, softWrap: false, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
+            ),
+            const SizedBox(height: 6),
+            // Two lines are reserved even when the label needs one, so the cards in a row are the
+            // same height and the row cannot go ragged. The label itself never splits a word.
+            ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(12.5) * 1.25 * 2), child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
           ]),
         ),
       );
@@ -541,11 +738,11 @@ class InlineOk extends StatelessWidget {
 
 /// Card for a list row: a tinted icon tile, title and quiet lines, a status or figure at the end, an optional footer row. Taps like the RowCard it replaces.
 class InfoCard extends StatelessWidget {
-  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText});
+  const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText, this.meta});
   final IconData icon;
   final String title;
   final List<String> lines;
-  final Widget? trailing, footer;
+  final Widget? trailing, footer, meta;
   final Color tint, iconColor;
   final VoidCallback? onTap;
   final String? tileText;
@@ -558,6 +755,7 @@ class InfoCard extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _ltrAware(title, Theme.of(context).textTheme.titleMedium),
           for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
+          if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
         ])),
         if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
       ]),
