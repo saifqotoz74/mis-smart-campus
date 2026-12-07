@@ -5,7 +5,13 @@ import { api, useLoad, Screen, Card, Stat, Badge, t } from '../ui.jsx';
 export default function StudentDetail({ parts }) {
   const id = parts[1];
   const [n, setN] = useState(0);
-  const st = useLoad(() => api('GET', '/students/' + encodeURIComponent(id)), [id, n]);
+  const st = useLoad(() => (id ? api('GET', '/students/' + encodeURIComponent(id)) : Promise.resolve(null)), [id, n]);
+  if (!id) return (
+    <div><h1>{t('Student')}</h1>
+      <p className="muted">{t('Open a student from the Students list.')}</p>
+      <p><a className="btn" href="#/students">{t('Students')}</a></p>
+    </div>
+  );
   return (
     <Screen state={st}>{(d) => {
       const s = d.student;
