@@ -11,11 +11,13 @@ export function Courses({ parts }) {
   return (
     <div><h1>{t('Courses')}</h1>
       <Screen state={st}>{(d) => (
-        <Card>{d.courses.length ? d.courses.map((c) => (
-          <div className="item" key={c.id}><div className="main"><a className="t" href={'#/lms/' + c.id}>{c.title}</a>
-            <div className="muted small">{[c.subject_name, c.class_name].filter(Boolean).join(' · ')}</div></div>
-            {c.status && <Badge>{c.status}</Badge>}</div>
-        )) : <p className="muted">{t('No courses yet.')}</p>}</Card>
+        d.courses.length ? <div className="ccards">{d.courses.map((c, i) => (
+          <a className="ccard" key={c.id} href={'#/lms/' + c.id}><div className={'cbanner cb' + (i % 6)}><span>{(c.subject_name || c.title).slice(0, 2).toUpperCase()}</span></div>
+            <div className="cbody"><b>{c.title}</b>
+              <span className="muted small">{[c.subject_name, c.class_name].filter(Boolean).join(' · ')}</span>
+              <span className="muted small">{[c.lessons !== undefined && c.lessons + ' ' + t('lessons'), c.learners !== undefined && c.learners + ' ' + t('learners')].filter(Boolean).join(' · ')}</span>
+              {c.avg_progress !== null && c.avg_progress !== undefined ? <div className="pbar"><div style={{ width: c.avg_progress + '%' }} /></div> : null}
+              {c.status && c.status !== 'published' ? <Badge>{c.status}</Badge> : null}</div></a>))}</div> : <Card><p className="muted">{t('No courses yet.')}</p></Card>
       )}</Screen>
     </div>
   );

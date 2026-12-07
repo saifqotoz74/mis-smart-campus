@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, t, Avatar } from '../ui.jsx';
 import StudentNew from './StudentNew.jsx';
 
 export default function Students({ query, parts }) {
@@ -15,7 +15,7 @@ export default function Students({ query, parts }) {
       </form>
       <Screen state={st}>{(d) => (
         <Card>{d.students.length ? d.students.map((s) => (
-          <div className="item" key={s.id}><div className="main"><a className="t" href={'#/student/' + s.id}>{s.full_name}</a>
+          <div className="item" key={s.id}><Avatar name={s.full_name} /><div className="main"><a className="t" href={'#/student/' + s.id}>{s.full_name}</a>
             <div className="muted small">{s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : t('no class'))}</div></div></div>
         )) : <p className="muted">{t('No students found.')}</p>}</Card>
       )}</Screen>

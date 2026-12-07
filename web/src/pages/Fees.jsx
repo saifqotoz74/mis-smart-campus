@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Stat, t } from '../ui.jsx';
 import InvoiceDetail from './InvoiceDetail.jsx';
 import { money } from '../lib/nav.js';
 
@@ -18,9 +18,11 @@ export function Fees({ query, parts }) {
   if (parts && parts[1]) return <InvoiceDetail id={parts[1]} />;
   const state = query.get('state') || '';
   const st = useLoad(() => api('GET', '/invoices' + (state ? '?state=' + state : '')), [state]);
+  const sum = useLoad(() => api('GET', '/finance/summary'), []);
   return (
     <div><h1>{t('Fees')}</h1>
-      <div className="row">
+      <Screen state={sum}>{(m) => (<div className="stats"><Stat n={money(m.billed_cents)} label="Billed" /><Stat n={money(m.collected_cents)} label="Collected" /><Stat n={money(m.outstanding_cents)} label="Outstanding" /><Stat n={money(m.overdue_cents)} label="Overdue" cls={m.overdue_cents ? 'neg' : ''} /></div>)}</Screen>
+      <div className="row chips">
         {STATES.map((s) => <a key={s} className={'btn' + (s === state ? '' : ' alt')} href={'#/fees' + (s ? '?state=' + s : '')}>{t(s ? s[0].toUpperCase() + s.slice(1) : 'All')}</a>)}
       </div>
       <Screen state={st}>{(d) => (

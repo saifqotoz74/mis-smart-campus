@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t } from '../ui.jsx';
 
 // Salaries are never shown here. The salary box on the add form only sends a value.
 function Employee({ id }) {
@@ -80,7 +80,7 @@ export function Hr({ parts }) {
       <Screen state={st}>{(d) => (
         <div>
           <Card>{d.employees.length ? d.employees.map((e) => (
-            <div className="item" key={e.id}><div className="main"><a className="t" href={'#/hr/emp/' + e.id}>{e.full_name}</a>
+            <div className="item" key={e.id}><Avatar name={e.full_name} /><div className="main"><a className="t" href={'#/hr/emp/' + e.id}>{e.full_name}</a>
               <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + e.hired_on].filter(Boolean).join(' · ')}</div></div></div>
           )) : <p className="muted">{t('No staff yet.')}</p>}</Card>
           <Card><h2>{t('Add employee')}</h2>
