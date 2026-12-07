@@ -8,7 +8,7 @@ export default function EventDetail({ id }) {
   const bump = () => setN((x) => x + 1);
   const act = async (fn, ok) => { setErr(''); setMsg(''); try { await fn(); if (ok) setMsg(ok); bump(); } catch (e) { setErr(e.message); } };
   return (
-    <div><p><a href="#/events">&larr; {t('Events')}</a></p>
+    <div><p><a className="backlink" href="#/events">{t('Events')}</a></p>
       <Screen state={st}>{(d) => { const e = d.event; return (
         <div><h1>{e.title}</h1>
           <p className="muted">{[fmtDate(e.held_on), e.location, e.capacity ? t('Seats') + ': ' + e.capacity : ''].filter(Boolean).join(' · ')} <Badge>{t(e.status[0].toUpperCase() + e.status.slice(1))}</Badge></p>

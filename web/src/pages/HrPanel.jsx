@@ -11,7 +11,7 @@ function Employee({ id }) {
   const rv = useLoad(() => api('GET', '/employees/' + id + '/reviews'), [id, n]);
   const tr = useLoad(() => api('GET', '/employees/' + id + '/trainings'), [id, n]);
   return (
-    <div><p><a href="#/hr">&larr; {t('Staff & pay')}</a></p>
+    <div><p><a className="backlink" href="#/hr">{t('Staff & pay')}</a></p>
       <Screen state={emp}>{(d) => {
         const e = d.employees.find((x) => String(x.id) === String(id));
         if (!e) return <p className="muted">{t('Employee not found')}</p>;

@@ -5,7 +5,7 @@ function Handins({ id }) {
   const [n, setN] = React.useState(0), [msg, setMsg] = React.useState('');
   const st = useLoad(() => api('GET', '/homework/' + id + '/submissions'), [id, n]);
   return (
-    <div><p><a href="#/homework">&larr; {t('Homework')}</a></p>
+    <div><p><a className="backlink" href="#/homework">{t('Homework')}</a></p>
       <Screen state={st}>{(d) => (
         <div><h1>{d.homework.title}</h1>
           <p className="muted">{t('Due') + ' ' + fmtDate(d.homework.due_on) + ' · ' + t('Out of') + ' ' + d.homework.max_score}</p>

@@ -17,7 +17,7 @@ function RouteDetail({ id }) {
   const bump = () => setN((x) => x + 1);
   const act = async (fn) => { setErr(''); try { await fn(); bump(); } catch (e) { setErr(e.message); } };
   return (
-    <div><p><a href="#/transport">&larr; {t('Transport')}</a></p>
+    <div><p><a className="backlink" href="#/transport">{t('Transport')}</a></p>
       <Screen state={st}>{(d) => (
         <div><h1>{d.route.name}</h1>
           <p className="muted">{[d.route.plate, d.route.driver_name, d.route.driver_phone, t('Seats') + ': ' + d.route.capacity].filter(Boolean).join(' · ')}</p>

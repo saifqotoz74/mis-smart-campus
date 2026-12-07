@@ -67,7 +67,7 @@ export default function LmsQuiz({ id }) {
     <div>
       <Screen state={st}>{(d) => (
         <div>
-          <p><a href={'#/lms/' + d.quiz.course_id}>&larr; {t('Course')}</a></p>
+          <p><a className="backlink" href={'#/lms/' + d.quiz.course_id}>{t('Course')}</a></p>
           <h1>{d.quiz.title}</h1>
           <p className="muted">{[t('Pass') + ' ' + d.quiz.pass_pct + '%', d.quiz.time_limit_min ? d.quiz.time_limit_min + ' ' + t('minutes') : '', d.quiz.max_attempts ? t('Tries') + ': ' + d.quiz.max_attempts : ''].filter(Boolean).join(' · ')}</p>
           {d.attempts === undefined ? (
