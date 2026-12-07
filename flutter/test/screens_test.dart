@@ -2561,8 +2561,15 @@ void restyle8() {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
     await tester.tap(find.text(niceMonth('2026-10')));
     await tester.pumpAndSettle();
-    expect(find.text('Base: 9000.00'), findsOneWidget);
-    expect(find.textContaining('Deductions: 1000.00'), findsOneWidget);
+    // A payslip line is one run: the label and its figure are joined by a no-break space inside a
+    // single part, so the figure can never land on a line of its own away from its label.
+    String flat(String x) => x.replaceAll('\u00a0', ' ');
+    Finder line(String want) => find.byWidgetPredicate((w) => w is Text && flat(w.data ?? '').contains(want));
+    expect(line('Base: 9000.00'), findsOneWidget);
+    expect(line('Deductions: 1000.00'), findsOneWidget);
+    final p = tester.renderObject<RenderParagraph>(line('Base: 9000.00'));
+    final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: p.text.toPlainText().length));
+    expect(boxes.map((b) => b.top.round()).toSet().length, 1, reason: 'the label and its figure split onto two lines');
   });
 }
 

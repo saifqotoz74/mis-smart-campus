@@ -134,7 +134,16 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.payments_outlined,
                     title: '${p['full_name']}',
-                    lines: ['${t('Base')}: ${money(p['base_cents'] as num?)}', '${t('Allowances')}: ${money(p['allowances_cents'] as num?)}', '${t('Deductions')}: ${money(p['deductions_cents'] as num?)}', if (((p['unpaid_days'] as num?) ?? 0) > 0) tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})],
+                    // Each figure is one part, so its label and its value are one run: the value can
+                    // never be pushed onto its own line away from the label it belongs to. Written as
+                    // a joined string it fitted by luck, and a longer label or a narrower screen
+                    // would have split the pair, which is the defect the fee card just lost.
+                    lines: [
+                      ['${t('Base')}: ${money(p['base_cents'] as num?)}'],
+                      ['${t('Allowances')}: ${money(p['allowances_cents'] as num?)}'],
+                      ['${t('Deductions')}: ${money(p['deductions_cents'] as num?)}'],
+                      if (((p['unpaid_days'] as num?) ?? 0) > 0) ['${tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})}'],
+                    ],
                     trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                     onTap: admin && draft
                         ? () async {
