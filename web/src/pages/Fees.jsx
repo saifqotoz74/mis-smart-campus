@@ -21,7 +21,17 @@ export function Fees({ query, parts }) {
   const sum = useLoad(() => api('GET', '/finance/summary'), []);
   return (
     <div><h1>{t('Fees')}</h1>
-      <Screen state={sum}>{(m) => (<div className="stats"><Stat n={money(m.billed_cents)} label="Billed" /><Stat n={money(m.collected_cents)} label="Collected" /><Stat n={money(m.outstanding_cents)} label="Outstanding" /><Stat n={money(m.overdue_cents)} label="Overdue" cls={m.overdue_cents ? 'neg' : ''} /></div>)}</Screen>
+      <Screen state={sum}>{(m) => {
+        const out = m.outstanding_cents || 0, over = m.overdue_cents || 0;
+        const all = over > 0 && over === out;
+        const share = out > 0 ? Math.round((over / out) * 100) : 0;
+        return (<div className="stats">
+          {over > 0 ? <Stat n={money(over)} label="Overdue" cls="neg" note={all ? t('All outstanding is overdue') : share + '% ' + t('of outstanding')} /> : null}
+          {all ? null : <Stat n={money(out)} label="Outstanding" />}
+          <Stat n={money(m.billed_cents)} label="Billed" />
+          <Stat n={money(m.collected_cents)} label="Collected" />
+        </div>);
+      }}</Screen>
       <div className="row chips">
         {STATES.map((s) => <a key={s} className={'btn' + (s === state ? '' : ' alt')} href={'#/fees' + (s ? '?state=' + s : '')}>{t(s ? s[0].toUpperCase() + s.slice(1) : 'All')}</a>)}
       </div>
