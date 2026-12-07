@@ -51,8 +51,9 @@ String invoiceBody(String raw) {
   return parts.isEmpty ? raw.trim() : parts.join(' · ');
 }
 
-/// One part of a plan name: a dictionary entry if there is one, a grade label built from the word
-/// for grade and the number the school typed, and anything else exactly as the school wrote it.
+/// One part of a plan name: a dictionary entry if there is one (grades one to twelve have their
+/// ordinal there), a grade label built from the word for grade and the number the school typed for
+/// any other grade, and anything else exactly as the school wrote it.
 String _invoicePart(String part) {
   final hit = I18n.i.tr(part);
   if (hit != part) return hit;

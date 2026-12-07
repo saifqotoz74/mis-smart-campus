@@ -162,11 +162,14 @@ void main() {
     // The description the server stores is the plan name, and the plan name is named for its grade:
     // every invoice in the live data reads "Term 1 tuition - Grade 1". The separator is in the middle,
     // so this is the shape the test has to use.
-    expect(invoiceBody('Term 1 tuition - Grade 1'), 'رسوم الفصل الأول · الصف 1');
-    expect(invoiceBody('Term 2 tuition - Grade 3'), 'رسوم الفصل الثاني · الصف 3');
+    expect(invoiceBody('Term 1 tuition - Grade 1'), 'رسوم الفصل الأول · الصف الأول');
+    expect(invoiceBody('Term 2 tuition - Grade 3'), 'رسوم الفصل الثاني · الصف الثالث');
     expect(invoiceBody('Term 1 tuition -'), 'رسوم الفصل الأول');
-    expect(invoiceBody('Bus service - Grade 10'), 'Bus service · الصف 10');
-    expect(invoiceBody('Grade 12'), 'الصف 12');
+    expect(invoiceBody('Bus service - Grade 10'), 'Bus service · الصف العاشر');
+    expect(invoiceBody('Grade 11'), 'الصف الحادي عشر');
+    expect(invoiceBody('Grade 12'), 'الصف الثاني عشر');
+    // Outside the table the number is all there is to go on: KG and anything the school adds later.
+    expect(invoiceBody('Grade 13'), 'الصف 13');
     await I18n.i.setArabic(false);
     expect(invoiceBody('Term 1 tuition - Grade 1'), 'Term 1 tuition · Grade 1');
     expect(invoiceBody('Term 1 tuition -'), 'Term 1 tuition');

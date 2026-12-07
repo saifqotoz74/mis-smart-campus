@@ -979,7 +979,19 @@ const Map<String, String> arExtra = {
   // invoice row is Arabic rather than the plan name as typed.
   "Term 1 tuition": "رسوم الفصل الأول",
   "Term 2 tuition": "رسوم الفصل الثاني",
-  // The word a plan name uses for its grade ("Term 1 tuition - Grade 1"), so a plan name split on
-  // its separator reads as Arabic on both sides of the dot.
-  "Grade": "الصف",
+  // A grade inside a plan name ("Term 1 tuition - Grade 1"), so a name split on its separator reads
+  // as Arabic on both sides of the dot. A grade is written as an ordinal, which is how a school here
+  // writes it: "الصف الأول", not "الصف 1". The bare word "Grade" is already in the web dictionary.
+  "Grade 1": "الصف الأول",
+  "Grade 2": "الصف الثاني",
+  "Grade 3": "الصف الثالث",
+  "Grade 4": "الصف الرابع",
+  "Grade 5": "الصف الخامس",
+  "Grade 6": "الصف السادس",
+  "Grade 7": "الصف السابع",
+  "Grade 8": "الصف الثامن",
+  "Grade 9": "الصف التاسع",
+  "Grade 10": "الصف العاشر",
+  "Grade 11": "الصف الحادي عشر",
+  "Grade 12": "الصف الثاني عشر",
 };
