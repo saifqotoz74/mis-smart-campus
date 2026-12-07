@@ -33,11 +33,15 @@ function OrderForm({ r, sup, done }) {
   );
 }
 
-function Buying() {
+// Teachers may raise a request, but only the roles with procure:read see every request, the orders and the suppliers.
+const PROCURE_READ = ['super_admin', 'executive', 'branch_admin', 'principal', 'finance'];
+const PROCURE_APPROVE = ['super_admin', 'branch_admin'];
+
+function Buying({ read, canApprove }) {
   const [n, setN] = useState(0), [msg, setMsg] = useState('');
   const rq = useLoad(() => api('GET', '/requests'), [n]);
-  const od = useLoad(() => api('GET', '/orders'), [n]);
-  const sup = useLoad(() => api('GET', '/suppliers'), []);
+  const od = useLoad(() => (read ? api('GET', '/orders') : Promise.resolve({ orders: [] })), [n, read]);
+  const sup = useLoad(() => (read ? api('GET', '/suppliers') : Promise.resolve({ suppliers: [] })), [read]);
   const act = async (fn, ok) => { setMsg(''); try { await fn(); setMsg(ok); setN(n + 1); } catch (e) { setMsg(e.message); } };
   return (
     <div>
@@ -48,7 +52,7 @@ function Buying() {
           <div className="item" key={r.id}><div className="main"><span className="t">{r.title}</span>
             <div className="muted small">{[money(r.total_cents), r.requested_by_name || r.requester].filter(Boolean).join(' · ')}</div>
             {r.status === 'approved' && <OrderForm r={r} sup={sup.data ? sup.data.suppliers : []} done={() => { setMsg(t('Ordered.')); setN(n + 1); }} />}
-            {(r.status === 'pending' || r.status === 'pending_l2') && (
+            {(canApprove && (r.status === 'pending' || r.status === 'pending_l2')) && (
               <div className="row">
                 <button className="btn" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'approved' }), t('Approved.'))}>{t('Approve')}</button>
                 <button className="btn alt" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'rejected' }), t('Rejected.'))}>{t('Reject')}</button>
@@ -69,7 +73,7 @@ function Buying() {
           <Field label="Unit cost" name="unit_cost" type="number" step="0.01" min="0" />
         </Form>
       </Card>
-      <h2>{t('Orders')}</h2>
+      {read ? <><h2>{t('Orders')}</h2>
       <Screen state={od}>{(d) => (
         <Card>{d.orders.length ? d.orders.map((o) => (
           <div className="item" key={o.id}><div className="main"><span className="t">{o.title}</span>
@@ -77,26 +81,25 @@ function Buying() {
             {o.status === 'ordered' && <p><button className="btn" type="button" onClick={() => { if (window.confirm(t('Mark as received? Stock goes up for linked items.'))) act(() => api('POST', '/orders/' + o.id + '/receive', {}), t('Received.')); }}>{t('Receive')}</button></p>}
           </div><Badge>{o.status}</Badge></div>
         )) : <p className="muted">{t('No orders.')}</p>}</Card>
-      )}</Screen>
+      )}</Screen></> : null}
     </div>
   );
 }
 
-export function Procure() {
-  const st = useLoad(() => api('GET', '/suppliers'), []);
+export function Procure({ user }) {
+  const read = PROCURE_READ.includes(user.role), canApprove = PROCURE_APPROVE.includes(user.role);
+  const st = useLoad(() => (read ? api('GET', '/suppliers') : Promise.resolve({ suppliers: [] })), [read]);
   return (
     <div><h1>{t('Purchasing')}</h1>
-      <Screen state={st}>{(d) => (
-        <div>
-          <Card>{d.suppliers.length ? d.suppliers.map((s) => (
-            <div className="item" key={s.id}><div className="main"><span className="t">{s.name}</span>
-              <div className="muted small">{[s.contact, s.phone, s.email, t('Orders') + ': ' + s.orders].filter(Boolean).join(' · ')}</div></div>
-              {s.on_time_percent != null && <Badge c={s.on_time_percent >= 80 ? 'ok' : 'bad'}>{s.on_time_percent + '% ' + t('on time')}</Badge>}</div>
-          )) : <p className="muted">{t('No suppliers yet.')}</p>}</Card>
-          <Buying />
-          <p><a className="btn alt" href="/#/procure">{t('New requests and approvals detail in classic version')}</a></p>
-        </div>
-      )}</Screen>
+      {read ? <Screen state={st}>{(d) => (
+        <Card>{d.suppliers.length ? d.suppliers.map((s) => (
+          <div className="item" key={s.id}><div className="main"><span className="t">{s.name}</span>
+            <div className="muted small">{[s.contact, s.phone, s.email, t('Orders') + ': ' + s.orders].filter(Boolean).join(' · ')}</div></div>
+            {s.on_time_percent != null && <Badge c={s.on_time_percent >= 80 ? 'ok' : 'bad'}>{s.on_time_percent + '% ' + t('on time')}</Badge>}</div>
+        )) : <p className="muted">{t('No suppliers yet.')}</p>}</Card>
+      )}</Screen> : null}
+      <Buying read={read} canApprove={canApprove} />
+      <p><a className="btn alt" href="/#/procure">{t('New requests and approvals detail in classic version')}</a></p>
     </div>
   );
 }
