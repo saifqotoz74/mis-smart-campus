@@ -51,11 +51,18 @@ function Shell({ session, children, active, rerender }) {
   const prim = PRIMARY.map((k) => items.find((n) => n[0] === k)).filter(Boolean).slice(0, 4);
   const cur = items.find((n) => n[0] === active);
   useEffect(() => { setMore(false); }, [active]);
-  const branchSel = global && br.data ? <select aria-label="Branch" defaultValue={getBranch()} onChange={(e) => { setBranch(e.target.value); rerender(); }}><option value="">{t('All branches')}</option>{br.data.branches.map((b) => <option key={b.id} value={b.id}>{b.code + ' ' + b.name}</option>)}</select> : null;
+  // One branch value for the whole shell: the nav picker, the phone topbar bar and the More sheet all read it.
+  const [brId, setBrId] = useState(getBranch());
+  const chooseBranch = (v) => { setBranch(v); setBrId(v); rerender(); };
+  const branches = (br.data && br.data.branches) || [];
+  const branchPicker = (id) => <select id={id} aria-label={t('Branch')} value={brId} onChange={(e) => chooseBranch(e.target.value)}><option value="">{t('All branches')}</option>{branches.map((b) => <option key={b.id} value={String(b.id)}>{b.code + ' ' + b.name}</option>)}</select>;
+  const branchSel = global && branches.length ? branchPicker() : null;
   return (
     <>
       <a className="skip" href="#main">{t('Skip to content')}</a>
-      <div className="topbar"><Logo size={16} /><span>{cur ? t(cur[1]) : 'MIS Smart Campus'}</span></div>
+      <div className="topbar"><Logo size={16} /><span className="topbar-title">{cur ? t(cur[1]) : 'MIS Smart Campus'}</span>
+        {global && branches.length ? <div className="topbar-branch"><label htmlFor="mis-branchsel">{t('Branch')}</label>{branchPicker('mis-branchsel')}</div> : null}
+      </div>
       <div className="shell">
         <nav className="nav" aria-label="Main">
           <div className="brand"><Logo />MIS Smart Campus</div>

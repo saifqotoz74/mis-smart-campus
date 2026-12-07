@@ -145,6 +145,13 @@ dialog h1 { margin-bottom: 12px; }
   .nav { display: none; }
   .topbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; background: rgba(246,241,231,.92); backdrop-filter: blur(10px); padding: 10px 16px; border-bottom: 1px solid var(--line); font-weight: 650; letter-spacing: -.01em; }
   .topbar .logo { width: 30px; height: 30px; border-radius: 9px; }
+  /* Global roles: the branch sits in the topbar so a phone always shows which branch the screen is on. */
+  .topbar { flex-wrap: wrap; }
+  .topbar-title { flex: 1 1 auto; min-width: 0; }
+  .topbar-branch { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 2px; }
+  .topbar-branch label { font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; opacity: .7; }
+  :lang(ar) .topbar-branch label, [dir=rtl] .topbar-branch label { letter-spacing: 0; font-size: 12.5px; text-transform: none; }
+  .topbar-branch select { flex: 1 1 auto; width: auto; margin: 0; min-height: 44px; }
   main { padding: 18px 16px 104px; }
   h1 { font-size: 24px; }
   .grid2 { grid-template-columns: 1fr; }
