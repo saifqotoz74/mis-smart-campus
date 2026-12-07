@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, useLoad, Screen, Card, Err, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Err, t, useClassLabel } from '../ui.jsx';
 
 function Scores({ id }) {
   const st = useLoad(() => api('GET', '/assessments/' + id), [id]);
@@ -43,7 +43,7 @@ function List({ cls, setCls }) {
       <Screen state={cl}>{(d) => (
         <div className="field"><select aria-label={t('Class')} value={cls} onChange={(e) => setCls(e.target.value)}>
           <option value="">{t('Choose a class')}</option>
-          {d.classes.map((c) => <option key={c.id} value={c.id}>{(c.grade_name || '') + ' ' + c.name}</option>)}</select></div>
+          {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</select></div>
       )}</Screen>
       {cls && <Screen state={as}>{(d) => (
         <Card>{d.assessments.length ? d.assessments.map((a) => (
@@ -56,6 +56,7 @@ function List({ cls, setCls }) {
 }
 
 export default function Grades({ parts, query }) {
+  const classLabel = useClassLabel();
   const [cls, setCls] = useState(query.get('class') || '');
   if (parts[1]) return <Scores id={parts[1]} />;
   return <List cls={cls} setCls={setCls} />;

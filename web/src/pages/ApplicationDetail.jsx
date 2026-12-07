@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Form, Field, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Form, Field, Card, Badge, t, useClassLabel } from '../ui.jsx';
 
 const FLOW = { submitted: ['review', 'rejected'], review: ['interview', 'accepted', 'waitlisted', 'rejected'], interview: ['accepted', 'waitlisted', 'rejected'], waitlisted: ['accepted', 'rejected'], rejected: ['review'], accepted: [], enrolled: [] };
 const cap = (s) => t(s[0].toUpperCase() + s.slice(1));
@@ -16,7 +16,7 @@ function Enroll({ a, onDone }) {
             const r = await api('POST', '/applications/' + a.id + '/enroll', { class_id: Number(v.class_id) });
             location.hash = '#/student/' + r.student_id;
           }}>
-            <Field label="Class" name="class_id" options={[['', t('Choose a class')], ...opts.map((c) => [String(c.id), c.grade_name + ' ' + c.name])]} />
+            <Field label="Class" name="class_id" options={[['', t('Choose a class')], ...opts.map((c) => [String(c.id), classLabel(c)])]} />
           </Form>
         </Card>
       );
@@ -26,6 +26,7 @@ function Enroll({ a, onDone }) {
 
 // One application: details, move it along the admissions flow, enroll when accepted.
 export default function ApplicationDetail({ id }) {
+  const classLabel = useClassLabel();
   const [n, setN] = useState(0);
   const st = useLoad(() => api('GET', '/applications/' + encodeURIComponent(id)), [id, n]);
   return (

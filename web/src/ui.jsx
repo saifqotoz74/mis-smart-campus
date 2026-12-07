@@ -9,6 +9,14 @@ export function useLoad(fn, deps = []) {
   useEffect(run, [run]);
   return { ...st, reload: run };
 }
+// A class name is not unique across branches: anyone who can see more than one branch gets the code beside it.
+export function useClassLabel() {
+  const st = useLoad(() => api('GET', '/branches'), []);
+  const list = (st.data && st.data.branches) || [];
+  const code = {};
+  if (list.length > 1) list.forEach((b) => { code[b.id] = b.code; });
+  return (c) => [c.grade_name, c.name].filter(Boolean).join(' ') + (code[c.branch_id] ? ' · ' + code[c.branch_id] : '');
+}
 export const Card = ({ children, className = '' }) => <div className={'card ' + className}>{children}</div>;
 export const Avatar = ({ name = '', size }) => { const w = String(name).trim().split(/\s+/).filter(Boolean); const ini = ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 6; return <span className={'avatar av' + h} style={size ? { width: size, height: size, fontSize: size * .36 } : undefined} aria-hidden="true">{ini}</span>; };
 export const Stat = ({ n, label, cls = '' }) => <div className="stat"><b className={cls}>{n}</b><span>{t(label)}</span></div>;

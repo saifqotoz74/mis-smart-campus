@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, useLoad, Screen, Card, Err, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Err, t, useClassLabel } from '../ui.jsx';
 
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -32,6 +32,7 @@ function Roster({ cls, day }) {
 }
 
 export default function Attendance() {
+  const classLabel = useClassLabel();
   const cl = useLoad(() => api('GET', '/classes?current=1'), []);
   const [cls, setCls] = useState('');
   const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
@@ -41,7 +42,7 @@ export default function Attendance() {
         <div className="row">
           <div className="field"><select aria-label={t('Class')} value={cls} onChange={(e) => setCls(e.target.value)}>
             <option value="">{t('Choose a class')}</option>
-            {d.classes.map((c) => <option key={c.id} value={c.id}>{(c.grade_name || '') + ' ' + c.name}</option>)}</select></div>
+            {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</select></div>
           <div className="field"><input type="date" aria-label={t('Day')} value={day} onChange={(e) => setDay(e.target.value)} /></div>
         </div>
       )}</Screen>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, t, useClassLabel } from '../ui.jsx';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -22,6 +22,7 @@ function Slots({ path }) {
 }
 
 export default function Timetable({ user }) {
+  const classLabel = useClassLabel();
   const cl = useLoad(() => api('GET', '/classes?current=1'), []);
   const [cls, setCls] = useState('');
   return (
@@ -30,7 +31,7 @@ export default function Timetable({ user }) {
       <Screen state={cl}>{(d) => (
         <div className="field"><select aria-label={t('Class')} value={cls} onChange={(e) => setCls(e.target.value)}>
           <option value="">{user.role === 'teacher' ? t('Choose a class') : t('Choose a class')}</option>
-          {d.classes.map((c) => <option key={c.id} value={c.id}>{(c.grade_name || '') + ' ' + c.name}</option>)}</select></div>
+          {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</select></div>
       )}</Screen>
       {cls && <Slots path={'/classes/' + cls + '/timetable'} />}
     </div>

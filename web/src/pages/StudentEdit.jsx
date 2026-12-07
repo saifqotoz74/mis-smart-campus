@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Form, Field, Card, t } from '../ui.jsx';
+import { api, useLoad, Screen, Form, Field, Card, t, useClassLabel } from '../ui.jsx';
 
 // Edit details and change class for one student. Same API as classic.
 export default function StudentEdit({ s, onDone }) {
+  const classLabel = useClassLabel();
   const [open, setOpen] = useState(false);
   const cl = useLoad(() => (open ? api('GET', '/classes?current=1') : Promise.resolve(null)), [open]);
   if (!open) return <p><button className="btn alt" type="button" onClick={() => setOpen(true)}>{t('Edit student')}</button></p>;
@@ -30,7 +31,7 @@ export default function StudentEdit({ s, onDone }) {
             await api('POST', '/students/' + s.id + '/enroll', { class_id: Number(v.class_id) });
             onDone();
           }}>
-            <Field label="Class" name="class_id" options={[['', t('Choose a class')], ...d.classes.map((c) => [String(c.id), (c.grade_name || '') + ' ' + c.name])]} />
+            <Field label="Class" name="class_id" options={[['', t('Choose a class')], ...d.classes.map((c) => [String(c.id), classLabel(c)])]} />
           </Form>
         </Card>
       )}</Screen>

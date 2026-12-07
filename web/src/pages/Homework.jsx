@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, useClassLabel } from '../ui.jsx';
 
 function Handins({ id }) {
   const [n, setN] = React.useState(0), [msg, setMsg] = React.useState('');
@@ -54,6 +54,7 @@ function ClassHw({ cid }) {
 }
 
 export default function Homework({ parts }) {
+  const classLabel = useClassLabel();
   if (parts && parts[1] === 'sub' && parts[2]) return <Handins id={parts[2]} />;
   const cid = parts && parts[1];
   const st = useLoad(() => api('GET', '/classes'), []);
@@ -63,7 +64,7 @@ export default function Homework({ parts }) {
         <div className="field"><label htmlFor="f-cls">{t('Class')}</label>
           <select id="f-cls" value={cid || ''} onChange={(e) => { location.hash = '#/homework' + (e.target.value ? '/' + e.target.value : ''); }}>
             <option value="">{t('Choose a class')}</option>
-            {d.classes.map((c) => <option key={c.id} value={c.id}>{[c.grade_name, c.name].filter(Boolean).join(' ')}</option>)}
+            {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
           </select></div>
       )}</Screen>
       {cid && <ClassHw cid={cid} />}
