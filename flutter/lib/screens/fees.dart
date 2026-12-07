@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'export_screen.dart';
 
 (String, Color, IconData) invState(String s) => switch (s) {
       'paid' => ('Paid', okColor, Icons.check_circle),
@@ -204,6 +205,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                         const SizedBox(width: 10),
                         Expanded(child: PhraseLine([niceDay('${p['paid_on']}'), t(_cap('${p['method']}')), if (p['received_by_name'] != null) atomName('${p['received_by_name']}')])),
                         Text(money(p['amount_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        // A family that pays wants the paper for it, so each recorded payment opens its receipt.
+                        IconButton(
+                          icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                          tooltip: t('Receipt'),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: widget.api, path: '/payments/${p['id']}/receipt', title: 'Receipt'))),
+                        ),
                       ]),
                     ),
                 ]),

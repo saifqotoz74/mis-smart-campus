@@ -1057,4 +1057,5 @@ const Map<String, String> arExtra = {
   "The table and range you pick above have no rows.": "لا توجد صفوف في الجدول والنطاق المحددين أعلاه.",
   "A visitor you check in appears here with who they came to see.": "الزائر الذي تسجله يظهر هنا مع من جاء لزيارته.",
   "Graduated students appear here once a class graduates.": "يظهر الخريجون هنا بعد تخرج صفهم.",
+  "Receipt": "إيصال",
 };

@@ -295,8 +295,10 @@ Api fake3(String role, List<String> log) {
     log.add('${r.method} $p${r.url.hasQuery ? '?${r.url.query}' : ''} ${r.body}');
     if (p == '/finance/summary') return j({'billed_cents': 100000, 'collected_cents': 40000, 'outstanding_cents': 60000, 'overdue_cents': 10000});
     if (p == '/invoices') return j({'invoices': [{'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 60000, 'state': 'partial'}]});
-    if (p == '/invoices/8' && r.method == 'GET') return j({'invoice': {'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'amount_cents': 100000, 'discount_cents': 0, 'paid_cents': 40000, 'balance_cents': 60000, 'state': 'partial'}, 'payments': []});
+    if (p == '/invoices/8' && r.method == 'GET') return j({'invoice': {'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'amount_cents': 100000, 'discount_cents': 0, 'paid_cents': 40000, 'balance_cents': 60000, 'state': 'partial'}, 'payments': [{'id': 3, 'amount_cents': 40000, 'method': 'cash', 'paid_on': '2026-11-20', 'received_by_name': 'Mona'}]});
     if (p == '/invoices/8/payments') return j({'payment_id': 1, 'balance_cents': 10000});
+    // The receipt is a CSV document, the same text/csv the server sends.
+    if (p == '/payments/3/receipt') return http.Response('\ufeffField,Value\r\nReceipt no,R-000003\r\nAmount paid,400.00\r\nBalance after this payment,600.00\r\n', 200, headers: {'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="receipt-R-000003.csv"'});
     if (p == '/chat/threads' && r.method == 'GET') return j({'threads': [{'id': 2, 'student': 'Sara', 'other': 'Mr Omar', 'last': 'Hello'}]});
     if (p == '/chat/unread') return j({'total': 1, 'threads': [{'thread_id': 2, 'unread': 1}]});
     if (p == '/chat/threads/2' && r.method == 'GET') return j({'thread': {'id': 2}, 'messages': [{'id': 1, 'sender_id': 9, 'sender': 'Mr Omar', 'body': 'Hello', 'status': 'approved'}], 'me': 5});
@@ -348,6 +350,19 @@ void batch3() {
     await t.tap(find.text('Sara'));
     await t.pumpAndSettle();
     expect(find.text('Record a payment'), findsNothing);
+  });
+
+  testWidgets('fees: a recorded payment opens its receipt', (t) async {
+    final log = <String>[];
+    await boot(t, FeesScreen(api: fake3('finance', log)), ar: false);
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Mona'), findsOneWidget);
+    await t.tap(find.byIcon(Icons.receipt_long_outlined));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('GET /payments/3/receipt')), true, reason: 'the receipt document is asked for');
+    expect(find.text('Receipt'), findsOneWidget);
+    expect(find.textContaining('Balance after this payment'), findsOneWidget);
   });
 
   testWidgets('chat: list with unread, open thread, send', (t) async {
