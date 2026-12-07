@@ -11,7 +11,7 @@ function Review({ r }) {
       </Card>
       {r.review.map((q, i) => (
         <Card key={q.id}>
-          <p><b>{(i + 1) + '. ' + q.text}</b></p>
+          <p><b><bdi dir="ltr">{i + 1}.</bdi> {q.text}</b></p>
           {q.kind === 'written'
             ? <p className="small">{q.answer || t('No answer')}{q.model_answer ? ' · ' + t('Model answer') + ': ' + q.model_answer : ''}</p>
             : <p className="small">{q.chosen === null ? t('No answer') : q.options[q.chosen]} {q.right ? <Badge c="ok">{t('Correct')}</Badge> : <Badge c="bad">{t('Wrong')}</Badge>}{!q.right && q.correct_index !== null ? ' · ' + t('Right answer') + ': ' + q.options[q.correct_index] : ''}</p>}
@@ -43,7 +43,7 @@ function Run({ id, run, onDone }) {
       {left !== null && <p className="muted" role="timer">{t('Time left')}: {Math.max(0, Math.floor(left / 60))}:{String(Math.max(0, left % 60)).padStart(2, '0')}</p>}
       {run.questions.map((q, i) => (
         <Card key={q.id}>
-          <p><b>{(i + 1) + '. ' + q.text}</b> <span className="muted small">{q.points + ' ' + t('pts')}</span></p>
+          <p><b><bdi dir="ltr">{i + 1}.</bdi> {q.text}</b> <span className="muted small">{q.points + ' ' + t('pts')}</span></p>
           {q.kind === 'written'
             ? <textarea aria-label={t('Your answer')} value={ans[q.id] || ''} onChange={(e) => setAns({ ...ans, [q.id]: e.target.value })} />
             : q.options.map((o, k) => (

@@ -29,7 +29,7 @@ export default function CourseDetail({ id }) {
             <h2>{t('Lessons')}</h2>
             <Card>{d.lessons.length ? d.lessons.map((l) => (
               <div className="item" key={l.id}><div className="main">
-                <span className="t">{l.position + '. ' + l.title}</span>
+                <span className="t"><bdi dir="ltr">{l.position}.</bdi> {l.title}</span>
                 <div className="muted small">{<Phrase p={[l.kind ? t(l.kind[0].toUpperCase() + l.kind.slice(1)) : '', l.minutes ? l.minutes + ' ' + t('min') : '']} />}</div>
                 {l.body && <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</div>}
                 {l.url && <div className="small"><a href={l.url} target="_blank" rel="noopener noreferrer">{t('Open link')}</a></div>}

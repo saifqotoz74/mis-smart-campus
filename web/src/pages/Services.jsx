@@ -27,7 +27,7 @@ function RouteDetail({ id }) {
           {err && <div className="err" role="alert">{err}</div>}
           {msg && <p className="muted" role="status">{msg}</p>}
           <h2>{t('Stops')}</h2>
-          <Card>{d.stops.length ? d.stops.map((p) => <div className="item" key={p.id}><div className="main"><span className="t">{p.seq}. {p.name}</span></div><b>{p.pickup_time}</b></div>) : <p className="muted">{t('No stops yet. Add the first stop for this route with the form below.')}</p>}
+          <Card>{d.stops.length ? d.stops.map((p) => <div className="item" key={p.id}><div className="main"><span className="t"><bdi dir="ltr">{p.seq}.</bdi> {p.name}</span></div><b>{p.pickup_time}</b></div>) : <p className="muted">{t('No stops yet. Add the first stop for this route with the form below.')}</p>}
             <Form secondary label="Add stop" onSubmit={async (v) => { await api('POST', '/transport/routes/' + id + '/stops', { name: v.name, seq: v.seq, pickup_time: v.pickup_time }); bump(); }}>
               <Field label="Stop name" name="name" required />
               <Field label="Stop number" name="seq" type="number" min="1" required />
@@ -43,7 +43,7 @@ function RouteDetail({ id }) {
             {d.stops.length ? (
               <Form label="Add rider" onSubmit={async (v) => { const s = await findStudent(v.student_no); await api('POST', '/transport/riders', { student_id: s.id, route_id: Number(id), stop_id: Number(v.stop_id) }); bump(); }}>
                 <Field label="Student number" name="student_no" required />
-                <Field label="Stop" name="stop_id" options={d.stops.map((p) => [p.id, p.seq + '. ' + p.name])} />
+                <Field label="Stop" name="stop_id" options={d.stops.map((p) => [p.id, '\u2066' + p.seq + '.\u2069 ' + p.name])} />
               </Form>
             ) : <p className="muted small">{t('Add a stop first.')}</p>}</Card>
         </div>

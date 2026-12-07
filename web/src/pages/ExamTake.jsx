@@ -39,7 +39,7 @@ export default function ExamTake({ id }) {
             <form noValidate onSubmit={(e) => submit(e, d.questions)}>
               {d.questions.map((q, i) => (
                 <Card key={q.id}>
-                  <p><b>{(i + 1) + '. ' + q.text}</b> <span className="muted small">{q.points + ' ' + t('pts')}</span></p>
+                  <p><b><bdi dir="ltr">{i + 1}.</bdi> {q.text}</b> <span className="muted small">{q.points + ' ' + t('pts')}</span></p>
                   {q.options.map((o, k) => (
                     <label key={k} style={{ display: 'block', margin: '6px 0' }}>
                       <input type="radio" name={'q' + q.id} checked={ans[q.id] === k} onChange={() => setAns({ ...ans, [q.id]: k })} /> {o}
