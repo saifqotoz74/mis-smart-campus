@@ -102,7 +102,7 @@ export function Cafeteria() {
       <Card>
         <h2>{t('Student wallet')}</h2>
         {msg && <p className="muted" role="status">{msg}</p>}
-        <Form label="Show wallet" onSubmit={async (v) => { await findStudent(v.student_no); setNo(v.student_no.trim()); }}>
+        <Form secondary label="Show wallet" onSubmit={async (v) => { await findStudent(v.student_no); setNo(v.student_no.trim()); }}>
           <Field label="Student number" name="student_no" required />
         </Form>
         {no && <Wallet key={no + n} no={no} onDone={bump} />}
