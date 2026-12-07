@@ -129,7 +129,7 @@ textarea { min-height: 90px; resize: vertical; }
 .cardhead .badges { margin-inline-start: auto; }
 .stat .statnote .badge { display: inline-block; font-size: 12.5px; }
 .badges { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .num { font-variant-numeric: tabular-nums; }
 .avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13.5px; flex: none; color: #27362F; }
 .av0 { background: #CFE5DD; } .av1 { background: #F7DE9D; } .av2 { background: #CBDDF2; } .av3 { background: #F2CDC2; } .av4 { background: #DAD3EF; } .av5 { background: #DDF0E4; }
@@ -231,7 +231,7 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; min-height:
 [dir=rtl] input[type=number], [dir=rtl] input[type=date], [dir=rtl] input[type=month], [dir=rtl] input[name=username], [dir=rtl] input[name=password], [dir=rtl] input[name=code] { direction: ltr; text-align: right; }
 
 /* touch targets, motion, a11y */
-.item a.t, .item a, p > a:not(.btn), .muted a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 2px; }
+.item a.t, .item a:not(.btn), p > a:not(.btn), .muted a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 2px; }
 .nav a { min-height: 44px; }
 .nav a { line-height: 1.2; }
 .item .muted.small a, td a { line-height: 1.2; padding: 12px 2px; min-height: 44px; display: inline-block; }
