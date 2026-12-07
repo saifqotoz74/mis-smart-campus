@@ -31,9 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
           // to act on it. A place this role may not open keeps its row inert.
           final openable = {for (final x in destsFor(role, perms: widget.api.perms)) x.route};
           final rows = <(IconData, Color, Color, String, String, String)>[
-            if (d['attendance_today'] != null) (Icons.how_to_reg_outlined, okColor, okTint, t('Present today (marked)'), tf('{n} of {m}', {'n': '${(a['present'] ?? 0) + (a['late'] ?? 0)}', 'm': '$marked'}), 'attendance'),
+            if (d['attendance_today'] != null) (Icons.how_to_reg_outlined, okColor, okTint, t('Present today (marked)'), tf('{n} of {m}', {'n': '${(a['present'] ?? 0) + (a['late'] ?? 0)}', 'm': '${d['students'] ?? marked}'}), 'attendance'),
             if (d['open_applications'] != null) (Icons.assignment_outlined, warnColor, saffronTint, t('Open applications'), '${d['open_applications']}', 'admissions'),
-            if (d['fees_outstanding_cents'] != null) (Icons.account_balance_wallet_outlined, infoColor, infoTint, t('Fees outstanding'), (d['fees_outstanding_cents'] / 100).toStringAsFixed(2), 'fees'),
+            if (d['fees_outstanding_cents'] != null) (Icons.account_balance_wallet_outlined, infoColor, infoTint, t('Fees outstanding'), money(d['fees_outstanding_cents'] as num?), 'fees'),
           ];
           return RefreshIndicator(
             onRefresh: reload,

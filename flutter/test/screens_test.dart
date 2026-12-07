@@ -718,7 +718,7 @@ void batch5() {
   testWidgets('cafeteria: sales total and hidden menu item', (t) async {
     await boot(t, CafeteriaScreen(api: fake5('finance', [])), ar: false);
     expect(find.text('Juice'), findsOneWidget);
-    expect(find.text('50.00'), findsWidgets);
+    expect(find.textContaining('50.00'), findsWidgets);
     await t.tap(find.text('Menu'));
     await t.pumpAndSettle();
     expect(find.text('Sandwich'), findsOneWidget);
@@ -842,7 +842,7 @@ void batch7() {
     await boot(t, PortalScreen(api: fake7('parent')), ar: false);
     await t.pumpAndSettle();
     expect(find.text('Sara'), findsWidgets);
-    expect(find.text('5.00'), findsWidgets);
+    expect(find.textContaining('5.00'), findsWidgets);
     // The bus section is below the fold at this height: the page scrolls, so the test scrolls.
     // The marks are above the fees, and the week sits between the bus and the health notes.
     await t.scrollUntilVisible(find.text('88.5%'), 200, scrollable: find.byType(Scrollable).first);
@@ -852,15 +852,15 @@ void batch7() {
     expect(find.text('Route A'), findsOneWidget);
     await t.scrollUntilVisible(find.textContaining('Peanuts'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsWidgets);
-    expect(find.text('999.00'), findsNothing);
+    expect(find.textContaining('999.00'), findsNothing);
     // Back up to the child picker before switching child. The page is longer than one drag, so
     // scroll to the chip rather than assuming a fixed distance puts it back on screen.
     await t.scrollUntilVisible(find.widgetWithText(ChoiceChip, 'Omar'), -200, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ChoiceChip, 'Omar'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('999.00'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('999.00'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('999.00'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('999.00'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Not on a school bus.'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Not on a school bus.'), findsOneWidget);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsNothing);
@@ -1373,7 +1373,7 @@ void batch13() {
     await t.tap(find.byIcon(Icons.add_circle_outline));
     await t.tap(find.byIcon(Icons.add_circle_outline));
     await t.pump();
-    await t.tap(find.widgetWithText(FilledButton, 'Charge 10.00'));
+    await t.tap(find.textContaining('Charge 10.00').last);
     await t.pumpAndSettle();
     expect(find.text('Charge the wallet?'), findsOneWidget);
     expect(log.any((l) => l.contains('/cafeteria/sale')), false);
@@ -1396,7 +1396,7 @@ void batch13() {
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.add_circle_outline));
     await t.pump();
-    await t.tap(find.widgetWithText(FilledButton, 'Charge 5.00'));
+    await t.tap(find.textContaining('Charge 5.00').last);
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilledButton, 'Charge').last);
     await t.pumpAndSettle();
@@ -2397,9 +2397,9 @@ void restyle1() {
     await bootApp(t, Scaffold(body: HomeScreen(api: fakeR('branch_admin'))));
     expect(find.text('312'), findsOneWidget);
     expect(find.text('Active students'), findsOneWidget);
-    expect(find.text('284 of 292'), findsOneWidget);
+    expect(find.text('284 of 312'), findsOneWidget, reason: 'the denominator is the students expected, not the ones marked');
     expect(find.text('Open applications'), findsOneWidget);
-    expect(find.text('25800.00'), findsOneWidget);
+    expect(find.textContaining('25800.00'), findsOneWidget);
   });
 
   testWidgets('shell: four places in the bar, domains under More, a one-place domain opens straight away', (t) async {
@@ -2751,7 +2751,7 @@ void restyle7() {
     expect(find.byType(HeroCard), findsOneWidget);
     expect(tester.widgetList<PhraseLine>(find.byType(PhraseLine)).any((w) => w.parts.join('|') == 'Teacher|Math'), isTrue,
         reason: 'the staff row shows the job title and the department, joined by a middot');
-    expect(find.text('9000.00'), findsOneWidget);
+    expect(find.textContaining('9000.00'), findsOneWidget);
   });
   testWidgets('R7 library book availability wraps under the title', (tester) async {
     await bootApp(tester, Scaffold(body: LibraryScreen(api: fake4('branch_admin', []))));
@@ -2771,7 +2771,7 @@ void restyle8() {
   testWidgets('R8 payroll list shows month, net and payslip count', (tester) async {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
     expect(find.text(niceMonth('2026-10')), findsOneWidget);
-    expect(find.text('8000.00'), findsOneWidget);
+    expect(find.textContaining('8000.00'), findsOneWidget);
   });
   testWidgets('R8 payslip lists base, allowances and deductions apart', (tester) async {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
@@ -2860,7 +2860,7 @@ void restyle12() {
     await bootApp(tester, Scaffold(body: ProcureScreen(api: fake9('branch_admin', []))));
     expect(find.text('Markers'), findsOneWidget);
     expect(find.text('Mona'), findsOneWidget);
-    expect(find.text('250.00'), findsOneWidget);
+    expect(find.textContaining('250.00'), findsOneWidget);
   });
 }
 

@@ -350,7 +350,9 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 /// in an Arabic paragraph moved to the right of the digits and the wallet read «15.00-»; the
 /// isolate keeps the whole figure left-to-right, sign first, with the separator and the decimal
 /// point where they were.
-String money(num? cents) => cents == null ? '-' : isoLtr((cents / 100).toStringAsFixed(2));
+/// Money in the school's own currency. The unit is added here, once, so no screen can show a bare
+/// number and a figure can never be read as a count of something else.
+String money(num? cents) => cents == null ? '-' : '${isoLtr((cents / 100).toStringAsFixed(2))} ${I18n.i.ar ? 'ج.م' : 'EGP'}';
 
 /// A count and its noun, in the form the number needs. Every form is its own dictionary entry, so
 /// nothing here adds an "s" to a word: English supplies one and many, and Arabic also supplies a

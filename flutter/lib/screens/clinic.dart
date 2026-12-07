@@ -13,6 +13,14 @@ String outcomeText(String o) => switch (o) {
 bool canLogVisit(String? role) => role == 'super_admin' || role == 'branch_admin';
 
 /// Error text for a new visit, or null when fine.
+/// When a visit happened: the time alone for today, the day and the time before that.
+String visitWhen(String ts) {
+  final d = DateTime.tryParse(ts)?.toLocal();
+  if (d == null) return '';
+  final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  return ymd(d) == ymd(DateTime.now()) ? hm : '${niceDay(ymd(d))} · $hm';
+}
+
 String? visitProblem(int? studentId, String complaint) {
   if (studentId == null) return t('Pick a student.');
   if (complaint.trim().isEmpty) return t('Write the complaint.');
@@ -70,7 +78,10 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
-                              PhraseLine(['${v['student_no']}', niceDay('${v['ts']}')], style: const TextStyle(color: ink2)),
+                              // A nurse sending a child back needs the class, and a visit list is read by
+                              // time, so both are on the card.
+                              PhraseLine([if ('${v['grade_name'] ?? ''}'.isNotEmpty) '${v['grade_name']}', if ('${v['class_name'] ?? ''}'.isNotEmpty) '${v['class_name']}', '${v['student_no']}'], style: const TextStyle(color: ink2)),
+                              PhraseLine([visitWhen('${v['ts']}')], style: const TextStyle(color: ink2)),
                               const Divider(height: 28),
                               Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),

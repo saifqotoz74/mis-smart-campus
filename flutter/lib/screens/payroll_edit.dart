@@ -11,6 +11,7 @@ bool _amount(String s) {
   return n != null && n >= 0;
 }
 
+// A field the user types in holds the number alone; the currency belongs to figures shown, not typed.
 String _pounds(num? cents) => cents == null ? '0' : (cents / 100).toStringAsFixed(2);
 
 Widget payrollRunForm(Api api) {
