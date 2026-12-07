@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'export_screen.dart';
 import 'cafeteria.dart' show askLimit;
 import 'fees.dart' show invState;
 import 'timetable.dart' show byDay, weekdays;
@@ -101,7 +102,8 @@ class _PortalScreenState extends State<PortalScreen> {
               for (final x in inv)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
                     child: Row(children: [
@@ -118,6 +120,13 @@ class _PortalScreenState extends State<PortalScreen> {
                       Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),
                     ]),
                   ),
+                    // A family that has paid can print the paper for it: the same receipt the office prints.
+                    for (final p in ((x['payments'] as List?) ?? []).cast<Map>())
+                      Row(children: [
+                        Expanded(child: PhraseLine([niceDay('${p['paid_on']}'), money(p['amount_cents'] as num?)], style: const TextStyle(color: ink2, fontSize: 13))),
+                        TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: widget.api, path: '/my/receipts/${p['id']}', title: 'Receipt'))), child: Text(t('Receipt'))),
+                      ]),
+                  ]),
                 ),
               SectionTitle(t('Cafeteria wallet')),
               _Section(api: widget.api, path: '/my/wallet', id: id, rev: walletRev, show: (k) => _wallet(k, onLimit: widget.api.user?['role'] == 'parent' ? () => setLimit(id, k) : null)),

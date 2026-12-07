@@ -381,6 +381,41 @@ Api fakeAdminStaff(List<String> log) {
   return api;
 }
 
+/// A family with one paid invoice. The payment carries the receipt the office prints.
+Api fakePortalReceipt(List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p');
+    if (p == '/portal') {
+      return j({'children': [
+        {
+          'id': 7,
+          'full_name': 'Sara',
+          'student_no': 'SHO-00001',
+          'class_id': 3,
+          'class_name': '1A',
+          'grade_name': 'Grade 1',
+          'attendance_30d': {'present': 18, 'absent': 2},
+          'recent_attendance': [],
+          'balance_cents': 550000,
+          'invoices': [
+            {'id': 9, 'description': 'Term 1 tuition', 'amount_cents': 600000, 'discount_cents': 0, 'paid_cents': 50000, 'balance_cents': 550000, 'due_on': '2026-12-01', 'state': 'partial', 'installments': [], 'payments': [
+              {'id': 5, 'amount_cents': 50000, 'method': 'cash', 'paid_on': '2026-11-20'},
+            ]},
+          ],
+        }
+      ]});
+    }
+    if (p == '/my/receipts/5') {
+      return http.Response('\ufeffField,Value\r\nReceipt no,R-000005\r\nAmount paid,500.00\r\nBalance after this payment,5500.00\r\n', 200, headers: {'content-type': 'text/csv; charset=utf-8'});
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': 'parent', 'name': 'U', 'id': 1};
+  return api;
+}
+
 void batch3() {
   test('payment amount check', () {
     expect(paymentProblem('10', 6000), null);
@@ -448,6 +483,16 @@ void batch3() {
     await t.tap(find.text('Disable').last);
     await t.pumpAndSettle();
     expect(log.any((l) => l.startsWith('PATCH /staff-accounts/4')), true);
+  });
+
+  testWidgets('my family: a paid invoice opens its receipt', (t) async {
+    final log = <String>[];
+    await boot(t, PortalScreen(api: fakePortalReceipt(log)), ar: false);
+    await t.scrollUntilVisible(find.text('Receipt'), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Receipt'));
+    await t.pumpAndSettle();
+    expect(log, contains('GET /my/receipts/5'));
+    expect(find.textContaining('Balance after this payment'), findsOneWidget);
   });
 
   testWidgets('home: each figure opens the list behind it', (t) async {
