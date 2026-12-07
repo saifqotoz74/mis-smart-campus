@@ -16,7 +16,7 @@ function Slots({ path }) {
             <div className="item" key={s.id}><div className="main"><span className="t">{t('Period') + ' ' + s.period + ' · ' + s.subject_name}</span>
               <div className="muted small">{[s.class_name && ((s.grade_name || '') + ' ' + s.class_name), s.teacher_name, s.room].filter(Boolean).join(' · ')}</div></div></div>
           ))}</Card></div>
-      )) : <p className="muted">{t('No timetable yet.')}</p>;
+      )) : <p className="muted">{t('No timetable yet. A class gets its timetable once lessons are scheduled for it.')}</p>;
     }}</Screen>
   );
 }

@@ -69,7 +69,7 @@ function Audit({ v }) {
         <Card>{d.audit.length ? d.audit.slice(0, 60).map((a) => (
           <div className="item" key={a.id}><div className="main"><span className="t">{a.action} {a.entity}{a.detail ? ': ' + a.detail : ''}</span>
             <div className="muted small">{[fmtDateTime(a.ts || a.created_at), a.user_name].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('Nothing logged yet.')}</p>}</Card>
+        )) : <p className="muted">{t('Nothing logged yet. Every sign-in and every change is recorded here.')}</p>}</Card>
       )}</Screen>
     </div>
   );

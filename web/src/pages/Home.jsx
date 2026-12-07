@@ -61,7 +61,7 @@ export default function Home({ user }) {
                 </span></div>
             ))}
           </Card> : null}
-          {d.my_classes ? <Card><h2>{t('My classes')}</h2>{d.my_classes.length ? d.my_classes.map((k) => <div className="item" key={k.id}><div className="main"><b>{k.grade_name + ' ' + k.name}</b></div></div>) : <p className="muted">{t('No classes yet.')}</p>}</Card> : null}
+          {d.my_classes ? <Card><h2>{t('My classes')}</h2>{d.my_classes.length ? d.my_classes.map((k) => <div className="item" key={k.id}><div className="main"><b>{k.grade_name + ' ' + k.name}</b></div></div>) : <p className="muted">{t('No classes are assigned to you yet. They appear here once the timetable names you.')}</p>}</Card> : null}
         </div>
       );
     }}</Screen>

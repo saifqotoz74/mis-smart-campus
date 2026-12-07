@@ -28,7 +28,7 @@ export function Inventory() {
   return (
     <div><h1>{t('Inventory')}</h1>
       <Screen state={st}>{(d) => (
-        <Card>{d.items.length ? d.items.map((i) => <StockRow key={i.id} i={i} onDone={() => setN(n + 1)} />) : <p className="muted">{t('No items.')}</p>}</Card>
+        <Card>{d.items.length ? d.items.map((i) => <StockRow key={i.id} i={i} onDone={() => setN(n + 1)} />) : <p className="muted">{t('No stock items yet. Add the first one with the form above.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Add item')}</h2>
       <Card>
@@ -60,7 +60,7 @@ export function Events({ parts }) {
           <div className="item" key={e.id}><div className="main"><a className="t" href={'#/events/' + e.id}>{e.title}</a>
             <div className="muted small">{[fmtDate(e.held_on), e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in].filter(Boolean).join(' · ')}</div></div>
             {e.status && <Badge>{t(e.status[0].toUpperCase() + e.status.slice(1))}</Badge>}</div>
-        )) : <p className="muted">{t('No events.')}</p>}</Card>
+        )) : <p className="muted">{t('No events yet. Create one with the form above.')}</p>}</Card>
       )}</Screen>
       <h2>{t('New event')}</h2>
       <Card><Form label="Create event" onSubmit={async (v) => { await api('POST', '/events', { title: v.title, description: v.description, held_on: v.held_on, location: v.location, capacity: v.capacity }); setN(n + 1); }}>
@@ -85,12 +85,12 @@ export function Teaching() {
           <Card>{d.homework.length ? d.homework.map((h) => (
             <div className="item" key={h.homework_id + '-' + h.student_id}><div className="main"><span className="t">{h.full_name}</span>
               <div className="muted small">{[h.title, h.class_name, h.subject_name, h.late ? t('Late') : ''].filter(Boolean).join(' · ')}</div></div></div>
-          )) : <p className="muted">{t('Nothing to mark.')}</p>}</Card>
+          )) : <p className="muted">{t('Nothing to mark yet. Homework handed in appears here for marking.')}</p>}</Card>
           <h2>{t('Written answers')}</h2>
           <Card>{d.written.length ? d.written.map((w) => (
             <div className="item" key={w.attempt_id}><div className="main"><span className="t">{w.full_name}</span>
               <div className="muted small">{[w.title, w.course_title, w.class_name].filter(Boolean).join(' · ')}</div></div></div>
-          )) : <p className="muted">{t('Nothing to mark.')}</p>}</Card>
+          )) : <p className="muted">{t('Nothing to mark yet. Homework handed in appears here for marking.')}</p>}</Card>
           <p><a className="btn" href="/#/teacher">{t('Mark in classic version')}</a></p>
         </div>
       )}</Screen>

@@ -24,7 +24,7 @@ function RouteDetail({ id }) {
           {err && <div className="err" role="alert">{err}</div>}
           {msg && <p className="muted" role="status">{msg}</p>}
           <h2>{t('Stops')}</h2>
-          <Card>{d.stops.length ? d.stops.map((p) => <div className="item" key={p.id}><div className="main"><span className="t">{p.seq}. {p.name}</span></div><b>{p.pickup_time}</b></div>) : <p className="muted">{t('No stops yet.')}</p>}
+          <Card>{d.stops.length ? d.stops.map((p) => <div className="item" key={p.id}><div className="main"><span className="t">{p.seq}. {p.name}</span></div><b>{p.pickup_time}</b></div>) : <p className="muted">{t('No stops yet. Add the first stop for this route with the form below.')}</p>}
             <Form label="Add stop" onSubmit={async (v) => { await api('POST', '/transport/routes/' + id + '/stops', { name: v.name, seq: v.seq, pickup_time: v.pickup_time }); bump(); }}>
               <Field label="Stop name" name="name" required />
               <Field label="Stop number" name="seq" type="number" min="1" required />
@@ -36,7 +36,7 @@ function RouteDetail({ id }) {
               <div className="muted small">{[r.student_no, r.stop, r.today].filter(Boolean).join(' · ')}</div>
               <div className="row acts"><span className="actions">{[['boarded', 'Boarded'], ['dropped_off', 'Dropped off'], ['absent', 'Absent']].map(([k, l]) => <button key={k} className="btn alt" type="button" onClick={() => act(async () => { await api('POST', '/transport/log', { student_id: r.id, kind: k }); setMsg(r.full_name + ': ' + t(l) + '. ' + t('Parents were notified.')); })}>{t(l)}</button>)}</span>
                 <button className="btn danger" type="button" onClick={() => { if (window.confirm(t('Remove from this bus?'))) act(() => api('DELETE', '/transport/riders/' + r.id)); }}>{t('Remove from route')}</button></div></div></div>
-          )) : <p className="muted">{t('No riders yet.')}</p>}
+          )) : <p className="muted">{t('No riders yet. Add a pupil to this bus with the form below.')}</p>}
             {d.stops.length ? (
               <Form label="Add rider" onSubmit={async (v) => { const s = await findStudent(v.student_no); await api('POST', '/transport/riders', { student_id: s.id, route_id: Number(id), stop_id: Number(v.stop_id) }); bump(); }}>
                 <Field label="Student number" name="student_no" required />
@@ -59,7 +59,7 @@ export function Transport({ parts }) {
         <Card>{d.routes.length ? d.routes.map((r) => (
           <div className="item" key={r.id}><div className="main"><a className="t" href={'#/transport/' + r.id}>{r.name}</a>
             <div className="muted small">{[r.plate, r.driver_name, t('Riders') + ': ' + r.riders + '/' + r.capacity, t('Stops') + ': ' + r.stops].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No routes yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No routes yet. Add the first route with the form above.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Add route')}</h2>
       <Card><Form label="Add route" onSubmit={async (v) => { await api('POST', '/transport/routes', { name: v.name, plate: v.plate, driver_name: v.driver_name, driver_phone: v.driver_phone, capacity: v.capacity }); setN(n + 1); }}>
@@ -150,7 +150,7 @@ export function Cafeteria() {
             <div className="muted small">{[m.category, m.allergens && t('Allergens') + ': ' + m.allergens, !m.active && t('Hidden')].filter(Boolean).join(' · ')}</div>
             <p><button className="btn alt" type="button" onClick={async () => { setErr(''); try { await api('POST', '/cafeteria/menu/' + m.id + '/active', { active: !m.active }); bump(); } catch (e) { setErr(e.message); } }}>{m.active ? t('Hide') : t('Show')}</button></p></div>
             <b>{money(m.price_cents)}</b></div>
-        )) : <p className="muted">{t('No menu items.')}</p>}</Card>
+        )) : <p className="muted">{t('No menu items yet. Add the first item with the form below.')}</p>}</Card>
       )}</Screen>
     </div>
   );
@@ -182,7 +182,7 @@ export function Comms() {
             <div className="muted small">{[m.audience, fmtDate(m.created_at), m.by].filter(Boolean).join(' · ')}</div>
             <div>{m.body}</div></div>
             {m.kind === 'emergency' && <Badge c="bad">{t('Emergency')}</Badge>}</div>
-        )) : <p className="muted">{t('No announcements yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No announcements yet. Send the first one with the form above.')}</p>}</Card>
       )}</Screen>
     </div>
   );

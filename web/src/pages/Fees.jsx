@@ -79,7 +79,7 @@ export function Fees({ query, parts }) {
         </div>
         <Card>{(() => {
           const rows = d.invoices.filter((i) => !state || bucket(i) === state);
-          if (!rows.length) return <p className="muted">{t('No invoices.')}</p>;
+          if (!rows.length) return <p className="muted">{t('No invoices match this filter. Pick another filter to see the rest.')}</p>;
           // One header per fee plan and due date. The old rule printed a header
           // only when every row in the list matched, which stops working the
           // moment a second plan is billed, and that is the normal state.
@@ -123,7 +123,7 @@ export function Portal() {
             <p>{t('Balance') + ': ' + money(c.balance_cents)}</p>
           </Card>
           <h3>{t('Fees')}</h3>
-          <Card>{c.invoices.length ? c.invoices.map((i) => <InvoiceRow key={i.id} i={{ ...i, student_name: '' }} badge="bucket" />) : <p className="muted">{t('No invoices.')}</p>}</Card>
+          <Card>{c.invoices.length ? c.invoices.map((i) => <InvoiceRow key={i.id} i={{ ...i, student_name: '' }} badge="bucket" />) : <p className="muted">{t('No invoices for your children yet. The school office issues them each term.')}</p>}</Card>
         </div>
       )) : <p className="muted">{t('No children are linked to your account yet. Ask the school office to link them.')}</p>)}</Screen>
     </div>

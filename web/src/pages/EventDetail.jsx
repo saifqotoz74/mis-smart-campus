@@ -22,7 +22,7 @@ export default function EventDetail({ id }) {
               <div className="muted small">{r.student_no}</div>
               {!r.checked_in_at && <p><button type="button" className="btn alt" onClick={() => act(() => api('POST', '/events/' + id + '/checkin', { student_id: r.student_id }), r.full_name + ': ' + t('checked in'))}>{t('Check in')}</button></p>}</div>
               {r.checked_in_at ? <Badge c="ok">{t('Checked in')}</Badge> : null}</div>
-          )) : <p className="muted">{t('Nobody registered yet.')}</p>}
+          )) : <p className="muted">{t('Nobody registered yet. Register a student with the form below.')}</p>}
             <Form label="Register" onSubmit={async (v) => { const s = await findStudent(v.student_no); await api('POST', '/events/' + id + '/register', { student_id: s.id }); setMsg(s.full_name + ': ' + t('registered')); bump(); }}>
               <Field label="Student number" name="student_no" required />
             </Form></Card>

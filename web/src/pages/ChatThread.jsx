@@ -48,7 +48,7 @@ export default function ChatThread({ id }) {
               <div>{m.body}</div>
               <div className="muted small">{fmtDateTime(m.ts)}{m.status === 'held' ? ' · ' + t('Held for review') : ''}</div>
             </div></div>
-          )) : <p className="muted">{t('No messages yet.')}</p>}</Card>
+          )) : <p className="muted">{t('No messages yet. Write the first one below.')}</p>}</Card>
           <form onSubmit={send} noValidate>
             <div className="field"><label htmlFor="f-body">{t('Message')}</label>
               <textarea id="f-body" name="body" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} /></div>

@@ -28,7 +28,7 @@ function Employee({ id }) {
       <Screen state={rv}>{(d) => (
         <div><Card>{d.reviews.length ? d.reviews.map((r) => (
           <div className="item" key={r.id}><div className="main"><span className="t">{r.period}</span> <Badge>{r.average}/5</Badge>
-            <div className="muted small">{[r.reviewer, r.goals, r.comments].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No reviews yet.')}</p>}</Card>
+            <div className="muted small">{[r.reviewer, r.goals, r.comments].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No reviews yet. Add the first review with the form below.')}</p>}</Card>
           <Card><h3>{t('Add review')}</h3>
             <Form secondary label="Add review" onSubmit={async (v) => { await api('POST', '/employees/' + id + '/reviews', { period: v.period, quality: v.quality, teamwork: v.teamwork, punctuality: v.punctuality, initiative: v.initiative, goals: v.goals, comments: v.comments }); setMsg(t('Review added')); setN(n + 1); }}>
               <Field label="Period" name="period" placeholder="2026-Q1" required />
@@ -41,7 +41,7 @@ function Employee({ id }) {
       <Screen state={tr}>{(d) => (
         <Card>{d.trainings.length ? d.trainings.map((x) => (
           <div className="item" key={x.id}><div className="main"><span className="t">{x.title}</span> <Badge c={x.expired ? 'bad' : ''}>{x.expired ? t('Expired') : x.status}</Badge>
-            <div className="muted small">{[x.provider, fmtDate(x.held_on), x.hours + ' h', x.expires_on && t('Valid until') + ' ' + fmtDate(x.expires_on)].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No training yet.')}</p>}</Card>
+            <div className="muted small">{[x.provider, fmtDate(x.held_on), x.hours + ' h', x.expires_on && t('Valid until') + ' ' + fmtDate(x.expires_on)].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No training yet. Training an employee attends is recorded here.')}</p>}</Card>
       )}</Screen>
     </div>
   );
@@ -59,7 +59,7 @@ function Leave({ emps }) {
             <div className="muted small">{[l.kind && t(KIND[l.kind] || l.kind), fmtRange(l.from_on, l.to_on), l.reason].filter(Boolean).join(' · ')}</div>
             {l.status === 'pending' && <div className="row">
               <button className="btn" onClick={async () => { try { await api('POST', '/leave/' + l.id + '/decide', { status: 'approved' }); setMsg(t('Approved')); setN(n + 1); } catch (x) { setMsg(x.message); } }}>{t('Approve')}</button>
-              <button className="btn alt" onClick={async () => { try { await api('POST', '/leave/' + l.id + '/decide', { status: 'rejected' }); setMsg(t('Rejected')); setN(n + 1); } catch (x) { setMsg(x.message); } }}>{t('Reject')}</button></div>}</div></div>)) : <p className="muted">{t('No leave requests.')}</p>}</Card>
+              <button className="btn alt" onClick={async () => { try { await api('POST', '/leave/' + l.id + '/decide', { status: 'rejected' }); setMsg(t('Rejected')); setN(n + 1); } catch (x) { setMsg(x.message); } }}>{t('Reject')}</button></div>}</div></div>)) : <p className="muted">{t('No leave requests yet. Add one with the form below.')}</p>}</Card>
       )}</Screen>
       <Card><h3>{t('New leave request')}</h3>
         <Form secondary label="Add leave" onSubmit={async (v) => { if (!v.employee_id) throw new Error(t('Pick an employee')); await api('POST', '/leave', { employee_id: Number(v.employee_id), kind: v.kind, from_on: v.from_on, to_on: v.to_on, reason: v.reason }); setMsg(t('Leave added')); setN(n + 1); }}>
@@ -85,7 +85,7 @@ export function Hr({ parts }) {
           <Card>{d.employees.length ? d.employees.map((e) => (
             <div className="item" key={e.id}><Avatar name={e.full_name} /><div className="main"><a className="t" href={'#/hr/emp/' + e.id}>{e.full_name}</a>
               <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)].filter(Boolean).join(' · ')}</div></div></div>
-          )) : <p className="muted">{t('No staff yet.')}</p>}</Card>
+          )) : <p className="muted">{t('No staff yet. Staff records are kept on Staff and pay.')}</p>}</Card>
           <Card><h2>{t('Add employee')}</h2>
             <Form label="Add employee" onSubmit={async (v) => { await api('POST', '/employees', { full_name: v.full_name, job_title: v.job_title, department: v.department, hired_on: v.hired_on, base_salary: v.base_salary, national_id: v.national_id }); setMsg(t('Employee added')); setN(n + 1); }}>
               <Field label="Full name" name="full_name" required />

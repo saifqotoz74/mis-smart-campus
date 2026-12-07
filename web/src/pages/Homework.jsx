@@ -40,7 +40,7 @@ function ClassHw({ cid }) {
             <div className="muted small">{x.subject_name + ' · ' + t('Due') + ' ' + fmtDate(x.due_on)}</div>
             {x.details && <div className="small">{x.details}</div>}
             <p><a className="btn alt" href={'#/homework/sub/' + x.id}>{t('Hand-ins')}</a></p></div></div>
-        )) : <p className="muted">{t('No homework yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No homework yet. Set the first one with the form below.')}</p>}</Card>
         <h2>{t('Set homework')}</h2>
         <Card><Form key={k} label="Set homework" onSubmit={async (v) => { await api('POST', '/classes/' + cid + '/homework', { title: v.title, subject_id: Number(v.subject_id), due_on: v.due_on, details: v.details }); setK(k + 1); setN(n + 1); }}>
           <Field label="Title" name="title" required />

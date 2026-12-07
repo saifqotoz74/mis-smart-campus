@@ -17,7 +17,7 @@ export default function Students({ query, parts }) {
         <Card>{d.students.length ? d.students.map((s) => (
           <div className="item" key={s.id}><Avatar name={s.full_name} /><div className="main"><a className="t" href={'#/student/' + s.id}>{s.full_name}</a>
             <div className="muted small">{s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : t('no class'))}</div></div></div>
-        )) : <p className="muted">{t('No students found.')}</p>}</Card>
+        )) : <p className="muted">{t('No students match that search. Clear it to see everyone.')}</p>}</Card>
       )}</Screen>
     </div>
   );

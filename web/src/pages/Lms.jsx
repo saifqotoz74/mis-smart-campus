@@ -59,7 +59,7 @@ export function MyHomework() {
   return (
     <div><h1>{t('My homework')}</h1>
       <Screen state={st}>{(d) => (
-        <Card>{d.homework.length ? d.homework.map((h) => <HwItem key={h.id} h={h} onDone={() => setN(n + 1)} />) : <p className="muted">{t('No homework.')}</p>}</Card>
+        <Card>{d.homework.length ? d.homework.map((h) => <HwItem key={h.id} h={h} onDone={() => setN(n + 1)} />) : <p className="muted">{t('No homework set for you right now. It appears here when a teacher sets it.')}</p>}</Card>
       )}</Screen>
     </div>
   );
@@ -74,7 +74,7 @@ export function MyExams({ parts }) {
         <Card>{d.exams.length ? d.exams.map((e) => (
           <div className="item" key={e.id}><div className="main"><a className="t" href={'#/myexams/' + e.id}>{e.title}</a>
             <div className="muted small">{[e.subject_name, fmtDate(e.held_on), e.questions + ' ' + t('questions'), e.points != null ? e.points + '/' + e.max_score : ''].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No open exams.')}</p>}</Card>
+        )) : <p className="muted">{t('No open exams right now. A teacher opens one before its date.')}</p>}</Card>
       )}</Screen>
     </div>
   );

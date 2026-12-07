@@ -12,7 +12,7 @@ export function Hr() {
           <Card>{d.employees.length ? d.employees.map((e) => (
             <div className="item" key={e.id}><div className="main"><span className="t">{e.full_name}</span>
               <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)].filter(Boolean).join(' · ')}</div></div></div>
-          )) : <p className="muted">{t('No staff yet.')}</p>}</Card>
+          )) : <p className="muted">{t('No staff yet. Staff records are kept on Staff and pay.')}</p>}</Card>
           <p><a className="btn alt" href="/#/hr">{t('Payroll and details in classic version')}</a></p>
         </div>
       )}</Screen>
@@ -58,7 +58,7 @@ function Buying({ read, canApprove }) {
                 <button className="btn alt" type="button" onClick={() => act(() => api('POST', '/requests/' + r.id + '/decide', { decision: 'rejected' }), t('Rejected.'))}>{t('Reject')}</button>
               </div>)}
           </div><Badge>{t(r.status[0].toUpperCase() + r.status.slice(1))}</Badge></div>
-        )) : <p className="muted">{t('No requests.')}</p>}</Card>
+        )) : <p className="muted">{t('No requests yet. A request raised by a department appears here for approval.')}</p>}</Card>
       )}</Screen>
       <h2>{t('New request')}</h2>
       <Card>
@@ -80,7 +80,7 @@ function Buying({ read, canApprove }) {
             <div className="muted small">{[o.supplier, money(o.total_cents), fmtDate(o.expected_on), o.received_on ? fmtDate(o.received_on) : ''].filter(Boolean).join(' · ')}</div>
             {o.status === 'ordered' && <p><button className="btn" type="button" onClick={() => { if (window.confirm(t('Mark as received? Stock goes up for linked items.'))) act(() => api('POST', '/orders/' + o.id + '/receive', {}), t('Received.')); }}>{t('Receive')}</button></p>}
           </div><Badge>{t(o.status[0].toUpperCase() + o.status.slice(1))}</Badge></div>
-        )) : <p className="muted">{t('No orders.')}</p>}</Card>
+        )) : <p className="muted">{t('No orders yet. An approved request becomes an order here.')}</p>}</Card>
       )}</Screen></> : null}
     </div>
   );
@@ -96,7 +96,7 @@ export function Procure({ user }) {
           <div className="item" key={s.id}><div className="main"><span className="t">{s.name}</span>
             <div className="muted small">{[s.contact, s.phone, s.email, t('Orders') + ': ' + s.orders].filter(Boolean).join(' · ')}</div></div>
             {s.on_time_percent != null && <Badge c={s.on_time_percent >= 80 ? 'ok' : 'bad'}>{s.on_time_percent + '% ' + t('on time')}</Badge>}</div>
-        )) : <p className="muted">{t('No suppliers yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No suppliers yet. A purchase request needs a supplier on record.')}</p>}</Card>
       )}</Screen> : null}
       <Buying read={read} canApprove={canApprove} />
       <p><a className="btn alt" href="/#/procure">{t('New requests and approvals detail in classic version')}</a></p>
@@ -113,7 +113,7 @@ export function SmartId() {
           <div className="item" key={c.id}><div className="main"><span className="t">{c.holder}</span>
             <div className="muted small">{[c.kind, c.code, c.issued_at && fmtDate(c.issued_at)].filter(Boolean).join(' · ')}</div></div>
             <Badge c={c.status === 'active' ? 'ok' : 'bad'}>{t(c.status[0].toUpperCase() + c.status.slice(1))}</Badge></div>
-        )) : <p className="muted">{t('No cards yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No cards yet. A card is issued against a student record.')}</p>}</Card>
       )}</Screen>
     </div>
   );

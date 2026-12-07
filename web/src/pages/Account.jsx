@@ -36,20 +36,20 @@ export function Academics() {
         <Card>{d.years.length ? d.years.map((y) => (
           <div className="item" key={y.id}><div className="main"><span className="t">{y.name}</span>
             <div className="muted small">{[fmtRange(y.starts_on, y.ends_on), (y.terms || []).map((x) => x.name).join(', ')].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No years yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No academic years yet. A year holds the terms, classes and subjects below.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Classes')}</h2>
       <Screen state={cl}>{(d) => (
         <Card>{d.classes.length ? d.classes.map((c) => (
           <div className="item" key={c.id}><div className="main"><span className="t">{(c.grade_name || '') + ' ' + c.name}</span>
             <div className="muted small">{[c.year_name, c.capacity && t('Capacity') + ': ' + c.capacity].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No classes yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No classes yet. A class belongs to a year, so add the year first.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Subjects')}</h2>
       <Screen state={sb}>{(d) => (
         <Card>{d.subjects.length ? d.subjects.map((s) => (
           <div className="item" key={s.id}><div className="main"><span className="t">{s.name}</span></div></div>
-        )) : <p className="muted">{t('No subjects yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No subjects yet. Subjects are shared by every class in the school.')}</p>}</Card>
       )}</Screen>
       <p><a className="btn alt" href="/#/academics">{t('Edit in classic version')}</a></p>
     </div>

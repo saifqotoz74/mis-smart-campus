@@ -49,7 +49,7 @@ function List({ cls, setCls }) {
         <Card>{d.assessments.length ? d.assessments.map((a) => (
           <div className="item" key={a.id}><div className="main"><a className="t" href={'#/grades/' + a.id}>{a.title}</a>
             <div className="muted small">{[a.subject_name, fmtDate(a.held_on), '/' + a.max_score].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No assessments yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No assessments yet. An assessment appears here once a mark is recorded for it.')}</p>}</Card>
       )}</Screen>}
     </div>
   );

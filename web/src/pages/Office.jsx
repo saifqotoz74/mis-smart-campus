@@ -18,7 +18,7 @@ export function Admissions({ query, parts }) {
           <div className="item" key={a.id}><div className="main"><a className="t" href={'#/admissions/' + a.id}>{a.applicant_name}</a>
             <div className="muted small">{[a.grade_name, a.year_name, a.guardian_phone].filter(Boolean).join(' · ')}</div></div>
             <Badge>{t(cap(a.status))}</Badge></div>
-        )) : <p className="muted">{t('No applications.')}</p>}</Card>
+        )) : <p className="muted">{t('No applications yet. An application appears here once a family submits it.')}</p>}</Card>
       )}</Screen>
     </div>
   );
@@ -76,7 +76,7 @@ function Loans({ n, onDone }) {
             <div className="muted small">{[l.full_name, l.student_no, l.barcode, t('Due') + ' ' + fmtDate(l.due_on)].join(' · ')}</div>
             {l.fine_cents > 0 && !l.fine_paid && <p><button className="btn alt" type="button" onClick={async () => { setErr(''); try { await api('POST', '/loans/' + l.id + '/fine-paid'); onDone(); } catch (e) { setErr(e.message); } }}>{t('Mark fine paid')} ({money(l.fine_cents)})</button></p>}</div>
             {l.overdue_days > 0 ? <Badge c="bad">{l.overdue_days + ' ' + t('days late')}</Badge> : null}</div>
-        )) : <p className="muted">{t('Nothing here.')}</p>}</Card>
+        )) : <p className="muted">{t('Nothing here. No loan is overdue right now.')}</p>}</Card>
       )}</Screen>
     </div>
   );
@@ -98,7 +98,7 @@ export function Library({ query }) {
         <Card>{d.books.length ? d.books.map((b) => (
           <div className="item" key={b.id}><div className="main"><span className="t">{b.title}</span>
             <div className="muted small">{[b.author, b.category, t('Available') + ': ' + b.available + '/' + b.copies].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No books found.')}</p>}</Card>
+        )) : <p className="muted">{t('No books match that search. Try another title or author, or clear the search.')}</p>}</Card>
       )}</Screen>
       <LibDesk onDone={bump} />
       <Loans n={n} onDone={bump} />
@@ -135,7 +135,7 @@ export function Clinic() {
         <Card>{d.visits.length ? d.visits.map((v) => (
           <div className="item" key={v.id}><div className="main"><a className="t" href={'#/student/' + v.student_id}>{v.full_name}</a>
             <div className="muted small">{[v.student_no, fmtDateTime(v.ts), v.complaint, v.outcome && v.outcome.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No visits yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No visits yet. A visit is recorded when a pupil comes to the clinic.')}</p>}</Card>
       )}</Screen>
     </div>
   );

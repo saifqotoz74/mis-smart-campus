@@ -30,7 +30,7 @@ export default function StudentDetail({ parts }) {
           <Card>{d.guardians.length ? d.guardians.map((g) => (
             <div className="item" key={g.id}><div className="main"><span className="t">{g.full_name}</span>
               <div className="muted small">{[g.relation, g.phone, g.email].filter(Boolean).join(' · ')}</div></div></div>
-          )) : <p className="muted">{t('No guardians.')}</p>}</Card>
+          )) : <p className="muted">{t('No guardians on record. Add them from Edit student.')}</p>}</Card>
           <h2>{t('Enrollment history')}</h2>
           <Card>{d.enrollments.map((e) => (
             <div className="item" key={e.id}><div className="main"><span className="t">{e.year_name + ' · ' + e.class_name}</span></div></div>

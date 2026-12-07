@@ -35,14 +35,14 @@ export default function CourseDetail({ id }) {
                 {l.url && <div className="small"><a href={l.url} target="_blank" rel="noopener noreferrer">{t('Open link')}</a></div>}
                 {d.student_id && !l.done && <p><button className="btn alt" type="button" onClick={() => done(l.id)}>{t('Mark done')}</button></p>}
               </div>{d.student_id && <Badge c={l.done ? 'ok' : ''}>{l.done ? t('Done') : t('To do')}</Badge>}</div>
-            )) : <p className="muted">{t('No lessons yet.')}</p>}</Card>
+            )) : <p className="muted">{t('No lessons yet. Lessons are added by the teacher who owns the course.')}</p>}</Card>
             <h2>{t('Quizzes')}</h2>
             <Card>{d.quizzes.length ? d.quizzes.map((z) => (
               <div className="item" key={z.id}><div className="main">
                 <a className="t" href={'#/lms/quiz/' + z.id}>{z.title}</a>
                 <div className="muted small">{[z.questions + ' ' + t('questions'), t('Pass') + ' ' + z.pass_pct + '%', z.best != null ? t('Best') + ' ' + z.best + '%' : ''].filter(Boolean).join(' · ')}</div>
               </div>{d.student_id && <Badge c={z.passed ? 'ok' : ''}>{z.passed ? t('Passed') : t('Not passed')}</Badge>}</div>
-            )) : <p className="muted">{t('No quizzes yet.')}</p>}</Card>
+            )) : <p className="muted">{t('No quizzes yet. Quizzes are added by the teacher who owns the course.')}</p>}</Card>
             <p><a className="btn alt" href={'/#/lms/c/' + c.id}>{t('Open in classic version')}</a></p>
           </div>
         );
