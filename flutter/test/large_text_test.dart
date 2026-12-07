@@ -185,11 +185,16 @@ void main() {
           : {'invoices': []});
       await boot(t, FeesScreen(api: api), ar: ar, scale: 1.6);
       for (final figure in ['65250.00', '17600.00', '2400.00']) {
-        final f = find.text(figure);
+        // An amount is wrapped in an LTR isolate in Arabic so the sign stays before the digits,
+        // which puts two invisible marks in the string; the figure itself is what is asserted.
+        String plain(String x) => x.replaceAll('\u2066', '').replaceAll('\u2069', '');
+        final f = find.byWidgetPredicate((w) => w is Text && plain(w.data ?? '') == figure);
         expect(f, findsOneWidget, reason: 'the figure $figure is not on the page');
         final p = t.renderObject<RenderParagraph>(f);
-        final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: figure.length));
-        expect(boxes.length, 1, reason: 'the figure $figure wrapped onto ${boxes.length} lines');
+        final full = p.text.toPlainText();
+        final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: full.length));
+        final lines = boxes.map((b) => b.top.round()).toSet().length;
+        expect(lines, 1, reason: 'the figure $figure wrapped onto $lines lines');
       }
       expect(t.takeException(), isNull);
     });

@@ -346,7 +346,11 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
       );
 }
 
-String money(num? cents) => cents == null ? '-' : (cents / 100).toStringAsFixed(2);
+/// An amount as printed everywhere. In Arabic the sign is a neutral character, so a leading minus
+/// in an Arabic paragraph moved to the right of the digits and the wallet read «15.00-»; the
+/// isolate keeps the whole figure left-to-right, sign first, with the separator and the decimal
+/// point where they were.
+String money(num? cents) => cents == null ? '-' : isoLtr((cents / 100).toStringAsFixed(2));
 
 /// A count and its noun, in the form the number needs. Every form is its own dictionary entry, so
 /// nothing here adds an "s" to a word: English supplies one and many, and Arabic also supplies a
@@ -475,7 +479,10 @@ class EmptyBox extends StatelessWidget {
     final words = Column(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
       const SizedBox(height: 16),
-      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink2))),
+      // A heading, the same style a section heading uses, not a body style: in Arabic bodyMedium is
+      // 16 like bodyLarge, so a headline set in bodyLarge and its detail in bodyMedium read as two
+      // headlines stacked, which is what made the empty states look oversized at 1.6.
+      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: ink2))),
       if (detail != null) ...[
         const SizedBox(height: 8),
         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(detail!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ink3))),

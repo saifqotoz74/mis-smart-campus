@@ -163,4 +163,11 @@ void main() {
     expect(inSheet.contains('attendance'), true);
     expect({...inBar, ...inSheet, 'account'}, all);
   });
+
+  test('a bar that fits nothing holds one place, not four', () {
+    final none = barPlan('branch_admin', screenWidth: 360, width: (_) => 999, tr: (s) => s);
+    expect(none.dests.length, 1, reason: 'the fallback put back the places it had measured as too wide');
+    final all = barPlan('branch_admin', screenWidth: 360, width: (_) => 10, tr: (s) => s);
+    expect(all.dests.length, barFor('branch_admin').length);
+  });
 }
