@@ -27,6 +27,20 @@ const payBadge = (i) => <Badge c={CLS[payState(i)] || ''}>{payLabel(i)}</Badge>;
 // carry both facts in one badge, so it names the bucket the bursar acts on.
 const bucketBadge = (i) => <Badge c={bucket(i) === 'overdue' ? 'bad' : CLS[payState(i)] || ''}>{label(bucket(i))}</Badge>;
 const late = (g) => g.due < today() && g.rows.some((r) => r.balance_cents > 0);
+// A pill appears only where it differs. When every row in a group shares one
+// payment state the rows carry no pill and the header says the state once, in
+// words: a count when there is a number to chase, "all" when there is not.
+const sharedState = (g) => {
+  const s = g.rows.length ? payState(g.rows[0]) : null;
+  return s && g.rows.every((r) => payState(r) === s) ? s : null;
+};
+const stateText = (g) => {
+  const s = sharedState(g);
+  if (!s) return null;
+  if (s === 'open') return late(g) ? g.rows.length + ' ' + t('open') : t('all unpaid');
+  if (s === 'paid') return t('all paid');
+  return g.rows.length + ' ' + t('partly paid');
+};
 
 // A row says only what differs from the rows around it. Description, due date
 // and status are printed once above the list when every row shares them; the
@@ -77,16 +91,20 @@ export function Fees({ query, parts }) {
           });
           groups.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
           groups.forEach((g) => g.rows.sort((a, b) => (a.student_name || '').localeCompare(b.student_name || '')));
-          return groups.map((g) => (
-            <div className="cardgroup" key={g.desc + g.due}>
-              <div className="cardhead">
-                {g.desc ? <span className="t">{g.desc}</span> : null}
-                <span>{t('Due')} {fmtDate(g.due)}</span>
-                {late(g) ? <Badge c="bad">{t('Overdue')}</Badge> : null}
+          return groups.map((g) => {
+            const st = stateText(g);
+            return (
+              <div className="cardgroup" key={g.desc + g.due}>
+                <div className="cardhead">
+                  {g.desc ? <span className="t">{g.desc}</span> : null}
+                  <span>{t('Due')} {fmtDate(g.due)}</span>
+                  {late(g) ? <Badge c="bad">{t('Overdue')}</Badge> : null}
+                  {st ? <span>{st}</span> : null}
+                </div>
+                {g.rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={false} showDue={false} badge={st ? null : 'pay'} />)}
               </div>
-              {g.rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={false} showDue={false} />)}
-            </div>
-          ));
+            );
+          });
         })()}</Card>
       </>)}</Screen>
     </div>
