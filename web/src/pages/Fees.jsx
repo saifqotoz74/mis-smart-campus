@@ -12,11 +12,19 @@ const today = () => new Date().toISOString().slice(0, 10);
 const payState = (i) => (i.balance_cents <= 0 ? 'paid' : i.paid_cents > 0 ? 'partial' : 'open');
 const isOverdue = (i) => i.balance_cents > 0 && i.due_on < today();
 
-function InvoiceRow({ i, link }) {
+const payLabel = (i) => t(payState(i)[0].toUpperCase() + payState(i).slice(1));
+const badgesOf = (i) => (<span className="badges">{isOverdue(i) ? <Badge c="bad">{t('Overdue')}</Badge> : null}<Badge c={CLS[payState(i)] || ''}>{payLabel(i)}</Badge></span>);
+
+// A row says only what differs from the rows around it. Description, due date
+// and status are printed once above the list when every row shares them; the
+// pupil and the balance stay on the row, because those are what differ.
+function InvoiceRow({ i, link, showDesc = true, showDue = true, showBadges = true }) {
+  const title = showDesc ? (i.description || t('Invoice') + ' ' + i.id) : (i.student_name || i.description || t('Invoice') + ' ' + i.id);
+  const meta = [showDesc ? i.student_name : '', showDue ? fmtDate(i.due_on) : '', t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ');
   return (
-    <div className="item"><div className="main">{link ? <a className="t" href={'#/fees/' + i.id}>{i.description || t('Invoice') + ' ' + i.id}</a> : <span className="t">{i.description || t('Invoice') + ' ' + i.id}</span>}
-      <div className="muted small">{[i.student_name, fmtDate(i.due_on), t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ')}</div></div>
-      <span className="badges">{isOverdue(i) ? <Badge c="bad">{t('Overdue')}</Badge> : null}<Badge c={CLS[payState(i)] || ''}>{t(payState(i)[0].toUpperCase() + payState(i).slice(1))}</Badge></span></div>
+    <div className="item"><div className="main">{link ? <a className="t" href={'#/fees/' + i.id}>{title}</a> : <span className="t">{title}</span>}
+      <div className="muted small">{meta}</div></div>
+      {showBadges ? badgesOf(i) : null}</div>
   );
 }
 
@@ -44,7 +52,20 @@ export function Fees({ query, parts }) {
       <Screen state={st}>{(d) => (
         <Card>{(() => {
           const rows = d.invoices.filter((i) => !state || (state === 'overdue' ? isOverdue(i) : payState(i) === state));
-          return rows.length ? rows.map((i) => <InvoiceRow key={i.id} i={i} link />) : <p className="muted">{t('No invoices.')}</p>;
+          if (!rows.length) return <p className="muted">{t('No invoices.')}</p>;
+          const f = rows[0];
+          const desc = rows.every((r) => (r.description || '') === (f.description || '')) ? f.description : '';
+          const due = rows.every((r) => r.due_on === f.due_on) ? f.due_on : '';
+          const sig = (r) => (isOverdue(r) ? 'o' : '') + payState(r);
+          const sameBadges = rows.every((r) => sig(r) === sig(f));
+          return (<>
+            {desc || due || sameBadges ? <div className="cardhead">
+              {desc ? <span className="t">{desc}</span> : null}
+              {due ? <span>{t('Due')} {fmtDate(due)}</span> : null}
+              {sameBadges ? badgesOf(f) : null}
+            </div> : null}
+            {rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={!desc} showDue={!due} showBadges={!sameBadges} />)}
+          </>);
         })()}</Card>
       )}</Screen>
     </div>

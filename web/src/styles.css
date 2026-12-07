@@ -105,6 +105,9 @@ textarea { min-height: 90px; resize: vertical; }
 .stat b.neg { color: var(--ter); }
 .stat span { display: block; margin-top: 2px; font-size: 13px; color: var(--mute); }
 .statnote { margin-top: 6px; }
+.cardhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 10px; font-size: 13px; color: var(--mute); }
+.cardhead .t { font-weight: 600; color: var(--ink); }
+.cardhead .badges { margin-inline-start: auto; }
 .stat .statnote .badge { display: inline-block; font-size: 12.5px; }
 .badges { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
