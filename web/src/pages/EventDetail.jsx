@@ -31,7 +31,7 @@ export default function EventDetail({ id }) {
             <div className="item" key={m.id}><div className="main"><a className="t" href={m.url} target="_blank" rel="noopener noreferrer">{m.caption || m.url}</a>
               <p><button type="button" className="btn danger" onClick={() => { if (window.confirm(t('Remove this link?'))) act(() => api('DELETE', '/events/' + id + '/media/' + m.id)); }}>{t('Remove')}</button></p></div></div>
           ))}
-            <Form label="Add link" onSubmit={async (v) => { await api('POST', '/events/' + id + '/media', { url: v.url, caption: v.caption }); bump(); }}>
+            <Form secondary label="Add link" onSubmit={async (v) => { await api('POST', '/events/' + id + '/media', { url: v.url, caption: v.caption }); bump(); }}>
               <Field label="Link (https://)" name="url" required />
               <Field label="Caption" name="caption" />
             </Form></Card>
