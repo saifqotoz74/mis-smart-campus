@@ -90,8 +90,8 @@ class _DriverScreenState extends State<DriverScreen> {
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.login), title: Text(t('Boarded')), onTap: () => Navigator.pop(c, 'boarded')),
-          ListTile(leading: const Icon(Icons.logout), title: Text(t('Dropped off')), onTap: () => Navigator.pop(c, 'dropped_off')),
+          ListTile(leading: const Icon(Icons.directions_bus_outlined), title: Text(t('Boarded')), onTap: () => Navigator.pop(c, 'boarded')),
+          ListTile(leading: const Icon(Icons.check_circle_outline), title: Text(t('Dropped off')), onTap: () => Navigator.pop(c, 'dropped_off')),
           ListTile(leading: const Icon(Icons.person_off_outlined), title: Text(t('Did not take the bus')), onTap: () => Navigator.pop(c, 'absent')),
         ]),
       ),
@@ -104,7 +104,7 @@ class _DriverScreenState extends State<DriverScreen> {
         appBar: AppBar(title: Text(t('Your bus')), actions: [
           IconButton(
             tooltip: t('Sign out'),
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.power_settings_new),
             onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => DriverLoginScreen(api: widget.api))),
           ),
         ]),
