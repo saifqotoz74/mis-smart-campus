@@ -43,7 +43,7 @@ Api rowsApi(String role) {
         return j({'items': [{'id': 1, 'name': 'Chicken sandwich with garlic sauce', 'category': 'Food', 'price_cents': 2500, 'allergens': 'wheat, milk', 'active': 0}]});
       case '/portal':
         return j({'children': [
-          {'id': 7, 'full_name': 'Sara Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000}
+          {'id': 7, 'full_name': 'Sara Abdelrahman Mohamed Sallam', 'student_no': 'SHO-00001', 'class_name': '1A', 'grade_name': 'Grade 1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000}
         ]});
       case '/my/wallet':
         return j({'children': [
@@ -55,12 +55,12 @@ Api rowsApi(String role) {
         return j({'children': [{'student': {'id': 7}, 'profile': {'allergies': 'Peanuts'}, 'overdue': 1}]});
       case '/bi/principal':
         return j({
-          'classes': [{'grade_name': 'Grade 10', 'name': 'A', 'students': 28, 'attendance_rate': 92}],
+          'classes': [{'grade_name': 'Grade 1', 'name': '1A', 'students': 28, 'attendance_rate': 92}],
           'subjects': [{'subject': 'Mathematics', 'avg_percent': 71}],
           'teacher_workload': [{'name': 'Abdelrahman Mohamed Sallam', 'periods_per_week': 22, 'classes': 6}],
         });
       case '/students/5':
-        return j({'student': {'id': 5, 'full_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'grade_name': 'Grade 10', 'class_name': 'A', 'status': 'active'}, 'attendance_30d': {'present': 18}, 'guardians': [], 'enrollments': []});
+        return j({'student': {'id': 5, 'full_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'SHO-00001', 'grade_name': 'Grade 1', 'class_name': '1A', 'status': 'active'}, 'attendance_30d': {'present': 18}, 'guardians': [], 'enrollments': []});
       case '/students/5/report':
         return j({'report': {'overall': 71, 'letter': 'C', 'gpa': 2.4, 'class_rank': 12, 'ranked_of': 28, 'subjects': [
           {'subject_name': 'Mathematics and applied sciences', 'percent': 71, 'letter': 'C', 'class_average': 68}
@@ -174,6 +174,45 @@ void main() {
     expect(invoiceBody('Term 1 tuition - Grade 1'), 'Term 1 tuition · Grade 1');
     expect(invoiceBody('Term 1 tuition -'), 'Term 1 tuition');
     await I18n.i.setArabic(true);
+  });
+
+  testWidgets('one table for a grade name: the string, the bare number, and the fallback', (t) async {
+    SharedPreferences.setMockInitialValues({'lang': 'ar'});
+    await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+    expect(gradeLabel('Grade 1'), 'الصف الأول');
+    expect(gradeLabel('Grade 12'), 'الصف الثاني عشر');
+    expect(gradeLabel('1'), 'الصف 1');
+    expect(gradeLabel('12'), 'الصف 12');
+    expect(gradeLabel('KG1'), 'KG1');
+    expect(gradeLabel('  '), '');
+    await I18n.i.setArabic(false);
+    expect(gradeLabel('Grade 1'), 'Grade 1');
+    expect(gradeLabel('1'), '1');
+    await I18n.i.setArabic(true);
+  });
+
+  // The header under a child's name: the grade in Arabic, the section and the number untouched, and
+  // no screen printing an English grade name inside the Arabic app.
+  testWidgets('a student header reads in Arabic and keeps the section and the number as they are', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      await boot(t, PortalScreen(api: rowsApi('parent')), ar: true, scale: scale);
+      expect(find.textContaining('الصف', skipOffstage: false), findsWidgets, reason: 'the portal header grade is not Arabic at ${scale}x');
+      expect(find.textContaining('1A', skipOffstage: false), findsWidgets, reason: 'the section was changed');
+      expect(find.textContaining('SHO-00001', skipOffstage: false), findsWidgets, reason: 'the student number was changed');
+      expect(find.textContaining('Grade 1', skipOffstage: false), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+    for (final e in <String, Widget Function(Api)>{
+      'the student record': (a) => StudentDetailScreen(api: a, id: 5),
+      'the dashboard': (a) => BiScreen(api: a),
+    }.entries) {
+      await boot(t, e.value(rowsApi(e.key == 'the dashboard' ? 'principal' : 'super_admin')), ar: true, scale: 1.6);
+      expect(find.textContaining('Grade ', skipOffstage: false), findsNothing, reason: '${e.key} still prints an English grade name');
+      expect(find.textContaining('الصف', skipOffstage: false), findsWidgets, reason: '${e.key} does not print the grade in Arabic');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
   });
 
   // Smart ID: the empty state the sweep missed. It says what is missing and what the first step is.

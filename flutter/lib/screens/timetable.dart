@@ -83,7 +83,7 @@ class _Week extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${s['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                      Text([if (showClass) '${s['grade_name'] ?? ''} ${s['class_name'] ?? ''}'.trim(), if (!showClass && s['teacher_name'] != null) '${s['teacher_name']}', if ('${s['room'] ?? ''}'.isNotEmpty) '${t('Room')} ${s['room']}'].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 13, color: ink2)),
+                      Text([if (showClass) '${gradeLabel('${s['grade_name'] ?? ''}')} ${s['class_name'] ?? ''}'.trim(), if (!showClass && s['teacher_name'] != null) '${s['teacher_name']}', if ('${s['room'] ?? ''}'.isNotEmpty) '${t('Room')} ${s['room']}'].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 13, color: ink2)),
                     ]),
                   ),
                 ]),

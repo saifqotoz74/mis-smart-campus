@@ -70,7 +70,7 @@ class _PortalScreenState extends State<PortalScreen> {
               Rise(
                 child: Panel(children: [
                   Text('${cur['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-                  Text('${cur['grade_name'] ?? ''} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: ink2)),
+                  MixedText('${gradeLabel('${cur['grade_name'] ?? ''}')} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: ink2)),
                 ]),
               ),
               const SizedBox(height: 4),

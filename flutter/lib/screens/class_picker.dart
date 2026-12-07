@@ -34,7 +34,7 @@ class _ClassPickerState extends State<ClassPicker> {
           return Pick<int>(
             label: t('Class'),
             value: sel,
-            items: [for (final x in l) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']})'))],
+            items: [for (final x in l) DropdownMenuItem(value: x['id'] as int, child: Text('${gradeLabel('${x['grade_name']}')} ${x['name']}  (${x['enrolled']})'))],
             onChanged: (v) {
               setState(() => sel = v);
               widget.onPicked(l.firstWhere((x) => x['id'] == v) as Map);

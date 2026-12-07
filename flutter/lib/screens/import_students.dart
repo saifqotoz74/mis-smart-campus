@@ -128,7 +128,7 @@ class _ImportStudentsScreenState extends State<ImportStudentsScreen> {
         if (classes.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Pick<int?>(label: t('Put them in a class (optional)'), value: classId, items: [DropdownMenuItem<int?>(value: null, child: Text(t('No class'))), for (final x in classes) DropdownMenuItem<int?>(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}'))], onChanged: (v) => setState(() {
+            child: Pick<int?>(label: t('Put them in a class (optional)'), value: classId, items: [DropdownMenuItem<int?>(value: null, child: Text(t('No class'))), for (final x in classes) DropdownMenuItem<int?>(value: x['id'] as int, child: Text('${gradeLabel('${x['grade_name']}')} ${x['name']}'))], onChanged: (v) => setState(() {
                   classId = v;
                   result = null;
                 })),

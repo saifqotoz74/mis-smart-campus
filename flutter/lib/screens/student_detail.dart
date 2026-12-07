@@ -35,7 +35,7 @@ class StudentDetailScreen extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${s['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 4),
-                        Text('${s['student_no']} · ${s['grade_name'] != null ? '${s['grade_name']} ${s['class_name']}' : t('no class')}', style: const TextStyle(color: ink2)),
+                        MixedText('${s['student_no']} · ${s['grade_name'] != null ? '${gradeLabel('${s['grade_name']}')} ${s['class_name']}' : t('no class')}', style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Pill(t('${s['status']}'.isEmpty ? 'active' : '${s['status']}'), color: active ? okColor : warnColor, icon: active ? Icons.check_circle : Icons.info_outline),
                       ]),

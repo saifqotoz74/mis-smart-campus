@@ -100,7 +100,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                     return Rise(index: i < 6 ? i : 0, child: InfoCard(
                       icon: Icons.how_to_reg_outlined,
                       title: '${a['applicant_name']}',
-                      lines: ['${a['grade_name']} · ${a['year_name']}'],
+                      lines: ['${gradeLabel('${a['grade_name']}')} · ${a['year_name']}'],
                       trailing: Pill(t(s.$1), color: s.$2),
                       footer: Row(children: [const Icon(Icons.person_outline, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${a['guardian_name']} · ${a['guardian_phone']}', style: const TextStyle(color: ink2)))]),
                       onTap: () async {
@@ -176,7 +176,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                 Text('${a['applicant_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Pill(t(s.$1), color: s.$2),
-                row('Grade', '${a['grade_name']} · ${a['year_name']}'),
+                row('Grade', '${gradeLabel('${a['grade_name']}')} · ${a['year_name']}'),
                 row('Date of birth', niceDay('${a['dob'] ?? ''}')),
                 row('Guardian', '${a['guardian_name'] ?? ''}'),
                 row('Phone', '${a['guardian_phone'] ?? ''}'),
@@ -221,7 +221,7 @@ class _EnrollBoxState extends State<EnrollBox> {
 
   Future<void> enroll(List<Map> opts) async {
     final c = opts.firstWhere((x) => x['id'] == cls);
-    final ok = await confirm(context, 'Enroll this child?', '${atomName('${widget.app['applicant_name']}')} · ${c['grade_name']} ${c['name']}. ${t('This creates the student record and a guardian record.')}', ok: 'Enroll');
+    final ok = await confirm(context, 'Enroll this child?', '${atomName('${widget.app['applicant_name']}')} · ${gradeLabel('${c['grade_name']}')} ${c['name']}. ${t('This creates the student record and a guardian record.')}', ok: 'Enroll');
     if (!ok) return;
     setState(() {
       busy = true;
@@ -250,7 +250,7 @@ class _EnrollBoxState extends State<EnrollBox> {
           final opts = enrollChoices(s.data!, widget.app);
           if (opts.isEmpty) return Text(t('No class of this grade and year has a free seat.'), style: const TextStyle(color: ink2));
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
+            Pick<int>(label: t('Class'), value: cls, items: [for (final x in opts) DropdownMenuItem(value: x['id'] as int, child: Text('${gradeLabel('${x['grade_name']}')} ${x['name']}  (${x['enrolled']}/${x['capacity']})'))], onChanged: (v) => setState(() => cls = v)),
             if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
             const SizedBox(height: gapCard),
             PrimaryAction(t('Enroll'), onPressed: busy || cls == null ? null : () => enroll(opts), expand: true),

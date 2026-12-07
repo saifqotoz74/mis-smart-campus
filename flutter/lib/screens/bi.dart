@@ -104,7 +104,7 @@ List<Widget> _principal(Map d) {
   final work = ((d['teacher_workload'] as List?) ?? []).cast<Map>();
   return [
     SectionTitle(t('Attendance by class, 30 days')),
-    Panel(children: [for (final c in classes) RateRow('${c['grade_name']} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
+    Panel(children: [for (final c in classes) RateRow('${gradeLabel('${c['grade_name']}')} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
     SectionTitle(t('Average score by subject')),
     Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),
@@ -121,7 +121,7 @@ List<Widget> _teacher(Map d) {
     SectionTitle(t('My classes')),
     for (final c in classes)
       Panel(children: [
-        Text('${c['grade_name']} ${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text('${gradeLabel('${c['grade_name']}')} ${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
         RateRow(t('Attendance, 30 days'), c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?)),
         RateRow(t('Homework done'), c['homework_completion'] as num?, color: rateColor(c['homework_completion'] as num?)),
       ]),

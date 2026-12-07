@@ -46,20 +46,23 @@ String invoiceBody(String raw) {
       .split(RegExp(r'\s+[-\u2013\u2014]+\s+'))
       .map((p) => p.trim().replaceAll(RegExp(r'^[-\u2013\u2014]+\s*|\s*[-\u2013\u2014]+$'), ''))
       .where((p) => p.isNotEmpty)
-      .map(_invoicePart)
+      .map(gradeLabel)
       .toList();
   return parts.isEmpty ? raw.trim() : parts.join(' · ');
 }
 
-/// One part of a plan name: a dictionary entry if there is one (grades one to twelve have their
-/// ordinal there), a grade label built from the word for grade and the number the school typed for
-/// any other grade, and anything else exactly as the school wrote it.
-String _invoicePart(String part) {
-  final hit = I18n.i.tr(part);
-  if (hit != part) return hit;
-  final grade = RegExp(r'^Grade (\d{1,2})$').firstMatch(part);
-  if (grade != null) return '${I18n.i.tr('Grade')} ${grade.group(1)}';
-  return part;
+/// A grade name in the reader's language, the one table every screen and the invoice body share.
+/// "Grade 1" to "Grade 12" are ordinals in the dictionary; a bare number is mapped the same way;
+/// anything else, KG or a curriculum name or a grade added later, stays exactly as written. The
+/// section and the student number beside it are the school's, so they are never touched.
+String gradeLabel(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return s;
+  final hit = I18n.i.tr(s);
+  if (hit != s) return hit;
+  final n = RegExp(r'^(?:Grade\s*)?(\d{1,2})$').firstMatch(s);
+  if (n != null && I18n.i.ar) return '${I18n.i.tr('Grade')} ${n.group(1)}';
+  return s;
 }
 
 String tf(String s, Map<String, Object?> vars) {

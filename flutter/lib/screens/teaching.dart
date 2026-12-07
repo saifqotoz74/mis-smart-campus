@@ -159,7 +159,7 @@ class _PlansState extends State<_Plans> {
                         Expanded(child: Text('${p['topic']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${p['status']}'), color: p['status'] == 'approved' ? okColor : p['status'] == 'returned' ? badColor : p['status'] == 'submitted' ? warnColor : ink2),
                       ]),
-                      Text([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${p['grade_name']} ${p['class_name']}', p['subject_name'], if (rev) atomName('${p['teacher_name']}')].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
+                      Text([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${gradeLabel('${p['grade_name']}')} ${p['class_name']}', p['subject_name'], if (rev) atomName('${p['teacher_name']}')].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
                       if ('${p['objectives'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['objectives']}')),
                       if ('${p['review_note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Reviewer')}: ${p['review_note']}', style: const TextStyle(color: warnColor))),
                       Padding(
@@ -256,7 +256,7 @@ class _PlanFormState extends State<PlanForm> {
                 if (!s.hasData) return s.hasError ? Text(niceError(s.error!), style: const TextStyle(color: badColor)) : const LinearProgressIndicator();
                 final cl = (s.data!['classes'] as List).cast<Map>(), su = (s.data!['subjects'] as List).cast<Map>();
                 return Column(children: [
-                  Pick<int>(label: t('Class'), value: cls, items: [for (final x in cl) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}'))], onChanged: (v) => setState(() => cls = v)),
+                  Pick<int>(label: t('Class'), value: cls, items: [for (final x in cl) DropdownMenuItem(value: x['id'] as int, child: Text('${gradeLabel('${x['grade_name']}')} ${x['name']}'))], onChanged: (v) => setState(() => cls = v)),
                   const SizedBox(height: gapCard),
                   Pick<int>(label: t('Subject'), value: subj, items: [for (final x in su) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subj = v)),
                   const SizedBox(height: gapCard),
