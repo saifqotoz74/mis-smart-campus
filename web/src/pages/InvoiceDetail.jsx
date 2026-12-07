@@ -24,7 +24,7 @@ export default function InvoiceDetail({ id }) {
             <h2>{t('Payments')}</h2>
             <Card>{d.payments.length ? d.payments.map((p) => (
               <div className="item" key={p.id}><div className="main"><span className="t">{money(p.amount_cents)}</span>
-                <div className="muted small">{[p.paid_on, p.method, p.received_by_name].filter(Boolean).join(' · ')}</div></div></div>
+                <div className="muted small">{[fmtDate(p.paid_on), p.method, p.received_by_name].filter(Boolean).join(' · ')}</div></div></div>
             )) : <p className="muted">{t('No payments yet.')}</p>}</Card>
             {i.balance_cents > 0 && (<>
               <h2>{t('Record payment')}</h2>
