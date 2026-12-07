@@ -41,7 +41,7 @@ class _FeesScreenState extends State<FeesScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
               child: TextField(
-                decoration: InputDecoration(hintText: t('Search student name or number'), prefixIcon: const Icon(Icons.search)),
+                decoration: InputDecoration(hintText: t('Name or number'), prefixIcon: const Icon(Icons.search)),
                 onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
               ),
             ),
@@ -92,7 +92,7 @@ class _FeesScreenState extends State<FeesScreen> {
                             constraints: const BoxConstraints(minHeight: 72),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
-                            child: Row(children: [
+                            child: LayoutBuilder(builder: (c, box) => Row(children: [
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   FitLabel('${x['student_name']}', maxLines: 2, minScale: 0.8, textAlign: TextAlign.start, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
@@ -102,12 +102,18 @@ class _FeesScreenState extends State<FeesScreen> {
                                 ]),
                               ),
                               const SizedBox(width: 12),
-                              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                Text(money(x['balance_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, fontFeatures: [FontFeature.tabularFigures()])),
-                                const SizedBox(height: 4),
-                                Pill(t(st.$1), color: st.$2, icon: st.$3),
-                              ]),
-                            ]),
+                              // The money and the state keep their words, but they may not take more
+                              // than their share: the state reads longer in Arabic, and it used to
+                              // squeeze the name into a column narrow enough to cut it.
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                  Text(money(x['balance_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, fontFeatures: [FontFeature.tabularFigures()])),
+                                  const SizedBox(height: 4),
+                                  Pill(t(st.$1), color: st.$2, icon: st.$3),
+                                ]),
+                              ),
+                            ])),
                           ),
                         ),
                       ),
@@ -169,7 +175,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
-                Rise(child: FitLabel('${i['student_name']}', maxLines: 2, minScale: 0.8, textAlign: TextAlign.start, style: Theme.of(c).textTheme.headlineSmall)),
+                Rise(child: FitLabel('${i['student_name']}', maxLines: 3, minScale: 0.8, textAlign: TextAlign.start, style: Theme.of(c).textTheme.headlineSmall)),
                 Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: PhraseLine(['${i['student_no']}', ...invoiceParts('${i['description']}')], style: const TextStyle(color: ink2)))),
                 Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
                 const SizedBox(height: 8),

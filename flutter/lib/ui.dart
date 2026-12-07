@@ -592,10 +592,17 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, gapSection + gapHeader, 4, sp8),
-        child: Row(children: [
-          Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium))),
-          if (trailing != null) trailing!,
-        ]),
+        child: LayoutBuilder(builder: (c, box) {
+          // A header action keeps its own words: at a large text size it may take at most most of
+          // the row, and its label wraps inside that, instead of running off the screen edge and
+          // squeezing the title to nothing. At a normal size it is narrower than the cap and
+          // nothing changes.
+          final cap = box.maxWidth.isFinite && box.maxWidth > 0 ? box.maxWidth * 0.6 : double.infinity;
+          return Row(children: [
+            Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(c).textTheme.titleMedium))),
+            if (trailing != null) ...[const SizedBox(width: sp8), ConstrainedBox(constraints: BoxConstraints(maxWidth: cap), child: trailing!)],
+          ]);
+        }),
       );
 }
 
@@ -653,18 +660,94 @@ class TabStrip extends StatelessWidget {
 /// A band of filter chips on the tab strip: it scrolls sideways when the labels do not fit and it
 /// grows downwards with the reader's system text size. A fixed 52-high box around a horizontal list
 /// clipped the chip label at 1.6, and a clipped filter is a filter the reader cannot use.
-class ChipBand extends StatelessWidget {
+class ChipBand extends StatefulWidget {
   const ChipBand({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8), this.border = true});
   final List<Widget> children;
   final EdgeInsets padding;
   final bool border;
   @override
+  State<ChipBand> createState() => _ChipBandState();
+}
+
+/// The key on the edge cue. A test asks for it by name: a band with more chips past the edge has to
+/// say so, and a band that fits has to stay quiet.
+const bandMoreKey = Key('chip-band-more');
+
+class _ChipBandState extends State<ChipBand> {
+  final _scroll = ScrollController();
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  @override
+  void didUpdateWidget(ChipBand old) {
+    super.didUpdateWidget(old);
+    // A new text size or a different set of chips changes the content width after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _measure() {
+    if (!mounted || !_scroll.hasClients) return;
+    final p = _scroll.position;
+    final more = (p.maxScrollExtent - p.pixels) > 0.5;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
   Widget build(BuildContext context) => TabBand(
-        border: border,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: padding,
-          child: Row(children: [for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(width: 8), children[i]]]),
+        border: widget.border,
+        child: Stack(children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: (_) {
+              _measure();
+              return false;
+            },
+            child: SingleChildScrollView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: widget.padding,
+              child: Row(children: [for (var i = 0; i < widget.children.length; i++) ...[if (i > 0) const SizedBox(width: 8), widget.children[i]]]),
+            ),
+          ),
+          if (_more)
+            PositionedDirectional(end: 0, top: 0, bottom: 0, child: _BandEdge(key: bandMoreKey, rtl: Directionality.of(context) == TextDirection.rtl)),
+        ]),
+      );
+}
+
+/// The edge of a band that has more chips past it: a fade into the band's own colour and a chevron,
+/// so the last chip cut at the screen edge reads as "there is more" instead of as a broken layout.
+/// It says nothing when everything fits, and it fades out once the band is scrolled to its end.
+class _BandEdge extends StatelessWidget {
+  const _BandEdge({super.key, required this.rtl});
+  final bool rtl;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: AnimatedOpacity(
+          opacity: 1,
+          duration: const Duration(milliseconds: 120),
+          child: Container(
+            width: 34,
+            alignment: AlignmentDirectional.centerEnd,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: rtl ? Alignment.centerRight : Alignment.centerLeft,
+                end: rtl ? Alignment.centerLeft : Alignment.centerRight,
+                colors: [cardColor.withValues(alpha: 0), cardColor],
+              ),
+            ),
+            child: Icon(forwardChevron, size: 16, color: ink3),
+          ),
         ),
       );
 }
@@ -887,11 +970,27 @@ class FitLabel extends StatelessWidget {
     return LayoutBuilder(builder: (c, box) {
       var size = base.fontSize ?? 12.5;
       if (box.maxWidth.isFinite && box.maxWidth > 0) {
-        final widest = _widestWord(base.copyWith(fontSize: size), scaler);
         // A single word has no space to break at, so it keeps shrinking past the usual floor
         // instead of being cut or split. Multi-word labels shrink to the floor and then wrap.
-        final floor = text.trim().contains(' ') ? minScale : 0.3;
-        if (widest > box.maxWidth) size = size * (box.maxWidth / widest * 0.95).clamp(floor, 1.0);
+        final floor = (base.fontSize ?? 12.5) * (text.trim().contains(' ') ? minScale : 0.3);
+        // Two things can go wrong and both lose words: a word wider than the column (split in half)
+        // and a block that needs more lines than it is given (cut with an ellipsis). Shrink until
+        // neither holds, down to the floor, so a long name is set smaller instead of being cut.
+        for (var i = 0; i < 24; i++) {
+          final s = base.copyWith(fontSize: size);
+          final widest = _widestWord(s, scaler);
+          if (widest > box.maxWidth + 0.5) {
+            final next = (size * (box.maxWidth / widest * 0.95)).clamp(floor, size);
+            if (next >= size - 0.01) break;
+            size = next;
+            continue;
+          }
+          final p = TextPainter(text: TextSpan(text: text, style: s), textDirection: Directionality.of(c), textScaler: scaler, maxLines: maxLines)..layout(maxWidth: box.maxWidth);
+          if (!p.didExceedMaxLines) break;
+          final next = size * 0.94;
+          if (next < floor) break;
+          size = next;
+        }
       }
       // A word wider than the space it has is split by the text layoutter, which is how "Applicati"
       // and "ons" ended up on two lines. Past the shrink floor the word is clipped with an ellipsis

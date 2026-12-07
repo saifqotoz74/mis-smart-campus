@@ -38,7 +38,7 @@ class _StudentFinderState extends State<StudentFinder> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
+        TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor)),
         if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
         for (final x in found) RowCard(leading: const Icon(Icons.person_outline), title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => widget.onPick(x)),
       ]);

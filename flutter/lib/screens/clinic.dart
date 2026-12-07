@@ -192,7 +192,7 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
             ]),
             const SizedBox(height: 14),
             if (student == null) ...[
-              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
+              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
               for (final x in found) Padding(padding: const EdgeInsets.only(top: 8), child: RowCard(leading: const Icon(Icons.person_outline), margin: EdgeInsets.zero, title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x))),
             ] else
               Container(

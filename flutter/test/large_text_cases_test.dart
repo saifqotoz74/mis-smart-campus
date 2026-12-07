@@ -1,0 +1,149 @@
+// Three defects the owner read off the deployed build at 1.6, each reproduced here with the data it
+// failed on: the fees filter chips, an Arabic student name on a fee card, and a cafeteria purchase
+// in the wallet. None of them throws: a chip sits off the screen edge, a name is cut with an
+// ellipsis, a description is squeezed to three characters. So each one is measured, not eyeballed.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mis_campus/api.dart';
+import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/screens/fees.dart';
+import 'package:mis_campus/screens/portal.dart';
+import 'package:mis_campus/theme.dart';
+import 'package:mis_campus/ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'cut_short.dart';
+import 'real_fonts.dart';
+
+http.Response j(Object body, [int code = 200]) => http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
+
+/// The names are the ones the owner read: an Arabic name that has to wrap whole, and a purchase
+/// whose description has to survive next to a date and an amount.
+const arabicName = 'عبد الرحمن محمد إبراهيم';
+const purchase = '1 x Sandwich with cheese and tomato';
+
+Api rigApi(String role) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    switch (p) {
+      case '/invoices':
+        return j({'invoices': [
+          {'id': 1, 'student_name': arabicName, 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'balance_cents': 6525000, 'state': 'partial', 'total_cents': 6525000},
+        ]});
+      case '/invoices/1':
+        return j({'invoice': {'id': 1, 'student_name': arabicName, 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'amount_cents': 6525000, 'discount_cents': 0, 'paid_cents': 3000000, 'balance_cents': 3525000, 'state': 'partial'}, 'payments': []});
+      case '/finance/summary':
+        return j({'billed_cents': 6525000, 'collected_cents': 3000000, 'outstanding_cents': 3525000});
+      case '/portal':
+        return j({'children': [
+          {'id': 7, 'full_name': arabicName, 'student_no': 'SHO-00001', 'class_name': '1A', 'grade_name': 'Grade 1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [], 'balance_cents': 0}
+        ]});
+      case '/my/wallet':
+        return j({'children': [
+          {'student': {'id': 7, 'full_name': arabicName}, 'wallet': {'balance_cents': 12000, 'daily_limit_cents': 0, 'spent_today_cents': 500}, 'transactions': [
+            {'kind': 'purchase', 'amount_cents': -500, 'day': '2026-11-30', 'note': purchase},
+          ]}
+        ]});
+      case '/my/transport':
+        return j({'children': [{'student': {'id': 7}, 'route': {'name': 'Route A', 'stop': 'Gate', 'pickup_time': '07:00'}, 'today': []}]});
+      case '/my/health':
+        return j({'children': [{'student': {'id': 7}, 'profile': {}, 'overdue': 0}]});
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U', 'id': 1};
+  return api;
+}
+
+Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double scale}) async {
+  SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+  await t.binding.setSurfaceSize(const Size(360, 800));
+  await t.pumpWidget(MaterialApp(
+    theme: realFontTheme(I18n.i.ar),
+    builder: (c, ch) => MediaQuery(
+      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
+    ),
+    home: Scaffold(body: w),
+  ));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(loadRealFonts);
+
+  // The filter band scrolls sideways. At a large text size the last chips sit past the edge, and
+  // with nothing to say the band moves, a chip cut at the screen edge reads as a broken layout.
+  // So: a band with more chips past the edge carries the cue, and a band that fits stays quiet.
+  testWidgets('the fees filters: a band with more past the edge says so, at 1.0x, 1.3x and 1.6x', (t) async {
+    for (final scale in [1.0, 1.3, 1.6]) {
+      for (final ar in [false, true]) {
+        await boot(t, FeesScreen(api: rigApi('finance')), ar: ar, scale: scale);
+        expect(t.takeException(), isNull, reason: 'the fees screen at ${scale}x (ar=$ar)');
+        final chips = find.byType(ChoiceChip);
+        expect(chips, findsWidgets, reason: 'the filter chips are not on the fees screen at ${scale}x (ar=$ar)');
+        final band = t.getRect(find.byType(ChipBand));
+        final last = t.getRect(chips.last);
+        final past = last.right > band.right + 0.5 || last.left < band.left - 0.5;
+        expect(find.byKey(bandMoreKey), past ? findsOneWidget : findsNothing,
+            reason: 'the cue and the band disagree at ${scale}x (ar=$ar): band $band, last chip $last, cue ${find.byKey(bandMoreKey).evaluate().length}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  // «عبد الرحمن محمد إبراهيم» was cut to «عبد الرحمن / محمد إبراهـ…» on the fee card while the same
+  // name in English wrapped whole, because the state pill is wider in Arabic and took the name's room.
+  testWidgets('a fee card: an Arabic name wraps whole at 1.3x and 1.6x', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      await boot(t, FeesScreen(api: rigApi('finance')), ar: true, scale: scale);
+      expect(t.takeException(), isNull, reason: 'the fees screen at ${scale}x');
+      expect(find.text(arabicName), findsOneWidget, reason: 'the name is not on the card at ${scale}x');
+      final cut = cutShort(t);
+      expect(cut, isEmpty, reason: 'a fee card cut a name short at ${scale}x: ${cut.join('; ')}');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
+  // The invoice header holds the same name at headline size, where two lines are not enough at 1.6.
+  testWidgets('an invoice header: the name is set whole at 1.3x and 1.6x', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      for (final ar in [true, false]) {
+        await boot(t, InvoiceScreen(api: rigApi('finance'), id: 1), ar: ar, scale: scale);
+        expect(t.takeException(), isNull, reason: 'the invoice header at ${scale}x (ar=$ar)');
+        final cut = cutShort(t);
+        expect(cut, isEmpty, reason: 'the invoice header cut something short at ${scale}x (ar=$ar): ${cut.join('; ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  // The wallet row is a date, a description and an amount. The date and the amount are fixed, so the
+  // description takes what is left and wraps; ellipsized it read "1 x Sand…" and, in Arabic, "· d…".
+  testWidgets('a cafeteria purchase in the wallet keeps its description at 1.3x and 1.6x', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      for (final ar in [false, true]) {
+        await boot(t, PortalScreen(api: rigApi('parent')), ar: ar, scale: scale);
+        expect(t.takeException(), isNull, reason: 'the portal at ${scale}x (ar=$ar)');
+        // The wallet sits below the attendance and fees sections, so walk the page down to it.
+        await t.scrollUntilVisible(find.textContaining(purchase), 300, scrollable: find.byType(Scrollable).first);
+        await t.pumpAndSettle();
+        expect(find.textContaining(purchase), findsOneWidget, reason: 'the purchase is not in the wallet at ${scale}x (ar=$ar)');
+        final cut = cutShort(t);
+        expect(cut, isEmpty, reason: 'the wallet row cut something short at ${scale}x (ar=$ar): ${cut.join('; ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+}

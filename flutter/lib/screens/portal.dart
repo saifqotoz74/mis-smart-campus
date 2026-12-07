@@ -164,8 +164,10 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
         for (final x in tx.take(8))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [
-              Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // The date is one unbreakable run and the amount is a figure: what is left belongs to
+              // the description, which wraps. Ellipsized, "1 x Sandwich" read as "1 x Sand…".
+              Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}')),
               const SizedBox(width: sp12),
               FigureText(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
             ]),
