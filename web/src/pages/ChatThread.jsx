@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { api, useLoad, Screen, Card, Err, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Err, t, fmtDateTime } from '../ui.jsx';
 
 // One parent/teacher conversation. Polls for new messages, marks read, posts with POST /chat/threads/:id/messages.
 export default function ChatThread({ id }) {
@@ -46,7 +46,7 @@ export default function ChatThread({ id }) {
             <div className="item" key={m.id}><div className="main">
               <span className="t">{m.sender_id === data.me ? t('You') : m.sender}</span>
               <div>{m.body}</div>
-              <div className="muted small">{(m.ts || '').replace('T', ' ').slice(0, 16)}{m.status === 'held' ? ' · ' + t('Held for review') : ''}</div>
+              <div className="muted small">{fmtDateTime(m.ts)}{m.status === 'held' ? ' · ' + t('Held for review') : ''}</div>
             </div></div>
           )) : <p className="muted">{t('No messages yet.')}</p>}</Card>
           <form onSubmit={send} noValidate>

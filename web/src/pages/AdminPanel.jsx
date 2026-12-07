@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDateTime } from '../ui.jsx';
 import { getBranch } from '../lib/api.js';
 
 const cap = (s) => t(String(s || '').replace(/_/g, ' '));
@@ -68,7 +68,7 @@ function Audit({ v }) {
       <Screen state={st}>{(d) => (
         <Card>{d.audit.length ? d.audit.slice(0, 60).map((a) => (
           <div className="item" key={a.id}><div className="main"><span className="t">{a.action} {a.entity}{a.detail ? ': ' + a.detail : ''}</span>
-            <div className="muted small">{[(a.ts || a.created_at || '').slice(0, 16).replace('T', ' '), a.user_name].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{[fmtDateTime(a.ts || a.created_at), a.user_name].filter(Boolean).join(' · ')}</div></div></div>
         )) : <p className="muted">{t('Nothing logged yet.')}</p>}</Card>
       )}</Screen>
     </div>

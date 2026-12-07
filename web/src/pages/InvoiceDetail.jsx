@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Form, Field, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Form, Field, Card, Badge, t, fmtDate } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 // One invoice with its payments, and a form to record a payment (POST /invoices/:id/payments).
@@ -14,7 +14,7 @@ export default function InvoiceDetail({ id }) {
         return (
           <div>
             <h1>{i.description || t('Invoice') + ' ' + i.id}</h1>
-            <p className="muted">{[i.student_name, t('Due') + ' ' + i.due_on].filter(Boolean).join(' · ')} <Badge>{i.state}</Badge></p>
+            <p className="muted">{[i.student_name, fmtDate(i.due_on)].filter(Boolean).join(' · ')} <Badge>{i.state}</Badge></p>
             <Card>
               <p>{t('Amount') + ': ' + money(i.amount_cents)}</p>
               {i.discount_cents > 0 && <p>{t('Discount') + ': ' + money(i.discount_cents)}</p>}

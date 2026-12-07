@@ -2,7 +2,7 @@ import LmsQuiz from './LmsQuiz.jsx';
 import React from 'react';
 import ExamTake from './ExamTake.jsx';
 import CourseDetail from './CourseDetail.jsx';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate } from '../ui.jsx';
 
 export function Courses({ parts }) {
   if (parts && parts[1] === 'quiz' && parts[2]) return <LmsQuiz id={parts[2]} />;
@@ -32,7 +32,7 @@ function HwItem({ h, onDone }) {
   return (
     <div className="item"><div className="main">
       <span className="t">{h.title}</span>
-      <div className="muted small">{[h.subject_name, t('Due') + ' ' + h.due_on, h.score != null ? h.score + '/' + h.max_score : ''].filter(Boolean).join(' · ')}</div>
+      <div className="muted small">{[h.subject_name, t('Due') + ' ' + fmtDate(h.due_on), h.score != null ? h.score + '/' + h.max_score : ''].filter(Boolean).join(' · ')}</div>
       {h.details && <div className="small">{h.details}</div>}
       {h.rubric && <div className="small muted">{t('How it is marked') + ' (' + h.max_score + '): ' + h.rubric}</div>}
       {h.feedback && <div className="small">{t('Feedback') + ': ' + h.feedback}</div>}
@@ -73,7 +73,7 @@ export function MyExams({ parts }) {
       <Screen state={st}>{(d) => (
         <Card>{d.exams.length ? d.exams.map((e) => (
           <div className="item" key={e.id}><div className="main"><a className="t" href={'#/myexams/' + e.id}>{e.title}</a>
-            <div className="muted small">{[e.subject_name, e.held_on, e.questions + ' ' + t('questions'), e.points != null ? e.points + '/' + e.max_score : ''].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{[e.subject_name, fmtDate(e.held_on), e.questions + ' ' + t('questions'), e.points != null ? e.points + '/' + e.max_score : ''].filter(Boolean).join(' · ')}</div></div></div>
         )) : <p className="muted">{t('No open exams.')}</p>}</Card>
       )}</Screen>
     </div>

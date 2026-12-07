@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Stat, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Stat, t, fmtDate } from '../ui.jsx';
 import InvoiceDetail from './InvoiceDetail.jsx';
 import { money } from '../lib/nav.js';
 
@@ -9,7 +9,7 @@ const STATES = ['', 'open', 'partial', 'overdue', 'paid'];
 function InvoiceRow({ i, link }) {
   return (
     <div className="item"><div className="main">{link ? <a className="t" href={'#/fees/' + i.id}>{i.description || t('Invoice') + ' ' + i.id}</a> : <span className="t">{i.description || t('Invoice') + ' ' + i.id}</span>}
-      <div className="muted small">{[i.student_name, t('Due') + ' ' + i.due_on, t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ')}</div></div>
+      <div className="muted small">{[i.student_name, fmtDate(i.due_on), t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ')}</div></div>
       <Badge c={CLS[i.state] || ''}>{t(i.state[0].toUpperCase() + i.state.slice(1))}</Badge></div>
   );
 }

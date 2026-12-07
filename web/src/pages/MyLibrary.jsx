@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, t, fmtDate } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 export default function MyLibrary() {
@@ -15,7 +15,7 @@ export default function MyLibrary() {
           <h2>{t('My books')}</h2>
           <Card>{d.loans.length ? d.loans.map((l) => (
             <div className="item" key={l.id}><div className="main"><span className="t">{l.title}</span>
-              <div className="muted small">{t('Due') + ' ' + l.due_on}{l.returned_on ? ' · ' + t('Returned') + ' ' + l.returned_on : ''}{l.fine_cents ? ' · ' + t('Fine') + ' ' + money(l.fine_cents) + (l.fine_paid ? ' (' + t('paid') + ')' : '') : ''}</div></div>
+              <div className="muted small">{t('Due') + ' ' + fmtDate(l.due_on)}{l.returned_on ? ' · ' + t('Returned') + ' ' + fmtDate(l.returned_on) : ''}{l.fine_cents ? ' · ' + t('Fine') + ' ' + money(l.fine_cents) + (l.fine_paid ? ' (' + t('paid') + ')' : '') : ''}</div></div>
               {!l.returned_on && <Badge>{t('Out')}</Badge>}</div>
           )) : <p className="muted">{t('No loans yet.')}</p>}</Card>
           {d.reservations.length > 0 && (<div><h2>{t('Reservations')}</h2><Card>{d.reservations.map((r) => <div className="item" key={r.id}><div className="main"><span className="t">{r.title}</span></div><Badge c={r.status === 'ready' ? 'ok' : ''}>{r.status === 'ready' ? t('Ready to collect') : t('Waiting')}</Badge></div>)}</Card></div>)}

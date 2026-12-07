@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t, fmtDate } from '../ui.jsx';
 
 // Salaries are never shown here. The salary box on the add form only sends a value.
 function Employee({ id }) {
@@ -13,7 +13,7 @@ function Employee({ id }) {
         const e = d.employees.find((x) => String(x.id) === String(id));
         if (!e) return <p className="muted">{t('Employee not found')}</p>;
         return (<div><h1>{e.full_name}</h1>
-          <p className="muted">{[e.job_title, e.department, t('Hired') + ' ' + e.hired_on].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)].filter(Boolean).join(' · ')}</p>
           {msg && <p className="muted" role="status">{msg}</p>}
           <Card><h2>{t('Edit')}</h2>
             <Form onSubmit={async (v) => { await api('PATCH', '/employees/' + id, { job_title: v.job_title, department: v.department }); setMsg(t('Saved')); setN(n + 1); }}>
@@ -38,7 +38,7 @@ function Employee({ id }) {
       <Screen state={tr}>{(d) => (
         <Card>{d.trainings.length ? d.trainings.map((x) => (
           <div className="item" key={x.id}><div className="main"><span className="t">{x.title}</span> <Badge c={x.expired ? 'bad' : ''}>{x.expired ? t('Expired') : x.status}</Badge>
-            <div className="muted small">{[x.provider, x.held_on, x.hours + ' h', x.expires_on && t('Valid until') + ' ' + x.expires_on].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No training yet.')}</p>}</Card>
+            <div className="muted small">{[x.provider, fmtDate(x.held_on), x.hours + ' h', x.expires_on && t('Valid until') + ' ' + fmtDate(x.expires_on)].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No training yet.')}</p>}</Card>
       )}</Screen>
     </div>
   );
@@ -81,7 +81,7 @@ export function Hr({ parts }) {
         <div>
           <Card>{d.employees.length ? d.employees.map((e) => (
             <div className="item" key={e.id}><Avatar name={e.full_name} /><div className="main"><a className="t" href={'#/hr/emp/' + e.id}>{e.full_name}</a>
-              <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + e.hired_on].filter(Boolean).join(' · ')}</div></div></div>
+              <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)].filter(Boolean).join(' · ')}</div></div></div>
           )) : <p className="muted">{t('No staff yet.')}</p>}</Card>
           <Card><h2>{t('Add employee')}</h2>
             <Form label="Add employee" onSubmit={async (v) => { await api('POST', '/employees', { full_name: v.full_name, job_title: v.job_title, department: v.department, hired_on: v.hired_on, base_salary: v.base_salary, national_id: v.national_id }); setMsg(t('Employee added')); setN(n + 1); }}>

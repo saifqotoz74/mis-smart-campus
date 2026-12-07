@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { api } from './lib/api.js';
-import { t } from './lib/i18n.js';
+import { t, lang } from './lib/i18n.js';
 
 // Load data for a screen. Returns { data, error, loading, reload }.
 export function useLoad(fn, deps = []) {
@@ -16,6 +16,25 @@ export function useClassLabel() {
   const code = {};
   if (list.length > 1) list.forEach((b) => { code[b.id] = b.code; });
   return (c) => [c.grade_name, c.name].filter(Boolean).join(' ') + (code[c.branch_id] ? ' · ' + code[c.branch_id] : '');
+}
+// Dates a person reads: 27 Nov 2026 in English, 27 نوفمبر 2026 in Arabic, Latin digits like every other figure in the Arabic UI.
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function dateParts(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(v));
+  return m ? { y: m[1], mo: Number(m[2]), d: Number(m[3]), hh: m[4], mm: m[5] } : null;
+}
+export function fmtDate(v) {
+  const p = dateParts(v);
+  if (!p) return v === null || v === undefined ? '' : String(v);
+  return p.d + ' ' + (lang() === 'ar' ? MONTHS_AR : MONTHS_EN)[p.mo - 1] + ' ' + p.y;
+}
+export function fmtDateTime(v) {
+  const p = dateParts(v);
+  if (!p) return v === null || v === undefined ? '' : String(v);
+  const day = fmtDate(v);
+  return p.hh ? day + (lang() === 'ar' ? '، ' : ', ') + p.hh + ':' + p.mm : day;
 }
 export const Card = ({ children, className = '' }) => <div className={'card ' + className}>{children}</div>;
 export const Avatar = ({ name = '', size }) => { const w = String(name).trim().split(/\s+/).filter(Boolean); const ini = ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 6; return <span className={'avatar av' + h} style={size ? { width: size, height: size, fontSize: size * .36 } : undefined} aria-hidden="true">{ini}</span>; };

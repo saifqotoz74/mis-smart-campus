@@ -1,5 +1,5 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t, fmtDate, fmtDateTime } from '../ui.jsx';
 import ChatThread from './ChatThread.jsx';
 import { money } from '../lib/nav.js';
 
@@ -84,7 +84,7 @@ function Wallet({ no, onDone }) {
         {err && <div className="err" role="alert">{err}</div>}
         {d.transactions.slice(0, 10).map((x) => (
           <div className="item" key={x.id}><div className="main"><span className="t">{x.note || x.kind}</span>
-            <div className="muted small">{(x.ts || '').slice(0, 16).replace('T', ' ')} · {x.kind}</div>
+            <div className="muted small">{fmtDateTime(x.ts)} · {x.kind}</div>
             {x.kind === 'purchase' && <p><button className="btn alt" type="button" onClick={async () => { if (!window.confirm(t('Refund this purchase?'))) return; setErr(''); try { await api('POST', '/cafeteria/refund', { tx_id: x.id }); setN(n + 1); onDone(); } catch (e) { setErr(e.message); } }}>{t('Refund')}</button></p>}</div>
             <b>{money(x.amount_cents)}</b></div>
         ))}
@@ -179,7 +179,7 @@ export function Comms() {
       <Screen state={st}>{(d) => (
         <Card>{d.messages.length ? d.messages.map((m) => (
           <div className="item" key={m.id}><div className="main"><span className="t">{m.title}</span>
-            <div className="muted small">{[m.audience, (m.created_at || '').slice(0, 10), m.by].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{[m.audience, fmtDate(m.created_at), m.by].filter(Boolean).join(' · ')}</div>
             <div>{m.body}</div></div>
             {m.kind === 'emergency' && <Badge c="bad">{t('Emergency')}</Badge>}</div>
         )) : <p className="muted">{t('No announcements yet.')}</p>}</Card>

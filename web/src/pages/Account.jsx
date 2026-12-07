@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Form, Field, t, fmtDate } from '../ui.jsx';
 import { setSession } from '../lib/api.js';
 
 export function Account({ user }) {
@@ -35,7 +35,7 @@ export function Academics() {
       <Screen state={yr}>{(d) => (
         <Card>{d.years.length ? d.years.map((y) => (
           <div className="item" key={y.id}><div className="main"><span className="t">{y.name}</span>
-            <div className="muted small">{[y.starts_on + ' to ' + y.ends_on, (y.terms || []).map((x) => x.name).join(', ')].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{[fmtDate(y.starts_on) + ' to ' + fmtDate(y.ends_on), (y.terms || []).map((x) => x.name).join(', ')].filter(Boolean).join(' · ')}</div></div></div>
         )) : <p className="muted">{t('No years yet.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Classes')}</h2>

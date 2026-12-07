@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 // Salary is not shown here on purpose: pay detail stays in the classic Staff and pay screen.
@@ -11,7 +11,7 @@ export function Hr() {
         <div>
           <Card>{d.employees.length ? d.employees.map((e) => (
             <div className="item" key={e.id}><div className="main"><span className="t">{e.full_name}</span>
-              <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + e.hired_on].filter(Boolean).join(' · ')}</div></div></div>
+              <div className="muted small">{[e.job_title, e.department, t('Hired') + ' ' + fmtDate(e.hired_on)].filter(Boolean).join(' · ')}</div></div></div>
           )) : <p className="muted">{t('No staff yet.')}</p>}</Card>
           <p><a className="btn alt" href="/#/hr">{t('Payroll and details in classic version')}</a></p>
         </div>
@@ -77,7 +77,7 @@ function Buying({ read, canApprove }) {
       <Screen state={od}>{(d) => (
         <Card>{d.orders.length ? d.orders.map((o) => (
           <div className="item" key={o.id}><div className="main"><span className="t">{o.title}</span>
-            <div className="muted small">{[o.supplier, money(o.total_cents), t('Expected') + ' ' + o.expected_on, o.received_on ? t('Received') + ' ' + o.received_on : ''].filter(Boolean).join(' · ')}</div>
+            <div className="muted small">{[o.supplier, money(o.total_cents), fmtDate(o.expected_on), o.received_on ? fmtDate(o.received_on) : ''].filter(Boolean).join(' · ')}</div>
             {o.status === 'ordered' && <p><button className="btn" type="button" onClick={() => { if (window.confirm(t('Mark as received? Stock goes up for linked items.'))) act(() => api('POST', '/orders/' + o.id + '/receive', {}), t('Received.')); }}>{t('Receive')}</button></p>}
           </div><Badge>{o.status}</Badge></div>
         )) : <p className="muted">{t('No orders.')}</p>}</Card>
@@ -111,7 +111,7 @@ export function SmartId() {
       <Screen state={st}>{(d) => (
         <Card>{d.cards.length ? d.cards.map((c) => (
           <div className="item" key={c.id}><div className="main"><span className="t">{c.holder}</span>
-            <div className="muted small">{[c.kind, c.code, c.issued_at && c.issued_at.slice(0, 10)].filter(Boolean).join(' · ')}</div></div>
+            <div className="muted small">{[c.kind, c.code, c.issued_at && fmtDate(c.issued_at)].filter(Boolean).join(' · ')}</div></div>
             <Badge c={c.status === 'active' ? 'ok' : 'bad'}>{c.status}</Badge></div>
         )) : <p className="muted">{t('No cards yet.')}</p>}</Card>
       )}</Screen>

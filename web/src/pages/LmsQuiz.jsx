@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api, useLoad, Screen, Card, Badge, Err, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Err, t, fmtDateTime } from '../ui.jsx';
 
 function Review({ r }) {
   return (
@@ -76,7 +76,7 @@ export default function LmsQuiz({ id }) {
             <div>
               <Err>{err}</Err>
               <p><button className="btn" type="button" onClick={start}>{d.attempts.length ? t('Try again') : t('Start quiz')}</button></p>
-              {d.attempts.length > 0 && <Card><h3>{t('Earlier tries')}</h3>{d.attempts.map((a) => <div className="item" key={a.id}><div className="main"><span className="t">{a.pct}%</span><div className="muted small">{(a.submitted_at || '').slice(0, 16).replace('T', ' ')}{a.pending ? ' · ' + t('Waiting for your teacher') : ''}</div></div>{!a.pending && <Badge c={a.passed ? 'ok' : 'bad'}>{a.passed ? t('Passed') : t('Not passed')}</Badge>}</div>)}</Card>}
+              {d.attempts.length > 0 && <Card><h3>{t('Earlier tries')}</h3>{d.attempts.map((a) => <div className="item" key={a.id}><div className="main"><span className="t">{a.pct}%</span><div className="muted small">{fmtDateTime(a.submitted_at)}{a.pending ? ' · ' + t('Waiting for your teacher') : ''}</div></div>{!a.pending && <Badge c={a.passed ? 'ok' : 'bad'}>{a.passed ? t('Passed') : t('Not passed')}</Badge>}</div>)}</Card>}
             </div>
           )}
         </div>

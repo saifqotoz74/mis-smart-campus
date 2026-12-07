@@ -1,6 +1,6 @@
 import React from 'react';
 import ApplicationDetail from './ApplicationDetail.jsx';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate, fmtDateTime } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 const cap = (s) => (s ? t(s[0].toUpperCase() + s.slice(1)) : '');
@@ -35,7 +35,7 @@ function LibDesk({ onDone }) {
       <h3>{t('Check out')}</h3>
       <Form key={'o' + k} label="Check out" onSubmit={async (v) => {
         const r = await api('POST', '/loans/checkout', { barcode: v.barcode.trim(), student_no: v.student_no.trim() });
-        done(t('Checked out. Due') + ' ' + r.due_on);
+        done(t('Checked out. Due') + ' ' + fmtDate(r.due_on));
       }}>
         <Field label="Book barcode" name="barcode" required />
         <Field label="Student number" name="student_no" required />
@@ -73,7 +73,7 @@ function Loans({ n, onDone }) {
       <Screen state={st}>{(d) => (
         <Card>{d.loans.length ? d.loans.map((l) => (
           <div className="item" key={l.id}><div className="main"><span className="t">{l.title}</span>
-            <div className="muted small">{[l.full_name, l.student_no, l.barcode, t('Due') + ' ' + l.due_on].join(' · ')}</div>
+            <div className="muted small">{[l.full_name, l.student_no, l.barcode, t('Due') + ' ' + fmtDate(l.due_on)].join(' · ')}</div>
             {l.fine_cents > 0 && !l.fine_paid && <p><button className="btn alt" type="button" onClick={async () => { setErr(''); try { await api('POST', '/loans/' + l.id + '/fine-paid'); onDone(); } catch (e) { setErr(e.message); } }}>{t('Mark fine paid')} ({money(l.fine_cents)})</button></p>}</div>
             {l.overdue_days > 0 ? <Badge c="bad">{l.overdue_days + ' ' + t('days late')}</Badge> : null}</div>
         )) : <p className="muted">{t('Nothing here.')}</p>}</Card>
@@ -134,7 +134,7 @@ export function Clinic() {
       <Screen state={st}>{(d) => (
         <Card>{d.visits.length ? d.visits.map((v) => (
           <div className="item" key={v.id}><div className="main"><a className="t" href={'#/student/' + v.student_id}>{v.full_name}</a>
-            <div className="muted small">{[v.student_no, (v.ts || '').slice(0, 16).replace('T', ' '), v.complaint, v.outcome && v.outcome.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</div></div></div>
+            <div className="muted small">{[v.student_no, fmtDateTime(v.ts), v.complaint, v.outcome && v.outcome.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</div></div></div>
         )) : <p className="muted">{t('No visits yet.')}</p>}</Card>
       )}</Screen>
     </div>

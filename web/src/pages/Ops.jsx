@@ -1,6 +1,6 @@
 import React from 'react';
 import EventDetail from './EventDetail.jsx';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate } from '../ui.jsx';
 
 function StockRow({ i, onDone }) {
   const [open, setOpen] = React.useState(false);
@@ -58,7 +58,7 @@ export function Events({ parts }) {
       <Screen state={st}>{(d) => (
         <Card>{d.events.length ? d.events.map((e) => (
           <div className="item" key={e.id}><div className="main"><a className="t" href={'#/events/' + e.id}>{e.title}</a>
-            <div className="muted small">{[e.held_on, e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in].filter(Boolean).join(' · ')}</div></div>
+            <div className="muted small">{[fmtDate(e.held_on), e.location, t('Registered') + ': ' + e.registered + (e.capacity ? '/' + e.capacity : ''), t('Checked in') + ': ' + e.checked_in].filter(Boolean).join(' · ')}</div></div>
             {e.status && <Badge>{e.status}</Badge>}</div>
         )) : <p className="muted">{t('No events.')}</p>}</Card>
       )}</Screen>
