@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +65,8 @@ import 'package:mis_campus/screens/homework.dart';
 import 'package:mis_campus/screens/timetable.dart';
 import 'package:mis_campus/screens/grades.dart';
 import 'package:mis_campus/screens/student_detail.dart';
+import 'package:mis_campus/nav.dart';
+import 'package:mis_campus/icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 
@@ -2100,7 +2103,27 @@ Api fakeR(String role) {
   return api;
 }
 
+bool _fontsLoaded = false;
+
+/// The bar measures its labels in PlexAr, so the tests need the real font, not the test stand-in.
+Future<void> loadAppFonts() async {
+  if (_fontsLoaded) return;
+  final l = FontLoader('PlexAr');
+  for (final f in ['Regular', 'SemiBold', 'Bold']) {
+    l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/PlexAr-$f.ttf').readAsBytesSync())));
+  }
+  await l.load();
+  _fontsLoaded = true;
+}
+
 Future<void> bootApp(WidgetTester t, Widget w, {bool ar = false}) async {
+  final firstBoot = !_fontsLoaded;
+  await loadAppFonts();
+  // Loading a font schedules a relayout frame; let it run before the test builds anything.
+  if (firstBoot) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+    await t.pump(const Duration(milliseconds: 50));
+  }
   SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
   await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
   await t.binding.setSurfaceSize(const Size(420, 900));
@@ -2157,18 +2180,198 @@ void restyle1() {
     expect(find.text('25800.00'), findsOneWidget);
   });
 
-  testWidgets('shell: four places in the bar, the rest under More, language and sign out there too', (t) async {
+  testWidgets('shell: four places in the bar, domains under More, a one-place domain opens straight away', (t) async {
     await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}));
-    for (final x in ['Home', 'Dashboards', 'Students', 'Admissions', 'More']) {
+    for (final x in ['Home', 'Students', 'Roll call', 'Fees', 'More']) {
       expect(find.text(x), findsWidgets);
     }
     await t.tap(find.text('More'));
     await t.pumpAndSettle();
     expect(find.text('Sign out'), findsOneWidget);
     expect(find.text('العربية'), findsWidgets);
-    await t.tap(find.text('Events'));
+    // a domain with two or more places says how many, and names them
+    expect(find.textContaining('destinations'), findsWidgets);
+    expect(find.textContaining('Operations'), findsWidgets);
+    // the money domain has one place left in the sheet, so it is a direct row
+    expect(find.text('Cafeteria'), findsOneWidget);
+    // a grouped domain opens its page, and a place from it opens that place
+    await t.tap(find.text('Operations'));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Events'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Operations'), findsOneWidget);
+    await t.tap(find.text('Inventory').first);
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Inventory'), findsOneWidget);
+  });
+
+  testWidgets('shell: a one-place domain goes straight to the place, with no page in between', (t) async {
+    await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Insights'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Insights'), findsOneWidget);
+  });
+
+  for (final ar in [false, true]) {
+    testWidgets('shell: the avatar arrow is the forward chevron (ar=$ar)', (t) async {
+      await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}), ar: ar);
+      await t.tap(find.byIcon(Icons.more_horiz));
+      await t.pumpAndSettle();
+      // The avatar row holds one icon, the chevron at its end.
+      final rows = find.ancestor(of: find.byType(CircleAvatar), matching: find.byType(InkWell)).evaluate();
+      final arrows = [
+        for (final e in rows)
+          for (final i in find.descendant(of: find.byWidget(e.widget), matching: find.byType(Icon)).evaluate()) (i.widget as Icon).icon!,
+      ];
+      expect(arrows, [forwardChevron], reason: ar ? 'rtl' : 'ltr');
+    });
+  }
+
+  testWidgets('shell: a one-place domain shows the place own icon, never a chevron', (t) async {
+    await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
+    final row = find.ancestor(of: find.text('Insights'), matching: find.byType(InkWell)).first;
+    final icons = t.widgetList<Icon>(find.descendant(of: row, matching: find.byType(Icon))).map((x) => x.icon).toList();
+    expect(icons.first, navIcon('bi'));
+    expect(icons.contains(Icons.chevron_left), false);
+    expect(icons.contains(Icons.grid_view_rounded), false);
+  });
+
+  const allRoles = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'parent', 'student'];
+  // The one-line labels drawn in the bar's style: the bar's slots, or the Home shortcut tiles.
+  Finder labelTexts(String scope) => find.descendant(
+        of: find.byKey(ValueKey(scope)),
+        matching: find.byWidgetPredicate((w) => w is Text && w.style?.fontFamily == barLabelStyle.fontFamily && w.maxLines == 1 && w.softWrap == false),
+      );
+  Finder barLabels() => labelTexts('bar');
+
+  for (final ar in [false, true]) {
+    testWidgets('bar: every label shares one style and none overlaps or is cut, at 360 for all roles (ar=$ar)', (t) async {
+      for (final role in allRoles) {
+        await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}), ar: ar);
+        await t.binding.setSurfaceSize(const Size(360, 800));
+        await t.pumpAndSettle();
+        final f = barLabels();
+        final n = f.evaluate().length;
+        expect(n, greaterThanOrEqualTo(2), reason: '$role has a bar');
+        final styles = [for (var i = 0; i < n; i++) t.widget<Text>(f.at(i)).style!];
+        // one size, one family, one weight: nothing is shrunk to fit
+        for (final st in styles) {
+          expect(st.fontSize, styles.first.fontSize, reason: '$role font size');
+          expect(st.fontFamily, styles.first.fontFamily, reason: '$role font family');
+          expect(st.fontWeight, styles.first.fontWeight, reason: '$role font weight');
+        }
+        final spans = <(double, double)>[];
+        final names = <String>[];
+        for (var i = 0; i < n; i++) {
+          final text = t.widget<Text>(f.at(i)).data!;
+          final box = t.renderObject<RenderParagraph>(f.at(i));
+          final natural = box.getMaxIntrinsicWidth(double.infinity);
+          final slot = t.getSize(find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first).width;
+          final centre = t.getCenter(f.at(i)).dx;
+          expect(natural, lessThanOrEqualTo(slot), reason: '$role "$text" is wider than its slot, so it is cut or squeezed');
+          spans.add((centre - natural / 2, centre + natural / 2));
+          names.add(text);
+        }
+        spans.sort((a, b) => a.$1.compareTo(b.$1));
+        for (var i = 1; i < spans.length; i++) {
+          expect(spans[i].$1, greaterThanOrEqualTo(spans[i - 1].$2), reason: '$role labels overlap: $names');
+        }
+        // ignore: avoid_print
+        print('BARLABELS ar=$ar $role ${names.join(' | ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  // Parent and student land on their portal page, not Home, so the shortcut row is the staff one.
+  const homeRoles = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
+  for (final ar in [false, true]) {
+    testWidgets('home: shortcut tiles share one label style and one height, at 360 for every role (ar=$ar)', (t) async {
+      for (final role in homeRoles) {
+        await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}), ar: ar);
+        await t.binding.setSurfaceSize(const Size(360, 800));
+        await t.pumpAndSettle();
+        final row = find.byKey(const ValueKey('shortcuts'));
+        final tiles = find.descendant(of: row, matching: find.byType(InkWell));
+        final labels = labelTexts('shortcuts');
+        final n = tiles.evaluate().length;
+        expect(n, 4, reason: '$role shows four shortcut tiles');
+        expect(labels.evaluate().length, n, reason: '$role every tile has one one-line label');
+        final heights = [for (var i = 0; i < n; i++) t.getSize(tiles.at(i)).height];
+        for (final h in heights) {
+          expect(h, closeTo(heights.first, 0.01), reason: '$role tiles are ragged: $heights');
+        }
+        final names = <String>[];
+        for (var i = 0; i < n; i++) {
+          final w = t.widget<Text>(labels.at(i));
+          expect(w.style!.fontSize, barLabelStyle.fontSize, reason: '$role ${w.data} is drawn smaller than the rest');
+          expect(w.style!.fontWeight, barLabelStyle.fontWeight, reason: '$role ${w.data} weight');
+          final natural = t.renderObject<RenderParagraph>(labels.at(i)).getMaxIntrinsicWidth(double.infinity);
+          final tile = t.getSize(tiles.at(i)).width;
+          expect(natural, lessThanOrEqualTo(tile), reason: '$role "${w.data}" is wider than its tile, so it is cut or squeezed');
+          names.add(w.data!);
+        }
+        // ignore: avoid_print
+        print('TILELABELS ar=$ar $role ${names.join(' | ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  for (final ar in [false, true]) {
+    testWidgets('bar: a place is called the same thing in the bar and on the page it opens, every role (ar=$ar)', (t) async {
+      for (final role in allRoles) {
+        await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}), ar: ar);
+        await t.binding.setSurfaceSize(const Size(360, 800));
+        await t.pumpAndSettle();
+        final slots = find.descendant(of: find.byKey(const ValueKey('bar')), matching: find.byType(InkWell));
+        final n = slots.evaluate().length;
+        final names = [for (var i = 0; i < n - 1; i++) t.widget<Text>(labelTexts('bar').at(i)).data!];
+        for (var i = 0; i < n - 1; i++) {
+          await t.tap(slots.at(i));
+          await t.pumpAndSettle();
+          final title = t.widget<Text>(find.descendant(of: find.byType(AppBar), matching: find.byType(Text)).first).data;
+          expect(title, names[i], reason: '$role: the bar says "${names[i]}" and the page it opens says "$title"');
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  testWidgets('bar: larger system text drops a place instead of shrinking or squeezing it', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final role in ['super_admin', 'finance', 'student']) {
+      await bootApp(t, Shell(api: fakeR(role), onSignedOut: () {}));
+      await t.binding.setSurfaceSize(const Size(360, 800));
+      await t.pumpAndSettle();
+      // The home screen above the bar overflows at this scale, which is not what this
+      // test is about; the bar is checked by measurement below.
+      while (t.takeException() != null) {}
+      final f = barLabels();
+      final n = f.evaluate().length;
+      expect(n, greaterThanOrEqualTo(2), reason: role);
+      for (var i = 0; i < n; i++) {
+        final box = t.renderObject<RenderParagraph>(f.at(i));
+        final slot = t.getSize(find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first).width;
+        expect(box.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(slot), reason: '$role ${t.widget<Text>(f.at(i)).data}');
+        expect(t.widget<Text>(f.at(i)).style!.fontSize, barLabelStyle.fontSize);
+      }
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
+  testWidgets('home: role shortcuts open a place', (t) async {
+    final api = fakeR('teacher');
+    await bootApp(t, Scaffold(body: HomeScreen(api: api)));
+    expect(find.text('Shortcuts'), findsOneWidget);
+    expect(find.text('Homework'), findsOneWidget);
   });
 
   testWidgets('offline banner shows only when the last request could not reach the server', (t) async {
@@ -2239,10 +2442,59 @@ void restyle5() {
     await t.tap(find.text('Sara'));
     expect(opened, 1);
   });
-  testWidgets('restyle R5: RowCard that opens something shows a chevron, mirrored in Arabic', (t) async {
-    await bootApp(t, Scaffold(body: RowCard(title: const Text('X'), onTap: () {})), ar: true);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+  for (final ar in [false, true]) {
+    testWidgets('restyle R5: a row that opens something shows the forward chevron (ar=$ar)', (t) async {
+      await bootApp(t, Scaffold(body: RowCard(title: const Text('X'), onTap: () {})), ar: ar);
+      expect(find.byIcon(forwardChevron), findsOneWidget);
+      // The glyph mirrors itself in right-to-left, so one constant points forward in both.
+      expect(forwardChevron.matchTextDirection, true, reason: 'it has to flip itself in Arabic');
+      expect(find.byIcon(backChevron), findsNothing);
+    });
+  }
+
+  test('only ui.dart decides which way something points', () {
+    // The rule: forwardChevron, backChevron and DirectionalIcon in ui.dart are the only
+    // places a direction is chosen. Each pattern below is a shape that has appeared, or
+    // that a fix tends to come back as. It is a text check because a widget test can
+    // only see the widgets it pumps; the limits are written under the test.
+    final ternaryOnChevrons = RegExp(r'\?(?![?.])[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)[^?;:]{0,200}?:[^?;:]{0,200}?(Icons\.chevron_left|Icons\.chevron_right|backChevron|forwardChevron)');
+    final outsideUi = <String, RegExp>{
+      'uses a chevron directly': RegExp(r'Icons\.chevron_(left|right)'),
+      'names a horizontal direction': RegExp(r'Icons\.\w*(left|right|forward|next|before)\w*'),
+      'flips or transforms an icon': RegExp(r'Transform\s*\(|Matrix4|flipX\s*:|flipY\s*:'),
+      'rotates an icon': RegExp(r'RotatedBox'),
+      'builds an icon by hand': RegExp(r'IconData\s*\('),
+      'draws a reading-direction icon without DirectionalIcon': RegExp(r'Icons\.(login|logout)'),
+    };
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      // One line, so a ternary or a switch split over several lines is read as one expression.
+      var src = f.readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+      // Handing the icon to DirectionalIcon, directly or as Pill's icon, is the one
+      // allowed way to draw it; both draw through DirectionalIcon.
+      src = src.replaceAll(RegExp(r'DirectionalIcon\(\s*Icons\.(login|logout)'), 'DirectionalIcon(');
+      src = src.replaceAll(RegExp(r'icon\s*:\s*Icons\.(login|logout)'), 'icon: handOff');
+      expect(ternaryOnChevrons.hasMatch(src), false, reason: '${f.path} picks a chevron by hand; use forwardChevron or backChevron from ui.dart');
+      if (f.path.endsWith('lib/ui.dart')) continue;
+      for (final e in outsideUi.entries) {
+        expect(e.value.hasMatch(src), false, reason: '${f.path} ${e.key}; use forwardChevron, backChevron or DirectionalIcon from ui.dart');
+      }
+    }
+    // Known limits, on purpose: this reads text, so it cannot see a direction decided by
+    // data (an icon name from a map or the server), an arrow drawn by a CustomPainter, or
+    // anything inside ui.dart itself. A Transform for something that is not an icon will
+    // also be flagged; put it in ui.dart rather than loosening the rule.
   });
+
+  for (final ar in [false, true]) {
+    testWidgets('directional icons: marked ones are mirrored once, the rest are flipped once (ar=$ar)', (t) async {
+      await bootApp(t, Scaffold(body: Column(children: const [DirectionalIcon(Icons.send), DirectionalIcon(Icons.logout), DirectionalIcon(Icons.play_arrow_rounded), DirectionalIcon(Icons.chevron_right)])), ar: ar);
+      bool flipped(Finder icon) => find.ancestor(of: icon, matching: find.byType(Transform)).evaluate().isNotEmpty;
+      expect(flipped(find.byIcon(Icons.send)), false, reason: 'send mirrors itself; flipping it again points it backwards');
+      expect(flipped(find.byIcon(Icons.chevron_right)), false, reason: 'so does the chevron');
+      expect(flipped(find.byIcon(Icons.logout)), ar, reason: 'logout says "out", so it follows the reader and DirectionalIcon is the one place that flips it');
+      expect(flipped(find.byIcon(Icons.play_arrow_rounded)), false, reason: 'play is a symbol, not a reading direction: it keeps pointing right in Arabic');
+    });
+  }
 }
 
 void restyle6() {

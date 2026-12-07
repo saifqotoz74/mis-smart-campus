@@ -59,7 +59,7 @@ class _StaffEvents extends StatelessWidget {
                       const Divider(height: 28),
                       Wrap(spacing: 14, runSpacing: 6, children: [
                         Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.how_to_reg_outlined, size: 16, color: ink3), const SizedBox(width: 6), Text('${tf('{r} registered', {'r': '${e['registered'] ?? 0}'})}${cap > 0 ? ' / $cap' : ''}')]),
-                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.login, size: 16, color: ink3), const SizedBox(width: 6), Text(tf('{n} checked in', {'n': '${e['checked_in'] ?? 0}'}))]),
+                        Row(mainAxisSize: MainAxisSize.min, children: [const DirectionalIcon(Icons.login, size: 16, color: ink3), const SizedBox(width: 6), Text(tf('{n} checked in', {'n': '${e['checked_in'] ?? 0}'}))]),
                       ]),
                     ]),
                   ),

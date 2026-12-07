@@ -269,7 +269,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                           child: Row(children: [
                             Expanded(child: TextField(controller: box, minLines: 1, maxLines: 4, maxLength: 1000, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null, decoration: InputDecoration(hintText: t('Write a message'), filled: true, fillColor: cardColor))),
                             const SizedBox(width: 8),
-                            IconButton.filled(onPressed: sending ? null : send, tooltip: t('Send'), icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Transform.flip(flipX: Directionality.of(context) == TextDirection.rtl, child: const Icon(Icons.send))),
+                            IconButton.filled(onPressed: sending ? null : send, tooltip: t('Send'), icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const DirectionalIcon(Icons.send)),
                           ]),
                         ),
                       ),

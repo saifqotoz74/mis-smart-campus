@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
+import '../icons.dart';
 import '../nav.dart';
 import '../push.dart';
 import '../ui.dart';
@@ -51,13 +52,24 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     Push.i.start(widget.api);
+    // The menu is built from the permissions the server reports for this role, so they
+    // are read again at every start: a stored list may belong to an older session.
+    widget.api.loadPerms().then((_) => mounted ? setState(() {}) : null);
   }
+
+  String get role => '${widget.api.user?['role'] ?? ''}';
+  List<String> get perms => widget.api.perms;
 
   /// Screens that exist in the app. The rest of the menu shows the "not in the app yet" page.
   Widget page(String r) {
+    if (r.startsWith('d:')) {
+      final v = domainView(r.substring(2));
+      if (v == null) return EmptyBox(icon: Icons.apps, text: t('This screen is not in the app yet. Open the website in the browser to use it.'));
+      return DomainPage(view: v, role: role, onOpen: (x) => setState(() => route = x), name: _name);
+    }
     switch (r) {
       case '':
-        return HomeScreen(api: widget.api);
+        return HomeScreen(api: widget.api, onOpen: (x) => setState(() => route = x));
       case 'students':
         return StudentsScreen(api: widget.api);
       case 'attendance':
@@ -125,73 +137,102 @@ class _ShellState extends State<Shell> {
     }
   }
 
-  static const _icons = <String, IconData>{
-    '': Icons.home_outlined,
-    'portal': Icons.family_restroom_outlined,
-    'bi': Icons.insights_outlined,
-    'students': Icons.groups_outlined,
-    'admissions': Icons.how_to_reg_outlined,
-    'attendance': Icons.fact_check_outlined,
-    'grades': Icons.grade_outlined,
-    'library': Icons.local_library_outlined,
-    'mylib': Icons.local_library_outlined,
-    'events': Icons.event_outlined,
-    'smartid': Icons.badge_outlined,
-    'comms': Icons.campaign_outlined,
-    'chat': Icons.chat_bubble_outline,
-    'clinic': Icons.medical_services_outlined,
-    'cafeteria': Icons.restaurant_outlined,
-    'transport': Icons.directions_bus_outlined,
-    'inventory': Icons.inventory_2_outlined,
-    'procure': Icons.shopping_cart_outlined,
-    'questions': Icons.quiz_outlined,
-    'myexams': Icons.edit_note_outlined,
-    'lms': Icons.menu_book_outlined,
-    'lmsstats': Icons.bar_chart_outlined,
-    'myhw': Icons.assignment_outlined,
-    'homework': Icons.assignment_outlined,
-    'teacher': Icons.cast_for_education_outlined,
-    'timetable': Icons.calendar_view_week_outlined,
-    'hr': Icons.work_outline,
-    'office': Icons.apartment_outlined,
-    'fees': Icons.payments_outlined,
-    'academics': Icons.school_outlined,
-    'admin': Icons.admin_panel_settings_outlined,
-    'account': Icons.person_outline,
-  };
+  IconData iconOf(String r) => navIcon(r);
 
-  IconData iconOf(String r) => _icons[r] ?? Icons.apps;
+  /// The domain page shows exactly what the sheet row promised: the places that are
+  /// not already in the bar, so the count on the row and the rows on the page agree.
+  DomainView? domainView(String key) {
+    for (final v in sheetFor(role, perms: perms, fits: _plan?.fits)) {
+      if (v.domain.key == key) return v;
+    }
+    for (final v in domainsFor(role, perms: perms)) {
+      if (v.domain.key == key) return v;
+    }
+    return null;
+  }
 
-  /// Four main places in the bar, everything else behind More. Same routes as before.
-  Future<void> more(List<List<Object>> rest, String role) async {
+  /// "7 destinations · Homework, Teaching, Timetable…"
+  String domainLine(DomainView v) {
+    final names = v.dests.take(3).map(_name).join(I18n.i.ar ? '، ' : ', ');
+    final more = v.dests.length > 3 ? '…' : '';
+    return '${tf('{n} destinations', {'n': '${v.dests.length}'})} · $names$more';
+  }
+
+  Widget _tile(IconData icon, bool grouped) => Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: grouped ? brandTint : saffronTint, borderRadius: BorderRadius.circular(13)),
+        child: Icon(icon, size: 22, color: grouped ? brandDark : warnColor),
+      );
+
+  /// A plain row: icon tile, name, one line under it, a chevron at the end.
+  Widget _menuRow(BuildContext c, {required IconData icon, required bool grouped, required String title, required String subtitle, required VoidCallback onTap}) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+        child: Row(children: [
+          _tile(icon, grouped),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: Theme.of(c).textTheme.titleMedium),
+              if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(c).textTheme.bodySmall),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          const Icon(forwardChevron, color: ink3),
+        ]),
+      ),
+    );
+  }
+
+  /// One row of the More sheet: a domain, or the single destination it collapsed to.
+  Widget _domainRow(BuildContext c, DomainView v, bool first, bool last) {
+    final single = v.single;
+    final d = single ? v.dests.first : null;
+    final title = single ? _name(d!) : t(v.domain.label);
+    final subtitle = single ? t(destSubtitle(d!, role)) : domainLine(v);
+    return Container(
+      decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: lineColor))),
+      child: _menuRow(c, icon: single ? navIcon(d!.route) : Icons.grid_view_rounded, grouped: !single, title: title, subtitle: subtitle, onTap: () => Navigator.pop(c, single ? d!.route : 'd:${v.domain.key}')),
+    );
+  }
+
+  /// The More sheet: domains, not pages. A domain with one destination goes straight there.
+  Future<void> more() async {
+    final sheet = sheetFor(role, perms: perms, fits: _plan?.fits);
     final pick = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (c) => SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.8),
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.85),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp12),
-              child: Row(children: [
-                CircleAvatar(radius: 22, backgroundColor: saffronTint, child: Text(('${widget.api.user!['name'] ?? '?'}').characters.first.toUpperCase(), style: const TextStyle(color: warnColor, fontWeight: FontWeight.w700))),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${widget.api.user!['name'] ?? ''}', style: Theme.of(c).textTheme.titleMedium), Text(t(role.replaceAll('_', ' ')), style: Theme.of(c).textTheme.bodySmall)])),
-              ]),
+            InkWell(
+              borderRadius: BorderRadius.circular(rButton),
+              onTap: () => Navigator.pop(c, 'account'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, sp12),
+                child: Row(children: [
+                  CircleAvatar(radius: 22, backgroundColor: saffronTint, child: Text('${widget.api.user!['name'] ?? '?'}'.characters.first.toUpperCase(), style: const TextStyle(color: warnColor, fontWeight: FontWeight.w700))),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${widget.api.user!['name'] ?? ''}', style: Theme.of(c).textTheme.titleMedium), Text(t(role.replaceAll('_', ' ')), style: Theme.of(c).textTheme.bodySmall)])),
+                  const Icon(forwardChevron, color: ink3),
+                ]),
+              ),
             ),
             Flexible(
               child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(horizontal: gutter), children: [
-                for (final n in rest)
-                  ListTile(
-                    minTileHeight: 52,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    leading: Icon(iconOf(n[0] as String)),
-                    title: Text(t(n[1] as String)),
-                    selected: n[0] == route,
-                    selectedColor: brandDark,
-                    selectedTileColor: brandTint,
-                    onTap: () => Navigator.pop(c, n[0] as String),
-                  ),
+                for (var i = 0; i < sheet.length; i++) _domainRow(c, sheet[i], i == 0, i == sheet.length - 1),
+                // The avatar above is the Account entry. A role with nothing left in the
+                // sheet (the parent) keeps the row, so Account is never out of reach.
+                if (sheet.isEmpty) ...[
+                  const SizedBox(height: sp8),
+                  const Divider(height: 24),
+                  _menuRow(c, icon: Icons.person_outline, grouped: true, title: t('Account'), subtitle: t('Settings and language'), onTap: () => Navigator.pop(c, 'account')),
+                ],
               ]),
             ),
             const Divider(height: 16),
@@ -200,7 +241,7 @@ class _ShellState extends State<Shell> {
               child: Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':lang'), icon: const Icon(Icons.language), label: Text(I18n.i.ar ? 'English' : 'العربية'))),
                 const SizedBox(width: 12),
-                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':out'), icon: const Icon(Icons.logout), label: Text(t('Sign out')))),
+                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.pop(c, ':out'), icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out')))),
               ]),
             ),
           ]),
@@ -218,15 +259,42 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  /// Which places the bar can hold at this width, and what each one is called there.
+  ({List<Dest> dests, Map<String, String> labels, bool Function(Dest) fits}) _barPlan(BuildContext context, double screenWidth) {
+    final mq = MediaQuery.of(context);
+    final dir = Directionality.of(context);
+    double width(String s) {
+      final tp = TextPainter(text: TextSpan(text: s, style: barLabelStyle), textDirection: dir, textScaler: mq.textScaler, maxLines: 1)..layout();
+      return tp.width;
+    }
+
+    _measure = width;
+    return _plan = barPlan(role, perms: perms, screenWidth: screenWidth, width: width, tr: t);
+  }
+
+  /// How wide a label is in the bar's one style, from the last build.
+  LabelWidth _measure = (_) => 0;
+
+  /// The one name of a place, the same in the bar, the sheet, its tile and its page title.
+  String _name(Dest d) => destName(d, role, width: _measure, tr: t);
+
+  /// The plan of the last build, for the sheet that opens from it.
+  ({List<Dest> dests, Map<String, String> labels, bool Function(Dest) fits})? _plan;
+
   @override
-  Widget build(BuildContext context) {
-    final role = widget.api.user!['role'] as String;
-    final items = navFor(role);
-    if (!items.any((n) => n[0] == route)) route = items.first[0] as String;
-    final main = items.where((n) => n[0] != 'account').take(4).toList();
-    final inMain = main.any((n) => n[0] == route);
-    final rest = items.where((n) => !main.contains(n)).toList();
-    final title = t(items.firstWhere((n) => n[0] == route)[1] as String);
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _scaffold(context, box.maxWidth));
+
+  Widget _scaffold(BuildContext context, double screenWidth) {
+    final bar = _barPlan(context, screenWidth);
+    final barDests = bar.dests;
+    final visible = destsFor(role, perms: perms);
+    final hub = route.startsWith('d:') ? domainView(route.substring(2)) : null;
+    if (hub == null && !visible.any((d) => d.route == route)) route = barDests.isEmpty ? '' : barDests.first.route;
+    if (route.startsWith('d:') && hub == null) route = barDests.isEmpty ? '' : barDests.first.route;
+    final Dest? current = hub != null || visible.isEmpty ? null : visible.firstWhere((d) => d.route == route, orElse: () => visible.first);
+    final title = hub != null ? t(hub.domain.label) : (current == null ? '' : _name(current));
+    bool tabOn(Dest n) => hub != null ? hub.dests.any((d) => d.route == n.route) : n.route == route;
+    final moreOn = hub != null ? !barDests.any((n) => hub.dests.any((d) => d.route == n.route)) : !barDests.any((d) => d.route == route);
     Widget tab(IconData icon, String label, bool on, VoidCallback onTap) => Expanded(
           child: Semantics(
             button: true,
@@ -237,12 +305,12 @@ class _ShellState extends State<Shell> {
               onTap: onTap,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 52),
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
                 decoration: BoxDecoration(color: on ? brandDark : Colors.transparent, borderRadius: BorderRadius.circular(18)),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(icon, size: 22, color: on ? Colors.white : ink2),
                   const SizedBox(height: 2),
-                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.3, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? Colors.white : ink2)),
+                  Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: barLabelStyle.copyWith(color: on ? Colors.white : ink2)),
                 ]),
               ),
             ),
@@ -256,15 +324,92 @@ class _ShellState extends State<Shell> {
       body: Column(children: [const OfflineBanner(), Expanded(child: page(route))]),
       bottomNavigationBar: SafeArea(
         child: Container(
+          key: const ValueKey('bar'),
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(color: cardColor.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.22), blurRadius: 30, spreadRadius: -12, offset: const Offset(0, 12))], border: Border.all(color: ink.withValues(alpha: 0.05))),
           child: Row(children: [
-            for (final n in main) tab(iconOf(n[0] as String), t(n[1] as String), n[0] == route, () => setState(() => route = n[0] as String)),
-            tab(Icons.more_horiz, t('More'), !inMain, () => more(rest, role)),
+            for (final n in barDests) tab(iconOf(n.route), bar.labels[n.route] ?? _name(n), tabOn(n), () => setState(() => route = n.route)),
+            tab(Icons.more_horiz, t('More'), moreOn, more),
           ]),
         ),
       ),
     );
+  }
+}
+
+/// A row in the domain page: same shape as a row in the sheet.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+        child: Row(children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 22, color: brandDark)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              if (subtitle.isNotEmpty) Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          const Icon(forwardChevron, color: ink3),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One domain: its destinations as rows, with the domain name above them.
+class DomainPage extends StatelessWidget {
+  const DomainPage({super.key, required this.view, required this.role, required this.onOpen, required this.name});
+  final DomainView view;
+  final String role;
+  final void Function(String route) onOpen;
+
+  /// The one name of a place, so a row here reads the same as the bar and the page it opens.
+  final String Function(Dest) name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context;
+    // 96 clears the floating bar so the last row is never under it.
+    return ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, 96), children: [
+      Rise(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, sp12),
+          child: Text(tf('{name} domain', {'name': t(view.domain.label)}), style: Theme.of(c).textTheme.labelMedium?.copyWith(color: ink2)),
+        ),
+      ),
+      Rise(
+        index: 1,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: gutter, vertical: 2),
+          decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
+          child: Column(children: [
+            for (var i = 0; i < view.dests.length; i++)
+              Container(
+                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: lineColor))),
+                child: _MenuRow(
+                  icon: navIcon(view.dests[i].route),
+                  title: name(view.dests[i]),
+                  subtitle: t(destSubtitle(view.dests[i], role)),
+                  onTap: () => onOpen(view.dests[i].route),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    ]);
   }
 }

@@ -52,7 +52,7 @@ class _Staff extends StatelessWidget {
                           Text('${l[i]['full_name']}', style: Theme.of(c).textTheme.titleMedium),
                           Text('${l[i]['job_title']}${'${l[i]['department'] ?? ''}'.isEmpty ? '' : ' · ${l[i]['department']}'}', style: const TextStyle(color: ink2)),
                         ])),
-                        Icon(Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                        const Icon(forwardChevron, color: ink3),
                       ]),
                       const Divider(height: 28),
                       Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [

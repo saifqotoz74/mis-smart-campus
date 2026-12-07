@@ -157,7 +157,7 @@ class _CourseScreenState extends State<CourseScreen> {
                       iconColor: infoColor,
                       title: '${z['title']}',
                       lines: ['${z['questions']} ${t('questions')} · ${t('Pass mark')} ${z['pass_pct']}%${z['best'] != null ? ' · ${t('Best')} ${z['best']}%' : ''}'],
-                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent || canGradeQuiz(widget.api.user?['role'] as String?) ? const Icon(Icons.chevron_right, color: ink3) : null),
+                      trailing: z['passed'] == true ? Pill(t('Passed'), color: okColor, icon: Icons.check_circle) : (isStudent || canGradeQuiz(widget.api.user?['role'] as String?) ? const Icon(forwardChevron, color: ink3) : null),
                       onTap: isStudent ? () async {
                         await Navigator.push(c, MaterialPageRoute(builder: (_) => QuizScreen(api: widget.api, id: z['id'] as int, title: '${z['title']}')));
                         if (mounted) setState(() => version++);

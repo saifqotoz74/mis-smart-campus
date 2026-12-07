@@ -333,7 +333,7 @@ class Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) Icon(icon, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
@@ -410,6 +410,52 @@ class Pick<V> extends StatelessWidget {
       );
 }
 
+/// The one text style of every slot in the bar, in every role and both languages.
+/// One family, one size, one weight: the selected slot differs by its pill and colour
+/// only, so selecting a slot never changes its width.
+const barLabelStyle = TextStyle(fontFamily: arabicFont, fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w600);
+
+/// The chevron that says "this opens something", and the one that says "back".
+///
+/// One place decides which way they point: forward is right in English and left in
+/// Arabic, and Material's chevron glyphs already mirror themselves in right-to-left
+/// (IconData.matchTextDirection is true for both). Naming a side by hand therefore
+/// flips them twice and points them backwards in Arabic. Never pick a chevron with
+/// Directionality; use these.
+const IconData forwardChevron = Icons.chevron_right;
+const IconData backChevron = Icons.chevron_left;
+
+/// An icon that points somewhere: an arrow, a send, a sign-in or a sign-out.
+///
+/// This is the only place in the app allowed to flip an icon. Material marks most
+/// direction icons as mirroring themselves in right-to-left (`matchTextDirection`),
+/// and those are left alone so the framework mirrors them once. The few that show a
+/// reading direction without being marked are flipped here. Never wrap an icon in a
+/// flip yourself, and never pick a side with Directionality.
+///
+/// The test is meaning, not shape: an icon that says "onward" or "in" follows the
+/// reader, so login and logout flip. An icon that is a symbol in its own right keeps
+/// the orientation it was drawn in, so play_arrow stays pointing right even in
+/// Arabic: a left-pointing triangle reads as back, and media controls are the same
+/// in every language.
+class DirectionalIcon extends StatelessWidget {
+  const DirectionalIcon(this.icon, {super.key, this.size, this.color, this.semanticLabel});
+  final IconData icon;
+  final double? size;
+  final Color? color;
+  final String? semanticLabel;
+
+  /// Icons that point somewhere but are not marked as mirroring themselves.
+  static const pointsSomewhere = <IconData>[Icons.login, Icons.logout];
+
+  @override
+  Widget build(BuildContext context) {
+    final drawn = Icon(icon, size: size, color: color, semanticLabel: semanticLabel);
+    final flip = pointsSomewhere.contains(icon) && Directionality.of(context) == TextDirection.rtl;
+    return flip ? Transform.flip(flipX: true, child: drawn) : drawn;
+  }
+}
+
 /// One list row in the v6 look: icon tile, title, a quieter second line, a status or figure at the end and a mirrored chevron when the row opens something.
 class RowCard extends StatelessWidget {
   const RowCard({super.key, this.leading, this.title, this.subtitle, this.trailing, this.onTap, this.margin = const EdgeInsets.symmetric(vertical: 4), this.enabled = true, this.selected = false, this.isThreeLine, this.minVerticalPadding, this.dense, this.contentPadding, this.onLongPress});
@@ -423,7 +469,6 @@ class RowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     Widget? lead = leading;
     if (lead is Icon) {
       lead = Container(width: 44, height: 44, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(rChip + 2)), child: IconTheme.merge(data: const IconThemeData(color: brandDark, size: 22), child: lead));
@@ -437,7 +482,7 @@ class RowCard extends StatelessWidget {
         ]),
       ),
       if (trailing != null) ...[const SizedBox(width: 12), DefaultTextStyle.merge(style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: ink), child: trailing!)]
-      else if (onTap != null) ...[const SizedBox(width: 8), Icon(rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3)],
+      else if (onTap != null) ...[const SizedBox(width: 8), const Icon(forwardChevron, color: ink3)],
     ]);
     return Padding(
       padding: margin,

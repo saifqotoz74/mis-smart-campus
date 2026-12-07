@@ -93,7 +93,7 @@ class _GradesScreenState extends State<GradesScreen> {
                                         ]),
                                       ]),
                                     ),
-                                    Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                                    const Icon(forwardChevron, color: ink3),
                                   ]),
                                 ),
                               ),

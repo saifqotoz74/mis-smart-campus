@@ -133,7 +133,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget build(BuildContext context) {
     final d = draft;
     final today = ymd(day) == ymd(DateTime.now());
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 4),
@@ -141,7 +140,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ClassPicker(api: widget.api, onPicked: pickClass),
           const SizedBox(height: 8),
           Row(children: [
-            IconButton(tooltip: t('Previous day'), onPressed: () => moveDay(-1), icon: Icon(rtl ? Icons.chevron_right : Icons.chevron_left)),
+            IconButton(tooltip: t('Previous day'), onPressed: () => moveDay(-1), icon: const Icon(backChevron)),
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: chooseDay,
@@ -149,7 +148,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 label: Text('${ymd(day)}${today ? '  (${t('Today')})' : ''}'),
               ),
             ),
-            IconButton(tooltip: t('Next day'), onPressed: today ? null : () => moveDay(1), icon: Icon(rtl ? Icons.chevron_left : Icons.chevron_right)),
+            IconButton(tooltip: t('Next day'), onPressed: today ? null : () => moveDay(1), icon: const Icon(forwardChevron)),
           ]),
         ]),
       ),

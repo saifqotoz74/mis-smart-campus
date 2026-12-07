@@ -21,6 +21,10 @@ class Api {
   final http.Client _http;
   String? token;
   Map<String, dynamic>? user;
+
+  /// The permission list GET /me reports for this user. The menu is built from it,
+  /// so a role whose permissions change on the server sees the change without an app update.
+  List<String> perms = const [];
   void Function()? onSignedOut;
 
   /// Set by push: runs before sign-out so this phone stops getting the next alerts.
@@ -31,6 +35,21 @@ class Api {
     token = p.getString('token');
     final u = p.getString('user');
     user = u == null ? null : jsonDecode(u) as Map<String, dynamic>;
+    final pm = p.getString('perms');
+    perms = pm == null ? const [] : (jsonDecode(pm) as List).map((e) => '$e').toList();
+  }
+
+  /// Reads the permissions the server gives this role. Keeps the last known list when the call fails.
+  Future<void> loadPerms() async {
+    try {
+      final j = await call('GET', '/me');
+      final list = j is Map ? j['perms'] : null;
+      if (list is List) {
+        perms = list.map((e) => '$e').toList();
+        final p = await SharedPreferences.getInstance();
+        await p.setString('perms', jsonEncode(perms));
+      }
+    } catch (_) {}
   }
 
   Future<void> _save() async {
@@ -38,6 +57,7 @@ class Api {
     if (token == null) {
       await p.remove('token');
       await p.remove('user');
+      await p.remove('perms');
     } else {
       await p.setString('token', token!);
       await p.setString('user', jsonEncode(user));
@@ -91,6 +111,7 @@ class Api {
     } catch (_) {}
     token = null;
     user = null;
+    perms = const [];
     await _save();
   }
 

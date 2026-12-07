@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
+import '../icons.dart';
+import '../nav.dart';
 import '../ui.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api});
+  const HomeScreen({super.key, required this.api, this.onOpen});
   final Api api;
+
+  /// Opens a place from the shortcuts. Home is a body inside the shell, so the shell does the moving.
+  final void Function(String route)? onOpen;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -26,9 +31,11 @@ class _HomeScreenState extends State<HomeScreen> {
             if (d['fees_outstanding_cents'] != null) (Icons.account_balance_wallet_outlined, infoColor, infoTint, t('Fees outstanding'), (d['fees_outstanding_cents'] / 100).toStringAsFixed(2)),
           ];
           final name = '${widget.api.user?['name'] ?? ''}';
+          final role = '${widget.api.user?['role'] ?? ''}';
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, sp24), children: [
+            // 96 clears the floating bar under the shortcuts.
+            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, 96), children: [
               Rise(child: Padding(padding: const EdgeInsets.only(bottom: sp16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (name.isNotEmpty) Text(name, style: Theme.of(c).textTheme.labelMedium?.copyWith(color: ink2)), const SizedBox(height: 4), Text(t('Today'), style: Theme.of(c).textTheme.headlineMedium)]))),
               Rise(index: 1, child: HeroCard(eyebrow: t('Active students'), figure: '${d['students'] ?? 0}')),
               const SizedBox(height: sp16),
@@ -56,8 +63,59 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                 ),
+              LayoutBuilder(builder: (c, box) => _shortcuts(c, role, box.maxWidth)),
             ]),
           );
         },
       );
+
+  /// The four shortcut tiles. Every tile uses the bar's one label style on one line, so all
+  /// tiles are the same height; a label that does not fit in a tile is replaced by its
+  /// short form, and a place with neither is skipped for the next one.
+  Widget _shortcuts(BuildContext c, String role, double width) {
+    double w(String s) => (TextPainter(text: TextSpan(text: s, style: barLabelStyle), textDirection: Directionality.of(c), textScaler: MediaQuery.of(c).textScaler, maxLines: 1)..layout()).width;
+    final tile = (width - 3 * 8) / 4;
+    final room = tile - 12 - 1;
+    final labels = <String, String>{};
+    bool fits(Dest d) {
+      // The tile uses the place's one name, the same word the bar and the page use.
+      final name = destName(d, role, width: w, tr: t);
+      if (w(name) > room) return false;
+      labels[d.route] = name;
+      return true;
+    }
+
+    final shortcuts = shortcutsFor(role, perms: widget.api.perms, fits: fits);
+    if (shortcuts.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Rise(index: 3, child: Padding(padding: const EdgeInsets.fromLTRB(4, sp24, 4, sp8), child: Text(t('Shortcuts'), style: Theme.of(c).textTheme.titleMedium))),
+                Rise(
+                  index: 4,
+                  child: Row(key: const ValueKey('shortcuts'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (var i = 0; i < shortcuts.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          label: labels[shortcuts[i].route] ?? destName(shortcuts[i], role, width: w, tr: t),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(rCard),
+                            onTap: widget.onOpen == null ? null : () => widget.onOpen!(shortcuts[i].route),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                              decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
+                              child: Column(children: [
+                                Container(width: 40, height: 40, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(12)), child: Icon(navIcon(shortcuts[i].route), size: 20, color: brandDark)),
+                                const SizedBox(height: 8),
+                                Text(labels[shortcuts[i].route] ?? destName(shortcuts[i], role, width: w, tr: t), textAlign: TextAlign.center, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: barLabelStyle.copyWith(color: ink)),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+    ]);
+  }
 }

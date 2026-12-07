@@ -56,7 +56,7 @@ class _QueueState extends State<_Queue> {
                     icon: Icons.cast_for_education_outlined,
                     title: '${x['full_name']}',
                     lines: [[x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')],
-                    trailing: const Icon(Icons.chevron_right, color: ink3),
+                    trailing: const Icon(forwardChevron, color: ink3),
                     onTap: () async {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => SubmissionsScreen(api: widget.api, id: x['homework_id'] as int, title: '${x['title']}')));
                       if (mounted) setState(() => v++);

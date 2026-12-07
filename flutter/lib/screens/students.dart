@@ -67,7 +67,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 Text('${x['student_no']} · ${x['grade_name'] != null ? '${x['grade_name']} ${x['class_name']}' : t('no class')}', style: const TextStyle(color: ink2, fontSize: 13)),
                               ]),
                             ),
-                            Icon(Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: ink3),
+                            const Icon(forwardChevron, color: ink3),
                           ]),
                         ),
                       ),
