@@ -20,7 +20,7 @@ export default function StudentDetail({ parts }) {
         <div>
           <p><a href="#/students">{t('Students')}</a></p>
           <h1>{s.full_name}</h1>
-          <p className="muted">{s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : t('no class'))} <Badge>{s.status}</Badge></p>
+          <p className="muted">{s.student_no + ' · ' + (s.grade_name ? s.grade_name + ' ' + s.class_name : t('no class'))} <Badge>{t(s.status[0].toUpperCase() + s.status.slice(1))}</Badge></p>
           <div className="stats">
             <Stat n={att.present || 0} label="Present" />
             <Stat n={att.absent || 0} label="Absent" cls="bad" />

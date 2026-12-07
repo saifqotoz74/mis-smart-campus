@@ -18,7 +18,7 @@ export default function CourseDetail({ id }) {
         return (
           <div>
             <h1>{c.title}</h1>
-            <p className="muted">{[c.subject_name, c.grade_name, c.class_name].filter(Boolean).join(' · ')} {c.status && <Badge>{c.status}</Badge>}</p>
+            <p className="muted">{[c.subject_name, c.grade_name, c.class_name].filter(Boolean).join(' · ')} {c.status && <Badge>{t(c.status[0].toUpperCase() + c.status.slice(1))}</Badge>}</p>
             {c.description && <p>{c.description}</p>}
             {p && (<div className="stats">
               <Stat n={p.percent + '%'} label="Progress" />
@@ -30,7 +30,7 @@ export default function CourseDetail({ id }) {
             <Card>{d.lessons.length ? d.lessons.map((l) => (
               <div className="item" key={l.id}><div className="main">
                 <span className="t">{l.position + '. ' + l.title}</span>
-                <div className="muted small">{[l.kind, l.minutes ? l.minutes + ' ' + t('min') : ''].filter(Boolean).join(' · ')}</div>
+                <div className="muted small">{[l.kind ? t(l.kind[0].toUpperCase() + l.kind.slice(1)) : '', l.minutes ? l.minutes + ' ' + t('min') : ''].filter(Boolean).join(' · ')}</div>
                 {l.body && <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</div>}
                 {l.url && <div className="small"><a href={l.url} target="_blank" rel="noopener noreferrer">{t('Open link')}</a></div>}
                 {d.student_id && !l.done && <p><button className="btn alt" type="button" onClick={() => done(l.id)}>{t('Mark done')}</button></p>}
