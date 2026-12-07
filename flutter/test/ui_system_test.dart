@@ -130,6 +130,22 @@ void main() {
   // a system-fonts relayout after the tree is gone.
   setUpAll(loadRealFonts);
 
+  // A state you read must not look like a control you press. The badge carries no fill; the chip
+  // keeps its own, which is what makes the difference visible on a screen that has both.
+  testWidgets('a state badge carries no fill, a control keeps one', (t) async {
+    for (final ar in [false, true]) {
+      await bootScale(t, Column(children: [const Pill('Paid', color: okColor), ChoiceChip(label: Text('Paid'), selected: true, onSelected: (_) {})]), scale: 1.6, ar: ar);
+      final box = t.widget<Container>(find.descendant(of: find.byType(Pill), matching: find.byType(Container)).first).decoration! as BoxDecoration;
+      expect(box.color, anyOf(isNull, Colors.transparent), reason: 'the badge is filled (ar=$ar)');
+      expect(box.border, isNotNull, reason: 'the badge has no outline to carry its colour (ar=$ar)');
+      final chipTheme = Theme.of(t.element(find.byType(ChoiceChip))).chipTheme;
+      expect(chipTheme.selectedColor?.a ?? 0, greaterThan(0), reason: 'the selected chip lost its fill (ar=$ar)');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
+  // 1.3 and 1.6 are the two scales the owner asked for, in both languages, at 360 wide.
   for (final e in screens.entries) {
     testWidgets('${e.key}: lays out at 1.3x and 1.6x, both languages, and its empty state speaks', (t) async {
       for (final scale in [1.3, 1.6]) {

@@ -782,6 +782,9 @@ class HeroCard extends StatelessWidget {
 }
 
 /// Status chip. A dot or icon plus a word, never colour alone.
+/// A state you read, not a control: "Paid", "Low", "Overdue". It carries no fill, because a filled
+/// pill is what the app uses for a chip you can press, and a state that looks pressable is a lie.
+/// The colour is in the text and in a hairline outline.
 class Pill extends StatelessWidget {
   const Pill(this.text, {super.key, this.color = infoColor, this.icon});
   final String text;
@@ -789,8 +792,12 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+          borderRadius: BorderRadius.circular(99),
+        ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
