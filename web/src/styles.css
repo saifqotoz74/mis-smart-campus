@@ -249,6 +249,8 @@ main:focus { outline: none; }
 
 .row.chips { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 6px; }
 .row.chips .btn { flex: 0 0 auto; padding: 8px 14px; }
+/* On a phone the fee filters wrap instead of pushing the last one off the edge with nothing to say it is there. */
+@media (max-width: 760px) { .row.chips { flex-wrap: wrap; overflow-x: visible; } }
 form.row > .field { flex: 1 1 140px; min-width: 0; margin: 0; }
 
 .cc { height: 6px; border-radius: 99px; margin: -2px 0 10px; }
