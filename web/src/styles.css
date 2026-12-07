@@ -244,6 +244,9 @@ p > a.backlink { display: inline-flex; align-items: center; gap: 6px; color: var
 p > a.backlink:hover { color: var(--g8); text-decoration: underline; }
 p > a.backlink::before { content: '\2190'; }
 [dir="rtl"] p > a.backlink::before { content: '\2192'; }
+/* From tablet width up the sidebar already lists the section, so the way back
+   would only repeat it. */
+@media (min-width: 761px) { p > a.backlink { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 .skip { position: absolute; inset-inline-start: -999px; top: 0; background: var(--card); color: var(--g7); padding: 12px 16px; z-index: 100; font-weight: 600; }
 .skip:focus { inset-inline-start: 8px; top: 8px; }
