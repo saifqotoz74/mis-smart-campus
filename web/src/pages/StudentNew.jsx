@@ -16,7 +16,7 @@ export default function StudentNew() {
             location.hash = '#/student/' + r.id;
           }}>
             <Field label="Full name" name="full_name" required />
-            <Field label="Date of birth" name="dob" type="date" required />
+            <Field label="Date of birth" name="dob" type="date" hint="Order: month / day / year" required />
             <Field label="Gender" name="gender" options={[['male', t('Male')], ['female', t('Female')]]} />
             <Field label="National ID" name="national_id" />
             <Field label="Nationality" name="nationality" />

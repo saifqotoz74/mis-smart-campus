@@ -66,7 +66,7 @@ function Leave({ emps }) {
           <Field label="Employee" name="employee_id" options={[['', t('Pick an employee')], ...emps.map((e) => [String(e.id), e.full_name])]} />
           <Field label="Kind" name="kind" options={[['annual', t('Annual')], ['sick', t('Sick')], ['unpaid', t('Unpaid leave')]]} />
           <Field label="From" name="from_on" type="date" hint="Order: month / day / year" required />
-          <Field label="To" name="to_on" type="date" hint="Order: month / day / year" required />
+          <Field label="To" name="to_on" type="date" required />
           <Field label="Reason" name="reason" />
         </Form></Card>
     </div>
@@ -91,7 +91,7 @@ export function Hr({ parts }) {
               <Field label="Full name" name="full_name" required />
               <Field label="Job title" name="job_title" required />
               <Field label="Department" name="department" />
-              <Field label="Hired on" name="hired_on" type="date" required />
+              <Field label="Hired on" name="hired_on" type="date" hint="Order: month / day / year" required />
               <Field label="Monthly salary" name="base_salary" type="number" step="0.01" min="0" required />
               <Field label="National ID" name="national_id" />
             </Form></Card>

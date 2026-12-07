@@ -28,7 +28,7 @@ function OrderForm({ r, sup, done }) {
       done();
     }}>
       <Field label="Supplier" name="supplier_id" options={[['', t('Pick a supplier')], ...sup.map((x) => [String(x.id), x.name])]} />
-      <Field label="Expected on" name="expected_on" type="date" required />
+      <Field label="Expected on" name="expected_on" type="date" hint="Order: month / day / year" required />
     </Form>
   );
 }

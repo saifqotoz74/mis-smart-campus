@@ -16,7 +16,7 @@ export default function StudentEdit({ s, onDone }) {
           onDone();
         }}>
           <Field label="Full name" name="full_name" required defaultValue={s.full_name || ''} />
-          <Field label="Date of birth" name="dob" type="date" required defaultValue={s.dob || ''} />
+          <Field label="Date of birth" name="dob" type="date" hint="Order: month / day / year" required defaultValue={s.dob || ''} />
           <Field label="Gender" name="gender" defaultValue={s.gender || 'male'} options={[['male', t('Male')], ['female', t('Female')]]} />
           <Field label="National ID" name="national_id" defaultValue={s.national_id || ''} />
           <Field label="Nationality" name="nationality" defaultValue={s.nationality || ''} />

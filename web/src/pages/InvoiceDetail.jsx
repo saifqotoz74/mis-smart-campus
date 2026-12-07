@@ -35,7 +35,7 @@ export default function InvoiceDetail({ id }) {
                 }}>
                   <Field label="Amount" name="amount" type="number" step="0.01" min="0" required defaultValue={(i.balance_cents / 100).toFixed(2)} />
                   <Field label="Method" name="method" options={[['cash', t('Cash')], ['card', t('Card')], ['transfer', t('Transfer')]]} />
-                  <Field label="Paid on" name="paid_on" type="date" />
+                  <Field label="Paid on" name="paid_on" type="date" hint="Order: month / day / year" />
                 </Form>
               </Card>
             </>)}

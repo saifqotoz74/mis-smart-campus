@@ -66,7 +66,7 @@ export function Events({ parts }) {
       <Card><Form label="Create event" onSubmit={async (v) => { await api('POST', '/events', { title: v.title, description: v.description, held_on: v.held_on, location: v.location, capacity: v.capacity }); setN(n + 1); }}>
         <Field label="Title" name="title" required />
         <Field label="Description" name="description" area />
-        <Field label="Date" name="held_on" type="date" required />
+        <Field label="Date" name="held_on" type="date" hint="Order: month / day / year" required />
         <Field label="Location" name="location" />
         <Field label="Capacity (empty for no limit)" name="capacity" type="number" min="1" />
       </Form></Card>

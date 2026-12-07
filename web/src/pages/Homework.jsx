@@ -45,7 +45,7 @@ function ClassHw({ cid }) {
         <Card><Form key={k} label="Set homework" onSubmit={async (v) => { await api('POST', '/classes/' + cid + '/homework', { title: v.title, subject_id: Number(v.subject_id), due_on: v.due_on, details: v.details }); setK(k + 1); setN(n + 1); }}>
           <Field label="Title" name="title" required />
           <Field label="Subject" name="subject_id" options={d.c.subjects.map((x) => [x.subject_id, x.name])} />
-          <Field label="Due date" name="due_on" type="date" required />
+          <Field label="Due date" name="due_on" type="date" hint="Order: month / day / year" required />
           <Field label="Details" name="details" area />
         </Form></Card>
       </div>
