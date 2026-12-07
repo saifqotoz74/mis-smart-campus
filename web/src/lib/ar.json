@@ -747,5 +747,7 @@
   "applications waiting": "طلبات بانتظار المراجعة",
   "Mark attendance": "رصد الحضور",
   "Open pupil": "فتح الطالب",
-  "Review list": "عرض القائمة"
+  "Review list": "عرض القائمة",
+  "This page shows a student their own loans and reservations.": "هذه الصفحة تعرض للطالب استعاراته وحجوزاته.",
+  "Open the library": "فتح المكتبة"
 }
