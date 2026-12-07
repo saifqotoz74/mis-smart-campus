@@ -36,10 +36,30 @@ class I18n extends ChangeNotifier {
 String t(String s) => I18n.i.tr(s);
 
 /// Replaces {name} placeholders after translating.
-/// The invoice body the school types against a fee plan, shown as one piece of text: a trailing
-/// separator is dropped, a known plan name comes back in the reader's language, and anything else
-/// stays exactly as the school wrote it. Never glue a translated term to a translated suffix.
-String invoiceBody(String raw) => t(raw.replaceAll(RegExp(r'[\s\-\u2013\u2014]+$'), ''));
+/// The fee plan name the school types against an invoice, shown as one line in the reader's
+/// language. A plan is usually named for its grade as well as its term ("Term 1 tuition - Grade 1"),
+/// so the name is split on its separators, each part is translated on its own, and the parts are
+/// rejoined with a middle dot. Nothing is trimmed into the middle of a phrase, no translated suffix
+/// is glued to a translated term, and no hyphen can end up at the start of a line.
+String invoiceBody(String raw) {
+  final parts = raw
+      .split(RegExp(r'\s+[-\u2013\u2014]+\s+'))
+      .map((p) => p.trim().replaceAll(RegExp(r'^[-\u2013\u2014]+\s*|\s*[-\u2013\u2014]+$'), ''))
+      .where((p) => p.isNotEmpty)
+      .map(_invoicePart)
+      .toList();
+  return parts.isEmpty ? raw.trim() : parts.join(' · ');
+}
+
+/// One part of a plan name: a dictionary entry if there is one, a grade label built from the word
+/// for grade and the number the school typed, and anything else exactly as the school wrote it.
+String _invoicePart(String part) {
+  final hit = I18n.i.tr(part);
+  if (hit != part) return hit;
+  final grade = RegExp(r'^Grade (\d{1,2})$').firstMatch(part);
+  if (grade != null) return '${I18n.i.tr('Grade')} ${grade.group(1)}';
+  return part;
+}
 
 String tf(String s, Map<String, Object?> vars) {
   var out = t(s);

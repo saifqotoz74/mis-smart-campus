@@ -979,4 +979,7 @@ const Map<String, String> arExtra = {
   // invoice row is Arabic rather than the plan name as typed.
   "Term 1 tuition": "رسوم الفصل الأول",
   "Term 2 tuition": "رسوم الفصل الثاني",
+  // The word a plan name uses for its grade ("Term 1 tuition - Grade 1"), so a plan name split on
+  // its separator reads as Arabic on both sides of the dot.
+  "Grade": "الصف",
 };

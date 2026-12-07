@@ -43,7 +43,7 @@ Api rowsApi(String role) {
         return j({'items': [{'id': 1, 'name': 'Chicken sandwich with garlic sauce', 'category': 'Food', 'price_cents': 2500, 'allergens': 'wheat, milk', 'active': 0}]});
       case '/portal':
         return j({'children': [
-          {'id': 7, 'full_name': 'Sara Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1 tuition -', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000}
+          {'id': 7, 'full_name': 'Sara Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000}
         ]});
       case '/my/wallet':
         return j({'children': [
@@ -75,9 +75,11 @@ Api rowsApi(String role) {
         return j({'orders': []});
       case '/suppliers':
         return j({'suppliers': []});
+      case '/invoices/1':
+        return j({'invoice': {'id': 1, 'student_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'amount_cents': 50000, 'discount_cents': 0, 'paid_cents': 0, 'balance_cents': 50000, 'state': 'open'}, 'payments': []});
       case '/invoices':
         return j({'invoices': [
-          {'id': 1, 'student_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition -', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open', 'total_cents': 50000}
+          {'id': 1, 'student_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open', 'total_cents': 50000}
         ]});
       case '/smartid':
         return j({'cards': []});
@@ -154,13 +156,19 @@ void main() {
 
   // The invoice body is one phrase, in the reader's language, and a server row that ends in a
   // separator does not print that separator or start a line with it.
-  testWidgets('an invoice body is a phrase, not a term glued to a suffix', (t) async {
+  testWidgets('an invoice body is a phrase in the reader\'s language, both halves translated', (t) async {
     SharedPreferences.setMockInitialValues({'lang': 'ar'});
     await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+    // The description the server stores is the plan name, and the plan name is named for its grade:
+    // every invoice in the live data reads "Term 1 tuition - Grade 1". The separator is in the middle,
+    // so this is the shape the test has to use.
+    expect(invoiceBody('Term 1 tuition - Grade 1'), 'رسوم الفصل الأول · الصف 1');
+    expect(invoiceBody('Term 2 tuition - Grade 3'), 'رسوم الفصل الثاني · الصف 3');
     expect(invoiceBody('Term 1 tuition -'), 'رسوم الفصل الأول');
-    expect(invoiceBody('Term 1 tuition'), 'رسوم الفصل الأول');
-    expect(invoiceBody('Bus service -'), 'Bus service');
+    expect(invoiceBody('Bus service - Grade 10'), 'Bus service · الصف 10');
+    expect(invoiceBody('Grade 12'), 'الصف 12');
     await I18n.i.setArabic(false);
+    expect(invoiceBody('Term 1 tuition - Grade 1'), 'Term 1 tuition · Grade 1');
     expect(invoiceBody('Term 1 tuition -'), 'Term 1 tuition');
     await I18n.i.setArabic(true);
   });
@@ -181,32 +189,44 @@ void main() {
     }
   });
 
-  // The fee invoice card the owner flagged: the plan reads in the reader's language and no line
-  // starts with, or ends on, a stranded separator.
-  testWidgets('the fee invoice card shows the plan as a phrase, in either language', (t) async {
-    await boot(t, FeesScreen(api: rowsApi('finance')), ar: true, scale: 1.6);
-    // The mixed-direction text splits an Arabic phrase into a run per word, so the plan is checked
-    // word by word and the English original must be gone.
-    for (final w in ['رسوم', 'الفصل', 'الأول']) {
-      expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the plan name is not in Arabic: $w missing');
-    }
-    expect(find.textContaining('Term 1 tuition', skipOffstage: false), findsNothing);
-    for (final e in find.byType(Text, skipOffstage: false).evaluate()) {
-      final data = (e.widget as Text).data ?? '';
-      // A lone "-" is the screen's own empty-value mark, not a stranded separator.
-      if (data.trim().length > 1) {
-        expect(data.trimRight().endsWith('-'), isFalse, reason: 'a rendered line ends on a stranded separator: $data');
-        expect(data.trimLeft().startsWith('-'), isFalse, reason: 'a rendered line starts on a stranded separator: $data');
+  // The fee invoice card the owner flagged: the plan reads in the reader's language on both sides of
+  // the separator, on the list, the detail header and the parent portal, and no rendered line starts
+  // or ends on a separator.
+  testWidgets('the fee invoice card shows both halves of the plan in the reader\'s language', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      await boot(t, FeesScreen(api: rowsApi('finance')), ar: true, scale: scale);
+      // The mixed-direction text splits an Arabic phrase into a run per word, so the plan is checked
+      // word by word and the English original must be gone.
+      for (final w in ['رسوم', 'الفصل', 'الأول', 'الصف']) {
+        expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the plan is not in Arabic at ${scale}x: $w missing');
       }
+      expect(find.textContaining('Term 1', skipOffstage: false), findsNothing);
+      expect(find.textContaining('tuition', skipOffstage: false), findsNothing);
+      for (final e in find.byType(Text, skipOffstage: false).evaluate()) {
+        final data = (e.widget as Text).data ?? '';
+        // A lone "-" is the screen's own empty-value mark, not a stranded separator.
+        if (data.trim().length > 1) {
+          expect(data.trimRight().endsWith('-'), isFalse, reason: 'a rendered line ends on a stranded separator: $data');
+          expect(data.trimLeft().startsWith('-'), isFalse, reason: 'a rendered line starts on a stranded separator: $data');
+        }
+      }
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
     }
-    await boot(t, FeesScreen(api: rowsApi('finance')), ar: false, scale: 1.3);
-    expect(find.textContaining('Term 1 tuition'), findsWidgets);
-    // The parent portal shows the same invoice line, so it gets the same treatment.
+    // The invoice detail header carries the same field through the same helper.
+    await boot(t, InvoiceScreen(api: rowsApi('finance'), id: 1), ar: true, scale: 1.6);
+    for (final w in ['رسوم', 'الصف']) {
+      expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the invoice header is not in Arabic: $w missing');
+    }
+    // And the parent portal's invoice line.
     await boot(t, PortalScreen(api: rowsApi('parent')), ar: true, scale: 1.3);
     await findDown(t, find.text('رسوم'));
-    for (final w in ['رسوم', 'الفصل', 'الأول']) {
+    for (final w in ['رسوم', 'الفصل', 'الأول', 'الصف']) {
       expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the portal invoice line is not in Arabic: $w missing');
     }
+    await boot(t, FeesScreen(api: rowsApi('finance')), ar: false, scale: 1.3);
+    expect(find.textContaining('Term 1 tuition', skipOffstage: false), findsWidgets);
+    expect(find.textContaining('Grade 1', skipOffstage: false), findsWidgets);
   });
 
   // The rows that had no gap at all: measured, not assumed.
