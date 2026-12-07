@@ -10,6 +10,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 // invoice past its due date is both Partial and Overdue, and the filter chips
 // below agree with the badges instead of contradicting them.
 const payState = (i) => (i.balance_cents <= 0 ? 'paid' : i.paid_cents > 0 ? 'partial' : 'open');
+// One bucket per invoice, so the chips partition the list and their counts add
+// up to All. The badge can show two facts; the chip is the single bucket the
+// bursar acts on, and a half-paid late invoice is one to chase.
+const bucket = (i) => (i.balance_cents <= 0 ? 'paid' : isOverdue(i) ? 'overdue' : i.paid_cents > 0 ? 'partial' : 'open');
 const isOverdue = (i) => i.balance_cents > 0 && i.due_on < today();
 
 const payLabel = (i) => t(payState(i)[0].toUpperCase() + payState(i).slice(1));
@@ -46,12 +50,12 @@ export function Fees({ query, parts }) {
           <Stat n={money(m.collected_cents)} label="Collected" />
         </div>);
       }}</Screen>
-      <div className="row chips">
-        {STATES.map((s) => <a key={s} className={'btn' + (s === state ? '' : ' alt')} href={'#/fees' + (s ? '?state=' + s : '')}>{t(s ? s[0].toUpperCase() + s.slice(1) : 'All')}</a>)}
-      </div>
-      <Screen state={st}>{(d) => (
+      <Screen state={st}>{(d) => (<>
+        <div className="row chips">
+          {STATES.map((s) => <a key={s} className={'btn' + (s === state ? '' : ' alt')} href={'#/fees' + (s ? '?state=' + s : '')}>{t(s ? s[0].toUpperCase() + s.slice(1) : 'All')}<span className="cnt">{(s ? d.invoices.filter((i) => bucket(i) === s) : d.invoices).length}</span></a>)}
+        </div>
         <Card>{(() => {
-          const rows = d.invoices.filter((i) => !state || (state === 'overdue' ? isOverdue(i) : payState(i) === state));
+          const rows = d.invoices.filter((i) => !state || bucket(i) === state);
           if (!rows.length) return <p className="muted">{t('No invoices.')}</p>;
           const f = rows[0];
           const desc = rows.every((r) => (r.description || '') === (f.description || '')) ? f.description : '';
@@ -67,7 +71,7 @@ export function Fees({ query, parts }) {
             {rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={!desc} showDue={!due} showBadges={!sameBadges} />)}
           </>);
         })()}</Card>
-      )}</Screen>
+      </>)}</Screen>
     </div>
   );
 }
