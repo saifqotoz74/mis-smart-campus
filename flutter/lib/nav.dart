@@ -52,7 +52,7 @@ class DomainView {
   bool get single => dests.length == 1;
 }
 
-const _all = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
+const _all = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'nurse', 'librarian', 'accounts'];
 const _staff = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher'];
 const _leaders = ['super_admin', 'executive', 'branch_admin', 'principal'];
 const _everyone = [..._all, 'parent', 'student'];
@@ -65,13 +65,13 @@ const dests = <Dest>[
   Dest('admissions', 'Admissions', 'Applications and interviews', perm: 'admissions:read', roles: _leaders),
   Dest('attendance', 'Attendance', 'Mark and review the day', perm: 'attendance:read', short: 'Roll call', roles: _staff),
   Dest('grades', 'Grades', 'Enter and review marks', perm: 'grades:read', roles: _staff),
-  Dest('library', 'Library', 'Books and loans', perm: 'library:read', roles: _staff),
+  Dest('library', 'Library', 'Books and loans', perm: 'library:read', roles: [..._staff, 'librarian']),
   Dest('mylib', 'My library', 'My books and loans', roles: ['student']),
   Dest('events', 'Events', 'What is on and who signed up', perm: 'events:read', roles: _all),
   Dest('smartid', 'Smart ID', 'Issue student cards', perm: 'smartid:read', roles: ['super_admin', 'branch_admin']),
   Dest('comms', 'Announcements', 'Send a message to the school', perm: 'comms:read', roles: _leaders),
   Dest('chat', 'Messages', 'Talk to teachers and parents', perm: 'chat', roles: ['super_admin', 'branch_admin', 'teacher', 'parent']),
-  Dest('clinic', 'Clinic', 'Visits and vaccinations', perm: 'health:read', roles: ['super_admin', 'branch_admin']),
+  Dest('clinic', 'Clinic', 'Visits and vaccinations', perm: 'health:read', roles: ['super_admin', 'branch_admin', 'nurse']),
   Dest('cafeteria', 'Cafeteria', 'Wallets and sales', perm: 'cafeteria:read', roles: [..._leaders, 'finance']),
   Dest('transport', 'Transport', 'Buses and routes', perm: 'transport:read', roles: _leaders),
   Dest('inventory', 'Inventory', 'Stock and items', perm: 'inventory:read', roles: [..._leaders, 'finance']),
@@ -86,7 +86,7 @@ const dests = <Dest>[
   Dest('timetable', 'Timetable', 'The week of lessons', perm: 'timetable:read', roles: _staff),
   Dest('hr', 'Staff & pay', 'People, pay and leave', perm: 'hr:read', roles: ['super_admin', 'executive', 'branch_admin']),
   Dest('office', 'Office', 'Requests and visitors', roles: _all),
-  Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance']),
+  Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance', 'accounts']),
   Dest('academics', 'Academics', 'Years, classes and subjects', roles: ['super_admin', 'branch_admin', 'principal', 'executive']),
   Dest('admin', 'System admin', 'Users and branches', short: 'Admin', roles: ['super_admin', 'branch_admin', 'executive', 'principal']),
   Dest('account', 'Account', 'Settings and language', roles: _everyone),
@@ -117,6 +117,10 @@ const bar = <String, List<String>>{
   'principal': ['', 'attendance', 'students', 'grades'],
   'teacher': ['', 'students', 'attendance', 'grades'],
   'finance': ['', 'fees', 'cafeteria', 'office'],
+  // The three staff jobs: home, the one place their work lives, and the student list they need.
+  'nurse': ['', 'clinic', 'students'],
+  'librarian': ['', 'library', 'students'],
+  'accounts': ['', 'fees', 'students'],
   'parent': ['portal', 'chat', 'lms'],
   'student': ['portal', 'myhw', 'myexams', 'lms'],
 };

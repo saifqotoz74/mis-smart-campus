@@ -361,6 +361,26 @@ Api fakeHome(String role, List<String> perms) {
   return api;
 }
 
+/// The admin screen with one staff account in it: the office has to be able to create one and stop it.
+Api fakeAdminStaff(List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (r.method == 'PATCH') return j({'ok': true, 'active': false});
+    if (p == '/branches') return j({'branches': []});
+    if (p == '/users') return j({'users': []});
+    if (p == '/staff-accounts') {
+      return j({'accounts': [
+        {'id': 4, 'name': 'Hana Nurse', 'username': 'nurse1', 'role': 'nurse', 'branch_id': 1, 'active': 1},
+      ]});
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': 'branch_admin', 'name': 'U', 'id': 1};
+  return api;
+}
+
 void batch3() {
   test('payment amount check', () {
     expect(paymentProblem('10', 6000), null);
@@ -398,6 +418,36 @@ void batch3() {
     await t.tap(find.text('Sara'));
     await t.pumpAndSettle();
     expect(find.text('Record a payment'), findsNothing);
+  });
+
+  test('a nurse gets a menu with the clinic in it', () {
+    final perms = ['health:read', 'health:write', 'students:read'];
+    final routes = destsFor('nurse', perms: perms).map((x) => x.route).toList();
+    expect(routes, contains('clinic'));
+    expect(routes, contains(''));
+    expect(routes, isNot(contains('fees')));
+    expect(barFor('nurse', perms: perms).map((x) => x.route), contains('clinic'));
+    final lib = destsFor('librarian', perms: ['library:read', 'library:write', 'students:read']).map((x) => x.route).toList();
+    expect(lib, contains('library'));
+    expect(lib, isNot(contains('clinic')));
+    final acc = destsFor('accounts', perms: ['finance:read', 'finance:write', 'students:read', 'export']).map((x) => x.route).toList();
+    expect(acc, contains('fees'));
+    expect(acc, isNot(contains('clinic')));
+  });
+
+  testWidgets('admin: a staff account is listed, and stopping it asks first', (t) async {
+    final log = <String>[];
+    await boot(t, AdminScreen(api: fakeAdminStaff(log)), ar: false);
+    expect(find.text('Staff accounts'), findsOneWidget);
+    expect(find.text('Hana Nurse'), findsOneWidget);
+    expect(find.text('Nurse'), findsOneWidget);
+    await t.tap(find.text('Disable').last);
+    await t.pumpAndSettle();
+    expect(find.text('Stop this staff account?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('PATCH')), false, reason: 'nothing sent before the user confirms');
+    await t.tap(find.text('Disable').last);
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('PATCH /staff-accounts/4')), true);
   });
 
   testWidgets('home: each figure opens the list behind it', (t) async {

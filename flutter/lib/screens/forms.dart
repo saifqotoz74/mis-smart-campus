@@ -110,6 +110,25 @@ Widget userForm(Api api) {
   );
 }
 
+/// A nurse, a librarian or an accounts clerk. Not one of the user roles, so it has its own short
+/// form: the job, a name, a username and a password.
+Widget staffForm(Api api) {
+  final b = branchSpec(api);
+  return FormScreen(
+    title: 'New staff account',
+    saved: 'Staff account saved.',
+    fields: [
+      const FieldSpec('name', 'Full name', Kind.text, required: true, max: 80),
+      const FieldSpec('username', 'Username', Kind.text, required: true, max: 40),
+      const FieldSpec('password', 'Password (8 or more characters)', Kind.password, required: true, max: 200),
+      FieldSpec('role', 'Role', Kind.choice, required: true, options: const [('nurse', 'Nurse'), ('librarian', 'Librarian'), ('accounts', 'Accounts')]),
+      if (b != null) FieldSpec('branch_id', 'Branch', Kind.remote, required: true, load: b.load),
+    ],
+    problem: (v) => credentialProblem('${v['username']}', '${v['password']}'),
+    submit: (v) => api.call('POST', '/staff-accounts', body: {'name': v['name'], 'username': '${v['username']}'.toLowerCase(), 'password': v['password'], 'role': v['role'], if (v['branch_id'] != null) 'branch_id': v['branch_id']}),
+  );
+}
+
 Widget alumniForm(Api api, Map a) => FormScreen(
       title: 'Alumni profile',
       saved: 'Profile saved.',
