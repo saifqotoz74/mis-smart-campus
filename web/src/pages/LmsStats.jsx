@@ -3,6 +3,9 @@ import { api, useLoad, Screen, Card, Stat, t } from '../ui.jsx';
 
 const p = (v) => (v === null || v === undefined ? '-' : v + '%');
 const n0 = (v) => (v === null || v === undefined ? '-' : v);
+// The server composes these phrases in English. The page translates the ones it
+// knows and prints anything else exactly as it arrived.
+const reason = (s) => { const m = /^quiz average (\d+)%$/.exec(s); return m ? t('quiz average') + ' ' + m[1] + '%' : t(s); };
 
 export default function LmsStats() {
   const st = useLoad(() => api('GET', '/lms/stats'), []);
@@ -10,7 +13,7 @@ export default function LmsStats() {
     <div><h1>{t('LMS statistics')}</h1>
       <Screen state={st}>{(d) => (
         <div>
-          <p className="muted small">{d.window}</p>
+          <p className="muted small">{t(d.window)}</p>
           <h2>{t('Learners')}</h2>
           <div className="stats">
             <Stat n={d.learners.eligible} label="Learners" /><Stat n={d.learners.active_7d} label="Active in 7 days" />
@@ -45,7 +48,7 @@ export default function LmsStats() {
           <Card>{d.by_class.length ? d.by_class.map((c) => <div className="item" key={c.class_name}><div className="main"><span className="t">{c.class_name}</span><div className="muted small">{c.learners} {t('learners')} · {c.completed} {t('completed')}</div></div><b>{p(c.avg_progress)}</b></div>) : <p className="muted">{t('No data yet.')}</p>}
             {d.classes_without_course.length > 0 && <p className="muted small">{t('Classes without a course')}: {d.classes_without_course.join(', ')}</p>}</Card>
           <h2>{t('At risk')} ({d.at_risk_total})</h2>
-          <Card>{d.at_risk.length ? d.at_risk.map((r, i) => <div className="item" key={i}><div className="main"><span className="t">{r.full_name || r.name}</span><div className="muted small">{[r.class_name, (r.reasons || []).join(', ')].filter(Boolean).join(' · ')}</div></div></div>) : <p className="muted">{t('Nobody at risk.')}</p>}</Card>
+          <Card>{d.at_risk.length ? d.at_risk.map((r, i) => <div className="item" key={i}><div className="main"><span className="t">{r.full_name || r.name}</span><div className="muted small">{[r.class_name, (r.reasons || []).map(reason).join(', ')].filter(Boolean).join(' · ')}</div></div></div>) : <p className="muted">{t('Nobody at risk.')}</p>}</Card>
           {d.teachers.length > 0 && (<div><h2>{t('Teachers')}</h2>
             <Card>{d.teachers.map((x) => <div className="item" key={x.teacher}><div className="main"><span className="t">{x.teacher}</span><div className="muted small">{x.published} {t('published courses')} · {x.hw_set} {t('homework set')} · {x.backlog} {t('to grade')}</div></div></div>)}</Card></div>)}
         </div>
