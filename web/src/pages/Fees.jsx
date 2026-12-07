@@ -16,19 +16,28 @@ const payState = (i) => (i.balance_cents <= 0 ? 'paid' : i.paid_cents > 0 ? 'par
 const bucket = (i) => (i.balance_cents <= 0 ? 'paid' : isOverdue(i) ? 'overdue' : i.paid_cents > 0 ? 'partial' : 'open');
 const isOverdue = (i) => i.balance_cents > 0 && i.due_on < today();
 
-const payLabel = (i) => t(payState(i)[0].toUpperCase() + payState(i).slice(1));
-const badgesOf = (i) => (<span className="badges">{isOverdue(i) ? <Badge c="bad">{t('Overdue')}</Badge> : null}<Badge c={CLS[payState(i)] || ''}>{payLabel(i)}</Badge></span>);
+const label = (s) => t(s[0].toUpperCase() + s.slice(1));
+const payLabel = (i) => label(payState(i));
+// A badge says one thing. The due date is a fact about the group, so lateness
+// is said once in the group header and a row carries only how much is paid. A
+// group that is not due yet has nothing late about it, so its header says
+// nothing about being late.
+const payBadge = (i) => <Badge c={CLS[payState(i)] || ''}>{payLabel(i)}</Badge>;
+// A row shown without a group header above it (a parent's own invoices) has to
+// carry both facts in one badge, so it names the bucket the bursar acts on.
+const bucketBadge = (i) => <Badge c={bucket(i) === 'overdue' ? 'bad' : CLS[payState(i)] || ''}>{label(bucket(i))}</Badge>;
+const late = (g) => g.due < today() && g.rows.some((r) => r.balance_cents > 0);
 
 // A row says only what differs from the rows around it. Description, due date
 // and status are printed once above the list when every row shares them; the
 // pupil and the balance stay on the row, because those are what differ.
-function InvoiceRow({ i, link, showDesc = true, showDue = true, showBadges = true }) {
+function InvoiceRow({ i, link, showDesc = true, showDue = true, badge = 'pay' }) {
   const title = showDesc ? (i.description || t('Invoice') + ' ' + i.id) : (i.student_name || i.description || t('Invoice') + ' ' + i.id);
   const meta = [showDesc ? i.student_name : '', showDue ? fmtDate(i.due_on) : '', t('Balance') + ' ' + money(i.balance_cents)].filter(Boolean).join(' · ');
   return (
     <div className="item"><div className="main">{link ? <a className="t" href={'#/fees/' + i.id}>{title}</a> : <span className="t">{title}</span>}
       <div className="muted small">{meta}</div></div>
-      {showBadges ? badgesOf(i) : null}</div>
+      {badge === 'bucket' ? bucketBadge(i) : badge === 'pay' ? payBadge(i) : null}</div>
   );
 }
 
@@ -57,7 +66,6 @@ export function Fees({ query, parts }) {
         <Card>{(() => {
           const rows = d.invoices.filter((i) => !state || bucket(i) === state);
           if (!rows.length) return <p className="muted">{t('No invoices.')}</p>;
-          const sig = (r) => (isOverdue(r) ? 'o' : '') + payState(r);
           // One header per fee plan and due date. The old rule printed a header
           // only when every row in the list matched, which stops working the
           // moment a second plan is billed, and that is the normal state.
@@ -69,19 +77,16 @@ export function Fees({ query, parts }) {
           });
           groups.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
           groups.forEach((g) => g.rows.sort((a, b) => (a.student_name || '').localeCompare(b.student_name || '')));
-          return groups.map((g) => {
-            const sameBadges = g.rows.every((r) => sig(r) === sig(g.rows[0]));
-            return (
-              <div className="cardgroup" key={g.desc + g.due}>
-                <div className="cardhead">
-                  {g.desc ? <span className="t">{g.desc}</span> : null}
-                  <span>{t('Due')} {fmtDate(g.due)}</span>
-                  {sameBadges ? badgesOf(g.rows[0]) : null}
-                </div>
-                {g.rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={false} showDue={false} showBadges={!sameBadges} />)}
+          return groups.map((g) => (
+            <div className="cardgroup" key={g.desc + g.due}>
+              <div className="cardhead">
+                {g.desc ? <span className="t">{g.desc}</span> : null}
+                <span>{t('Due')} {fmtDate(g.due)}</span>
+                {late(g) ? <Badge c="bad">{t('Overdue')}</Badge> : null}
               </div>
-            );
-          });
+              {g.rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={false} showDue={false} />)}
+            </div>
+          ));
         })()}</Card>
       </>)}</Screen>
     </div>
@@ -100,7 +105,7 @@ export function Portal() {
             <p>{t('Balance') + ': ' + money(c.balance_cents)}</p>
           </Card>
           <h3>{t('Fees')}</h3>
-          <Card>{c.invoices.length ? c.invoices.map((i) => <InvoiceRow key={i.id} i={{ ...i, student_name: '' }} />) : <p className="muted">{t('No invoices.')}</p>}</Card>
+          <Card>{c.invoices.length ? c.invoices.map((i) => <InvoiceRow key={i.id} i={{ ...i, student_name: '' }} badge="bucket" />) : <p className="muted">{t('No invoices.')}</p>}</Card>
         </div>
       )) : <p className="muted">{t('No children are linked to your account yet. Ask the school office to link them.')}</p>)}</Screen>
     </div>
