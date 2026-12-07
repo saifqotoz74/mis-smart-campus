@@ -117,6 +117,20 @@ Future<void> findDown(WidgetTester t, Finder f) async {
   }
 }
 
+/// Every rendered text, with the non-breaking spaces a phrase uses put back so a phrase can be
+/// compared as a phrase.
+List<String> _texts(WidgetTester t) => [
+      for (final e in t.widgetList<Text>(find.byType(Text, skipOffstage: false))) (e.data ?? '').replaceAll('\u00A0', ' ')
+    ];
+
+/// A phrase as it is rendered: non-breaking spaces put back, and the separator that belongs to the
+/// phrase before it taken off, so the phrase itself can be compared.
+String _plain(String s) => s.replaceAll('\u00A0', ' ').replaceAll(RegExp(r'\s*·\s*$'), '').trim();
+
+/// The Text showing exactly this phrase.
+Finder _findText(WidgetTester t, String phrase) =>
+    find.byWidgetPredicate((w) => w is Text && _plain(w.data ?? '') == phrase, skipOffstage: false);
+
 void main() {
   // The probe is a piece of the record itself, so a screen that quietly fell back to an error box
   // cannot pass by rendering nothing.
@@ -231,44 +245,44 @@ void main() {
     }
   });
 
-  // The fee invoice card the owner flagged: the plan reads in the reader's language on both sides of
-  // the separator, on the list, the detail header and the parent portal, and no rendered line starts
-  // or ends on a separator.
-  testWidgets('the fee invoice card shows both halves of the plan in the reader\'s language', (t) async {
-    for (final scale in [1.3, 1.6]) {
-      await boot(t, FeesScreen(api: rowsApi('finance')), ar: true, scale: scale);
-      // The mixed-direction text splits an Arabic phrase into a run per word, so the plan is checked
-      // word by word and the English original must be gone.
-      for (final w in ['رسوم', 'الفصل', 'الأول', 'الصف']) {
-        expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the plan is not in Arabic at ${scale}x: $w missing');
-      }
-      expect(find.textContaining('Term 1', skipOffstage: false), findsNothing);
-      expect(find.textContaining('tuition', skipOffstage: false), findsNothing);
-      for (final e in find.byType(Text, skipOffstage: false).evaluate()) {
-        final data = (e.widget as Text).data ?? '';
-        // A lone "-" is the screen's own empty-value mark, not a stranded separator.
-        if (data.trim().length > 1) {
-          expect(data.trimRight().endsWith('-'), isFalse, reason: 'a rendered line ends on a stranded separator: $data');
-          expect(data.trimLeft().startsWith('-'), isFalse, reason: 'a rendered line starts on a stranded separator: $data');
+  // The fee invoice card, checked the way it failed: at 1.3 and 1.6 the card must show the two
+  // phrases whole, with the break between them and never inside one, and the separator on screen.
+  testWidgets('the fee invoice card keeps each phrase whole and shows the separator', (t) async {
+    for (final ar in [true, false]) {
+      for (final scale in [1.3, 1.6]) {
+        await boot(t, FeesScreen(api: rowsApi('finance')), ar: ar, scale: scale);
+        final plan = ar ? 'رسوم الفصل الأول' : 'Term 1 tuition';
+        final grade = ar ? 'الصف الأول' : 'Grade 1';
+        final texts = _texts(t).map(_plain).toList();
+        final where = 'ar=$ar at ${scale}x';
+        expect(texts, contains(plan), reason: 'the plan phrase is not on screen whole, $where');
+        expect(texts, contains(grade), reason: 'the grade phrase is not on screen whole, $where');
+        // No fragment of either phrase may be rendered on its own: that is the three-line scramble.
+        for (final fragment in [ar ? 'رسوم الفصل' : 'Term 1', ar ? 'الفصل' : 'tuition', ar ? 'الصف' : 'Grade']) {
+          expect(texts, isNot(contains(fragment)), reason: '"$fragment" is on screen on its own, $where');
         }
+        expect(_texts(t).any((x) => x.contains('·')), isTrue, reason: 'the separator is in the string but not on screen, $where');
+        // Each phrase stays inside the box it is given rather than being cut.
+        for (final phrase in [plan, grade]) {
+          final f = _findText(t, phrase);
+          expect(f, findsWidgets, reason: '"$phrase" not found, $where');
+          final box = t.getRect(f.first);
+          final wrap = t.getRect(find.ancestor(of: f.first, matching: find.byType(Wrap)).first);
+          expect(box.width, lessThanOrEqualTo(wrap.width + 0.5), reason: '"$phrase" is wider than its line, $where');
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
       }
-      await t.pumpWidget(const SizedBox());
-      await t.pumpAndSettle();
     }
-    // The invoice detail header carries the same field through the same helper.
+    // The invoice detail header carries the same field through the same widget.
     await boot(t, InvoiceScreen(api: rowsApi('finance'), id: 1), ar: true, scale: 1.6);
-    for (final w in ['رسوم', 'الصف']) {
-      expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the invoice header is not in Arabic: $w missing');
-    }
+    expect(_texts(t).map(_plain), contains('رسوم الفصل الأول'));
+    expect(_texts(t).map(_plain), contains('الصف الأول'));
     // And the parent portal's invoice line.
     await boot(t, PortalScreen(api: rowsApi('parent')), ar: true, scale: 1.3);
-    await findDown(t, find.text('رسوم'));
-    for (final w in ['رسوم', 'الفصل', 'الأول', 'الصف']) {
-      expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the portal invoice line is not in Arabic: $w missing');
-    }
-    await boot(t, FeesScreen(api: rowsApi('finance')), ar: false, scale: 1.3);
-    expect(find.textContaining('Term 1 tuition', skipOffstage: false), findsWidgets);
-    expect(find.textContaining('Grade 1', skipOffstage: false), findsWidgets);
+    await findDown(t, _findText(t, 'رسوم الفصل الأول'));
+    expect(_texts(t).map(_plain), contains('رسوم الفصل الأول'), reason: 'the portal invoice line is not whole');
+    expect(_texts(t).map(_plain), contains('الصف الأول'), reason: 'the portal invoice line lost its grade');
   });
 
   // The rows that had no gap at all: measured, not assumed.

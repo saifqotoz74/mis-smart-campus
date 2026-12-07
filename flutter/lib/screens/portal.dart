@@ -104,7 +104,7 @@ class _PortalScreenState extends State<PortalScreen> {
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          MixedText(invoiceBody('${x['description']}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                          PhraseLine(invoiceParts('${x['description']}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
                           Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             MetaLine(t('Due'), niceDay('${x['due_on']}'), valueStyle: const TextStyle(fontSize: 13)),
                             Text('${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),

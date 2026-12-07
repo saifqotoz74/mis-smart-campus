@@ -96,7 +96,7 @@ class _FeesScreenState extends State<FeesScreen> {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text('${x['student_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                  MixedText(invoiceBody('${x['description']}'), style: const TextStyle(color: ink2, fontSize: 13.5)),
+                                  PhraseLine(invoiceParts('${x['description']}'), style: const TextStyle(color: ink2, fontSize: 13.5)),
                                   const SizedBox(height: 2),
                                   MetaLine(t('Due'), niceDay('${x['due_on']}'), icon: Icons.calendar_today_outlined, valueStyle: const TextStyle(fontSize: 13.5)),
                                 ]),
@@ -170,7 +170,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Rise(child: Text('${i['student_name']}', style: Theme.of(c).textTheme.headlineSmall)),
-                Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: MixedText('${i['student_no']} · ${invoiceBody('${i['description']}')}', style: const TextStyle(color: ink2)))),
+                Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: PhraseLine(['${i['student_no']}', ...invoiceParts('${i['description']}')], style: const TextStyle(color: ink2)))),
                 Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
                 const SizedBox(height: 8),
                 Align(alignment: AlignmentDirectional.centerStart, child: Pill(t(st.$1), color: st.$2, icon: st.$3)),
