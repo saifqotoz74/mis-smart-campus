@@ -842,12 +842,14 @@ void batch7() {
     await boot(t, PortalScreen(api: fake7('parent')), ar: false);
     await t.pumpAndSettle();
     expect(find.text('Sara'), findsWidgets);
-    expect(find.textContaining('5.00'), findsWidgets);
     // The bus section is below the fold at this height: the page scrolls, so the test scrolls.
     // The marks are above the fees, and the week sits between the bus and the health notes.
     await t.scrollUntilVisible(find.text('88.5%'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('2 / 24'), findsOneWidget);
     expect(find.text('Science'), findsWidgets);
+    // The fees and the wallet sit below the marks: the invoice, and what the child spent today.
+    await t.scrollUntilVisible(find.text('Spent today'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('5.00'), findsWidgets);
     await t.scrollUntilVisible(find.text('Route A'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Route A'), findsOneWidget);
     await t.scrollUntilVisible(find.textContaining('Peanuts'), 200, scrollable: find.byType(Scrollable).first);

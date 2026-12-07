@@ -577,7 +577,9 @@ const Map<String, String> arExtra = {
   "Type": "النوع",
   "Points": "النقاط",
   "Details": "التفاصيل",
-  "Balance": "المتبقي",
+  "Balance": "الرصيد",
+  // What is still owed on an invoice is a remainder, not a balance in hand.
+  "Balance due": "المتبقي",
   "New assessment": "تقييم جديد",
   "Discard changes?": "تجاهل التغييرات؟",
   "Discard": "تجاهل",

@@ -178,7 +178,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Rise(child: FitLabel('${i['student_name']}', maxLines: 3, minScale: 0.8, textAlign: TextAlign.start, style: Theme.of(c).textTheme.headlineSmall)),
                 Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: PhraseLine(['${i['student_no']}', ...invoiceParts('${i['description']}')], style: const TextStyle(color: ink2)))),
-                Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
+                Rise(index: 1, child: HeroCard(eyebrow: t('Balance due'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
                 const SizedBox(height: 8),
                 Align(alignment: AlignmentDirectional.centerStart, child: Pill(t(st.$1), color: st.$2, icon: st.$3)),
                 const SizedBox(height: gapCard),
@@ -263,7 +263,7 @@ class _PaySheetState extends State<_PaySheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text(t('Record a payment'), style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
           const SizedBox(height: gapCard),
-          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance')}: ${money(widget.inv['balance_cents'] as num?)}')),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance due')}: ${money(widget.inv['balance_cents'] as num?)}')),
           const SizedBox(height: gapCard),
           SegmentedButton<String>(
             segments: [for (final m in const ['cash', 'card', 'transfer']) ButtonSegment(value: m, label: Text(t(_cap(m))))],

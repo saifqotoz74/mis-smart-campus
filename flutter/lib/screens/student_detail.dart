@@ -66,7 +66,7 @@ class StudentDetailScreen extends StatelessWidget {
                   StatRow(tiles: [
                     StatTile(money(fees['billed']), t('Billed')),
                     StatTile(money(fees['paid']), t('Paid'), color: okColor),
-                    StatTile(money((fees['billed'] as num) - (fees['paid'] as num)), t('Balance'), color: (fees['billed'] as num) > (fees['paid'] as num) ? badColor : null),
+                    StatTile(money((fees['billed'] as num) - (fees['paid'] as num)), t('Balance due'), color: (fees['billed'] as num) > (fees['paid'] as num) ? badColor : null),
                   ]),
                 ],
                 SectionTitle(t('Report card')),

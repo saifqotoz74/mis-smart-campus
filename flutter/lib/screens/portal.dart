@@ -97,7 +97,7 @@ class _PortalScreenState extends State<PortalScreen> {
                 ]),
               SectionTitle(t('Grades')),
               _Report(api: widget.api, id: id, rev: version),
-              SectionTitle(t('Fees'), trailing: Pill('${t('Balance')}: ${money(bal)}', color: bal > 0 ? badColor : okColor)),
+              SectionTitle(t('Fees'), trailing: Pill('${t('Balance due')}: ${money(bal)}', color: bal > 0 ? badColor : okColor)),
               if (inv.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No invoices.'))),
               for (final x in inv)
                 Padding(
@@ -112,7 +112,7 @@ class _PortalScreenState extends State<PortalScreen> {
                           PhraseLine(invoiceParts('${x['description']}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
                           Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             MetaLine(t('Due'), niceDay('${x['due_on']}'), valueStyle: const TextStyle(fontSize: 13)),
-                            MetaLine(t('Balance'), money(x['balance_cents'] as num?), valueStyle: const TextStyle(color: ink2, fontSize: 13)),
+                            MetaLine(t('Balance due'), money(x['balance_cents'] as num?), valueStyle: const TextStyle(color: ink2, fontSize: 13)),
                           ]),
                         ]),
                       ),
@@ -122,10 +122,18 @@ class _PortalScreenState extends State<PortalScreen> {
                   ),
                     // A family that has paid can print the paper for it: the same receipt the office prints.
                     for (final p in ((x['payments'] as List?) ?? []).cast<Map>())
-                      Row(children: [
-                        Expanded(child: PhraseLine([niceDay('${p['paid_on']}'), money(p['amount_cents'] as num?)], style: const TextStyle(color: ink2, fontSize: 13))),
-                        TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: widget.api, path: '/my/receipts/${p['id']}', title: 'Receipt'))), child: Text(t('Receipt'))),
-                      ]),
+                      Container(
+                        key: const ValueKey('payment-card'),
+                        margin: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 8, 6),
+                        decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
+                        child: Row(children: [
+                          const Icon(Icons.receipt_long_outlined, size: 18, color: okColor),
+                          const SizedBox(width: sp12),
+                          Expanded(child: PhraseLine([niceDay('${p['paid_on']}'), money(p['amount_cents'] as num?)], style: const TextStyle(color: ink2, fontSize: 13))),
+                          TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: widget.api, path: '/my/receipts/${p['id']}', title: 'Receipt'))), child: Text(t('Receipt'))),
+                        ]),
+                      ),
                   ]),
                 ),
               SectionTitle(t('Cafeteria wallet')),
