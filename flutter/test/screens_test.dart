@@ -611,13 +611,18 @@ Api fake7(String role) {
   final api = Api(client: MockClient((r) async {
     final p = r.url.path.replaceFirst('/api/v1', '');
     if (p == '/portal') return j({'children': [
-      {'id': 7, 'full_name': 'Sara', 'student_no': 'S5', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000},
+      {'id': 7, 'full_name': 'Sara', 'student_no': 'S5', 'class_id': 11, 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000},
       {'id': 8, 'full_name': 'Omar', 'student_no': 'S6', 'class_name': '2B', 'grade_name': 'G1', 'attendance_30d': {}, 'recent_attendance': [], 'invoices': [], 'balance_cents': 0}]});
     if (p == '/my/wallet') return j({'children': [
       {'student': {'id': 7, 'full_name': 'Sara'}, 'wallet': {'balance_cents': 12000, 'daily_limit_cents': 0, 'spent_today_cents': 500}, 'transactions': [{'kind': 'purchase', 'amount_cents': -500, 'day': '2026-11-30', 'note': 'Juice'}]},
       {'student': {'id': 8, 'full_name': 'Omar'}, 'wallet': {'balance_cents': 99900, 'daily_limit_cents': 0, 'spent_today_cents': 0}, 'transactions': []}]});
     if (p == '/my/transport') return j({'children': [{'student': {'id': 7}, 'route': {'name': 'Route A', 'stop': 'Gate', 'pickup_time': '07:00'}, 'today': []}, {'student': {'id': 8}, 'route': null, 'today': []}]});
     if (p == '/my/health') return j({'children': [{'student': {'id': 7}, 'profile': {'allergies': 'Peanuts'}, 'overdue': 1}, {'student': {'id': 8}, 'profile': {}, 'overdue': 0}]});
+    if (p == '/students/7/report') {
+      return j({'term': {'id': 1, 'name': 'Term 1'}, 'report': {'overall': 88.5, 'letter': 'A', 'class_rank': 2, 'ranked_of': 24, 'subjects': [{'subject_name': 'Science', 'percent': 91.0, 'letter': 'A'}]}});
+    }
+    if (p == '/students/8/report') return j({'term': {}, 'report': null});
+    if (p == '/classes/11/timetable') return j({'slots': [{'weekday': 0, 'period': 1, 'subject_name': 'Science', 'teacher_name': 'Ms Nadia'}]});
     return j({'error': 'Not found'}, 404);
   }));
   api.token = 'x';
@@ -638,16 +643,24 @@ void batch7() {
     expect(find.text('Sara'), findsWidgets);
     expect(find.text('5.00'), findsWidgets);
     // The bus section is below the fold at this height: the page scrolls, so the test scrolls.
+    // The marks are above the fees, and the week sits between the bus and the health notes.
+    await t.scrollUntilVisible(find.text('88.5%'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('2 / 24'), findsOneWidget);
+    expect(find.text('Science'), findsWidgets);
     await t.scrollUntilVisible(find.text('Route A'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Route A'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('Peanuts'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsWidgets);
     expect(find.text('999.00'), findsNothing);
-    // Back to the top, where the child picker is, before switching child.
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 900));
+    // Back up to the child picker before switching child. The page is longer than one drag, so
+    // scroll to the chip rather than assuming a fixed distance puts it back on screen.
+    await t.scrollUntilVisible(find.widgetWithText(ChoiceChip, 'Omar'), -200, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ChoiceChip, 'Omar'));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('999.00'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('999.00'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Not on a school bus.'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Not on a school bus.'), findsOneWidget);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsNothing);
     expect(find.text('Route A', skipOffstage: false), findsNothing);

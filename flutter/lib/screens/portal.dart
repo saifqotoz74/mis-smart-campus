@@ -4,6 +4,7 @@ import '../i18n.dart';
 import '../ui.dart';
 import 'cafeteria.dart' show askLimit;
 import 'fees.dart' show invState;
+import 'timetable.dart' show byDay, weekdays;
 
 /// Child for [id] from a "children" list shaped like {student: {id}} or {id}.
 Map? childById(List kids, int id) {
@@ -93,6 +94,8 @@ class _PortalScreenState extends State<PortalScreen> {
                       ]),
                     ),
                 ]),
+              SectionTitle(t('Grades')),
+              _Report(api: widget.api, id: id, rev: version),
               SectionTitle(t('Fees'), trailing: Pill('${t('Balance')}: ${money(bal)}', color: bal > 0 ? badColor : okColor)),
               if (inv.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No invoices.'))),
               for (final x in inv)
@@ -120,6 +123,8 @@ class _PortalScreenState extends State<PortalScreen> {
               _Section(api: widget.api, path: '/my/wallet', id: id, rev: walletRev, show: (k) => _wallet(k, onLimit: widget.api.user?['role'] == 'parent' ? () => setLimit(id, k) : null)),
               SectionTitle(t('School bus')),
               _Section(api: widget.api, path: '/my/transport', id: id, show: _bus),
+              SectionTitle(t('Timetable')),
+              _Week(api: widget.api, classId: (cur['class_id'] as num?)?.toInt()),
               SectionTitle(t('Health')),
               _Section(api: widget.api, path: '/my/health', id: id, show: _health),
             ]),
@@ -205,4 +210,95 @@ Widget _health(Map k) {
     const SizedBox(height: 6),
     overdue > 0 ? Pill(countOf(overdue, one: '{n} vaccine overdue', two: 'Two vaccines overdue', many: '{n} vaccines overdue'), color: warnColor, icon: Icons.vaccines_outlined) : Pill(t('Vaccines up to date'), color: okColor, icon: Icons.check_circle),
   ]);
+}
+
+/// The child's report card for the term that has just ended: the average, the letter, the rank
+/// inside the class and one row per subject. The API has always answered this for a parent; the
+/// family page never asked, so a parent could see the fees but not the marks.
+class _Report extends StatelessWidget {
+  const _Report({required this.api, required this.id, this.rev = 0});
+  final Api api;
+  final int id;
+  final int rev;
+  @override
+  Widget build(BuildContext context) => FutureBuilder<dynamic>(
+        key: ValueKey('report-$id-$rev'),
+        future: api.call('GET', '/students/$id/report'),
+        builder: (c, s) {
+          if (s.connectionState != ConnectionState.done) return const Skeleton();
+          if (s.hasError) return Panel(children: [Text(niceError(s.error!), style: const TextStyle(color: badColor))]);
+          final m = (s.data as Map?) ?? {};
+          final rep = m['report'] as Map?;
+          final term = (m['term'] as Map?) ?? {};
+          if (rep == null || (rep['overall'] as num?) == null) {
+            return Panel(children: [
+              Text(t('No marks yet for this term.')),
+              const SizedBox(height: 4),
+              Text(t('The report card appears here once the teachers enter marks.'), style: const TextStyle(color: ink2)),
+            ]);
+          }
+          final subs = ((rep['subjects'] as List?) ?? []).cast<Map>();
+          final rank = rep['class_rank'] as num?;
+          final of = rep['ranked_of'] as num?;
+          return Panel(children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${rep['overall']}%', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
+                  PhraseLine([t('Overall'), '${t('Term')} ${term['name'] ?? ''}'], style: const TextStyle(color: ink2)),
+                ]),
+              ),
+              if ('${rep['letter'] ?? ''}'.isNotEmpty) Pill('${rep['letter']}', color: brand),
+            ]),
+            if (rank != null && of != null && of > 0) MetaLine(t('Class rank'), '$rank / $of'),
+            for (final x in subs)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Expanded(child: Text('${x['subject_name']}', overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: sp12),
+                  Text('${x['percent']}%', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
+                  const SizedBox(width: sp12),
+                  Pill('${x['letter']}', color: brand),
+                ]),
+              ),
+          ]);
+        },
+      );
+}
+
+/// The child's own week: the same class timetable the staff screen shows, read for the class the
+/// child is in. Before this, a student or a parent had no way to see a single lesson.
+class _Week extends StatelessWidget {
+  const _Week({required this.api, required this.classId});
+  final Api api;
+  final int? classId;
+  @override
+  Widget build(BuildContext context) {
+    final id = classId;
+    if (id == null) {
+      return Panel(children: [Text(t('No class yet')), const SizedBox(height: 4), Text(t('The timetable appears here once the school puts the child in a class.'), style: const TextStyle(color: ink2))]);
+    }
+    return FutureBuilder<dynamic>(
+      key: ValueKey('week-$id'),
+      future: api.call('GET', '/classes/$id/timetable'),
+      builder: (c, s) {
+        if (s.connectionState != ConnectionState.done) return const Skeleton();
+        if (s.hasError) return Panel(children: [Text(niceError(s.error!), style: const TextStyle(color: badColor))]);
+        final slots = (((s.data as Map?) ?? {})['slots'] as List?) ?? const [];
+        if (slots.isEmpty) return Panel(children: [Text(t('No timetable has been set for this week.'))]);
+        final days = byDay(slots);
+        return Panel(children: [
+          for (final d in (days.keys.toList()..sort())) ...[
+            Text(t(weekdays[d]), style: const TextStyle(fontWeight: FontWeight.w700)),
+            for (final x in days[d]!)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 4),
+                child: PhraseLine(['${t('Period')} ${x['period']}', '${x['subject_name']}', if ('${x['teacher_name'] ?? ''}'.isNotEmpty) '${x['teacher_name']}']),
+              ),
+          ],
+        ]);
+      },
+    );
+  }
 }
