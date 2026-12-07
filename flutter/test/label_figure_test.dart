@@ -23,6 +23,8 @@ import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'real_fonts.dart';
+
 http.Response j(Object body, [int code = 200]) => http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
 
 /// One real record for every list these screens read. The names are long enough and the amounts
@@ -95,10 +97,11 @@ Api rowsApi(String role) {
 
 Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double scale}) async {
   SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await loadRealFonts();
   await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
   await t.binding.setSurfaceSize(const Size(360, 800));
   await t.pumpWidget(MaterialApp(
-    theme: buildTheme(I18n.i.ar),
+    theme: realFontTheme(I18n.i.ar),
     builder: (c, ch) => MediaQuery(
       data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
       child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
@@ -132,6 +135,10 @@ Finder _findText(WidgetTester t, String phrase) =>
     find.byWidgetPredicate((w) => w is Text && _plain(w.data ?? '') == phrase, skipOffstage: false);
 
 void main() {
+  // The real fonts are loaded once, before any tree is built: loading them inside a test schedules
+  // a system-fonts relayout after the tree is gone.
+  setUpAll(loadRealFonts);
+
   // The probe is a piece of the record itself, so a screen that quietly fell back to an error box
   // cannot pass by rendering nothing.
   final cases = <String, (String, Widget Function(Api), String, int)>{
@@ -172,7 +179,8 @@ void main() {
   // separator does not print that separator or start a line with it.
   testWidgets('an invoice body is a phrase in the reader\'s language, both halves translated', (t) async {
     SharedPreferences.setMockInitialValues({'lang': 'ar'});
-    await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+    await loadRealFonts();
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
     // The description the server stores is the plan name, and the plan name is named for its grade:
     // every invoice in the live data reads "Term 1 tuition - Grade 1". The separator is in the middle,
     // so this is the shape the test has to use.
@@ -192,7 +200,8 @@ void main() {
 
   testWidgets('one table for a grade name: the string, the bare number, and the fallback', (t) async {
     SharedPreferences.setMockInitialValues({'lang': 'ar'});
-    await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+    await loadRealFonts();
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
     expect(gradeLabel('Grade 1'), 'الصف الأول');
     expect(gradeLabel('Grade 12'), 'الصف الثاني عشر');
     expect(gradeLabel('1'), 'الصف 1');
@@ -250,6 +259,18 @@ void main() {
       final ha = t.getRect(_findText(t, 'رسوم الفصل الأول').first).height;
       final hb = t.getRect(_findText(t, 'الصف الأول').first).height;
       expect(ha, closeTo(hb, 0.5), reason: 'the two lines paint at different heights at ${scale}x ($ha vs $hb)');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
+  // A figure slot that says there is no limit, in words, rather than printing a bare "None".
+  testWidgets('a wallet with no daily limit says so instead of printing "None"', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, PortalScreen(api: rowsApi('parent')), ar: ar, scale: 1.6);
+      await findDown(t, find.textContaining(I18n.i.tr('No limit')));
+      expect(find.textContaining(I18n.i.tr('No limit'), skipOffstage: false), findsWidgets, reason: 'the daily limit tile (ar=$ar)');
+      expect(find.text('None', skipOffstage: false), findsNothing, reason: 'a bare "None" is in a figure slot (ar=$ar)');
       await t.pumpWidget(const SizedBox());
       await t.pumpAndSettle();
     }

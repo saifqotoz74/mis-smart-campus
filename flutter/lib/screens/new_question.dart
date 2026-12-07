@@ -122,11 +122,10 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
               ),
               if (opts.length < 6) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => setState(() => opts.add(TextEditingController())), icon: const Icon(Icons.add), label: Text(t('Add an option')))),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: TextField(controller: points, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Points'))),
-                const SizedBox(width: 12),
-                Expanded(child: Pick<String>(label: t('Difficulty'), value: difficulty, items: [for (final d in const ['easy', 'medium', 'hard']) DropdownMenuItem(value: d, child: Text(t(d == 'easy' ? 'Easy' : d == 'medium' ? 'Medium' : 'Hard')))], onChanged: (v) => setState(() => difficulty = v ?? 'medium'))),
-              ]),
+              FieldPair(
+                first: TextField(controller: points, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Points')),
+                second: Pick<String>(label: t('Difficulty'), value: difficulty, items: [for (final d in const ['easy', 'medium', 'hard']) DropdownMenuItem(value: d, child: Text(t(d == 'easy' ? 'Easy' : d == 'medium' ? 'Medium' : 'Hard')))], onChanged: (v) => setState(() => difficulty = v ?? 'medium')),
+              ),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
               PrimaryAction(t('Save question'), onPressed: busy ? null : () => save(subs), expand: true),

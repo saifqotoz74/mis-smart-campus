@@ -156,7 +156,7 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
     StatRow(tiles: [
       StatTile(money(w['balance_cents'] as num?), t('Balance')),
       StatTile(money(w['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
-      StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),
+      StatTile(limit > 0 ? money(limit) : t('No limit'), t('Daily limit')),
     ]),
     if (onLimit != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: onLimit, icon: const Icon(Icons.speed), label: Text(t('Set daily limit')))),
     if (tx.isNotEmpty)

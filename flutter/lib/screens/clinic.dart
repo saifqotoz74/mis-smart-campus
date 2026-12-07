@@ -188,7 +188,7 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
             Row(children: [
               Container(width: 36, height: 36, decoration: BoxDecoration(color: infoTint, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.person_outline, color: infoColor, size: 20)),
               const SizedBox(width: 10),
-              Text(t('Search name or number'), style: Theme.of(context).textTheme.titleSmall),
+              Expanded(child: Text(t('Search name or number'), style: Theme.of(context).textTheme.titleSmall)),
             ]),
             const SizedBox(height: 14),
             if (student == null) ...[
@@ -212,7 +212,10 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
             const SizedBox(height: gapCard),
             TextField(controller: action, decoration: deco('Action taken')),
             const SizedBox(height: gapCard),
-            Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
+            FieldPair(
+              first: TextField(controller: med, decoration: deco('Medication')),
+              second: TextField(controller: dose, decoration: deco('Dose')),
+            ),
             const SizedBox(height: gapCard),
             Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
           ]),

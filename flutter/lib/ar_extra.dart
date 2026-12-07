@@ -994,4 +994,6 @@ const Map<String, String> arExtra = {
   "Grade 10": "الصف العاشر",
   "Grade 11": "الصف الحادي عشر",
   "Grade 12": "الصف الثاني عشر",
+  // A wallet tile: the figure slot says there is no limit rather than printing a bare "None".
+  "No limit": "بدون حد",
 };

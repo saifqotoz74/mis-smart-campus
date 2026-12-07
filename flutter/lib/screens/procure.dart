@@ -157,11 +157,10 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           const SizedBox(height: gapCard),
           TextField(controller: what, decoration: deco('What do you need?')),
           const SizedBox(height: gapCard),
-          Row(children: [
-            Expanded(child: TextField(controller: qty, keyboardType: TextInputType.number, decoration: deco('Quantity'))),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Cost of one unit'))),
-          ]),
+          FieldPair(
+            first: TextField(controller: qty, keyboardType: TextInputType.number, decoration: deco('Quantity')),
+            second: TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Cost of one unit')),
+          ),
           const SizedBox(height: gapCard),
           TextField(controller: reason, decoration: deco('Reason')),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),

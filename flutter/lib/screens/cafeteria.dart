@@ -257,7 +257,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             StatRow(tiles: [
               StatTile(money(wallet!['balance_cents'] as num?), t('Balance')),
               StatTile(money(wallet!['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
-              StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),
+              StatTile(limit > 0 ? money(limit) : t('No limit'), t('Daily limit')),
             ]),
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: busy ? null : setLimit, icon: const Icon(Icons.speed), label: Text(t('Set daily limit')))),
             SectionTitle(t('Menu')),

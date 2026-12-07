@@ -14,6 +14,8 @@ import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'real_fonts.dart';
+
 import 'package:mis_campus/screens/academics.dart';
 import 'package:mis_campus/screens/account.dart';
 import 'package:mis_campus/screens/admin.dart';
@@ -71,10 +73,11 @@ Api emptyApi(String role) {
 
 Future<void> bootScale(WidgetTester t, Widget w, {required double scale, required bool ar}) async {
   SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await loadRealFonts();
   await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
   await t.binding.setSurfaceSize(const Size(360, 800));
   await t.pumpWidget(MaterialApp(
-    theme: buildTheme(I18n.i.ar),
+    theme: realFontTheme(I18n.i.ar),
     builder: (c, ch) => MediaQuery(
       data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
       child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
@@ -123,7 +126,10 @@ final screens = <String, ScreenBuilder>{
 };
 
 void main() {
-  // 1.3 and 1.6 are the two scales the owner asked for, in both languages, at 360 wide.
+  // The real fonts are loaded once, before any tree is built: loading them inside a test schedules
+  // a system-fonts relayout after the tree is gone.
+  setUpAll(loadRealFonts);
+
   for (final e in screens.entries) {
     testWidgets('${e.key}: lays out at 1.3x and 1.6x, both languages, and its empty state speaks', (t) async {
       for (final scale in [1.3, 1.6]) {

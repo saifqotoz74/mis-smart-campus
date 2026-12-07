@@ -17,6 +17,8 @@ import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'real_fonts.dart';
+
 import 'package:mis_campus/screens/fees.dart';
 import 'package:mis_campus/screens/home.dart';
 import 'package:mis_campus/screens/hr.dart';
@@ -36,10 +38,11 @@ Api apiWith(String role, Map<String, Object?> Function(String path) body) {
 
 Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double scale}) async {
   SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await loadRealFonts();
   await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
   await t.binding.setSurfaceSize(const Size(360, 800));
   await t.pumpWidget(MaterialApp(
-    theme: buildTheme(I18n.i.ar),
+    theme: realFontTheme(I18n.i.ar),
     builder: (c, ch) => MediaQuery(
       data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
       child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
@@ -67,10 +70,15 @@ void expectWordBreaks(WidgetTester t, Finder f, String what) {
 }
 
 void main() {
+  // The real fonts are loaded once, before any tree is built: loading them inside a test schedules
+  // a system-fonts relayout after the tree is gone.
+  setUpAll(loadRealFonts);
+
   for (final scale in [1.0, 1.3, 1.6]) {
     testWidgets('a row of stat tiles keeps its labels whole at ${scale}x', (t) async {
       SharedPreferences.setMockInitialValues({'lang': 'en'});
-      await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+      await loadRealFonts();
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
       await t.binding.setSurfaceSize(const Size(360, 800));
       await t.pumpWidget(MaterialApp(
         theme: buildTheme(false),
@@ -101,7 +109,8 @@ void main() {
 
   testWidgets('a list under a floating primary can scroll its last card clear at 1.6', (t) async {
     SharedPreferences.setMockInitialValues({'lang': 'en'});
-    await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+    await loadRealFonts();
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
     await t.binding.setSurfaceSize(const Size(360, 800));
     await t.pumpWidget(MaterialApp(
       theme: buildTheme(false),

@@ -348,11 +348,10 @@ class _NewAssessmentState extends State<_NewAssessment> {
               const SizedBox(height: gapCard),
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in assessmentKinds) DropdownMenuItem(value: k, child: Text(t(_cap(k))))], onChanged: (v) => setState(() => kind = v ?? 'quiz')),
               const SizedBox(height: gapCard),
-              Row(children: [
-                Expanded(child: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score')))),
-                const SizedBox(width: 12),
-                Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight')))),
-              ]),
+              FieldPair(
+                first: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score'))),
+                second: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight'))),
+              ),
               const SizedBox(height: gapCard),
               OutlinedButton.icon(
                 onPressed: () async {

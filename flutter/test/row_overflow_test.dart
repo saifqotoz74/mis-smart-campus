@@ -16,6 +16,8 @@ import 'package:mis_campus/i18n.dart';
 import 'package:mis_campus/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'real_fonts.dart';
+
 import 'package:mis_campus/screens/grades.dart';
 import 'package:mis_campus/screens/hr.dart';
 import 'package:mis_campus/screens/hr_plus.dart';
@@ -138,10 +140,11 @@ Api recordApi(String role) {
 
 Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double scale}) async {
   SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await loadRealFonts();
   await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
   await t.binding.setSurfaceSize(const Size(360, 800));
   await t.pumpWidget(MaterialApp(
-    theme: buildTheme(I18n.i.ar),
+    theme: realFontTheme(I18n.i.ar),
     builder: (c, ch) => MediaQuery(
       data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
       child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
@@ -152,6 +155,10 @@ Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double s
 }
 
 void main() {
+  // The real fonts are loaded once, before any tree is built: loading them inside a test schedules
+  // a system-fonts relayout after the tree is gone.
+  setUpAll(loadRealFonts);
+
   final cases = <String, Widget Function(Api)>{
     'the assessment card': (a) => GradesScreen(api: a),
     'the score field': (a) => ScoresScreen(api: a, assessmentId: 5, title: 'Algebra quiz one'),

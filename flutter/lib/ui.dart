@@ -31,6 +31,34 @@ Widget _ltrAware(String s, TextStyle? style) {
 }
 
 /// A sentence with Latin names in it. In Arabic each Latin name is its own left-to-right piece in a wrapping row, so the order holds.
+/// Two fields that share a line while each of them has room and stack when they do not. The rule is
+/// StatRow's: the same minimum width per field, widened by the text scale, so a label is never cut
+/// to "Medica…" to keep a pair on one line.
+class FieldPair extends StatelessWidget {
+  const FieldPair({super.key, required this.first, required this.second});
+  final Widget first;
+  final Widget second;
+
+  /// The narrowest a field may be before the pair stacks. A label of ordinary length fits this at
+  /// the scale it is drawn at.
+  static const double minFieldWidth = 150;
+
+  @override
+  Widget build(BuildContext context) {
+    final need = minFieldWidth * MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(builder: (c, box) {
+      if (box.maxWidth.isFinite && box.maxWidth > 0 && box.maxWidth < need * 2 + 12) {
+        return Column(children: [first, const SizedBox(height: gapCard), second]);
+      }
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: first),
+        const SizedBox(width: 12),
+        Expanded(child: second),
+      ]);
+    });
+  }
+}
+
 /// Phrases that can only wrap between them, at one size. Each phrase is one piece of text with
 /// non-breaking spaces inside, so it never splits in the middle. The phrases are one sentence, so
 /// when one of them has to shrink to fit its line they all shrink by the same factor: two lines of
@@ -148,7 +176,10 @@ const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 /// cannot be read the other way round, and an ISO string cannot be reordered by the Arabic bidi pass
 /// ("2026-10-01" is shown as "01-10-2026" inside an RTL paragraph).
 String niceDate(String raw) {
-  final d = DateTime.tryParse(raw)?.toLocal();
+  // A value the server did not send must not reach the screen as the word "null".
+  final s = raw.trim();
+  if (s.isEmpty || s == 'null' || s == 'undefined') return '-';
+  final d = DateTime.tryParse(s)?.toLocal();
   if (d == null) return raw;
   final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
   return '${d.day}$_nbsp$m$_nbsp${d.year}';
@@ -161,7 +192,9 @@ String atomName(String s) => s.trim().replaceAll(' ', _nbsp);
 
 /// A day something happened or is due. "Today" is right here, and wrong for a period.
 String niceDay(String raw) {
-  final d = DateTime.tryParse(raw)?.toLocal();
+  final s = raw.trim();
+  if (s.isEmpty || s == 'null' || s == 'undefined') return '-';
+  final d = DateTime.tryParse(s)?.toLocal();
   if (d == null) return raw;
   final now = DateTime.now();
   if (d.year == now.year && d.month == now.month && d.day == now.day) return t('Today');
