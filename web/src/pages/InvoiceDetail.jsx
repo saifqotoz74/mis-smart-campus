@@ -14,7 +14,7 @@ export default function InvoiceDetail({ id }) {
         return (
           <div>
             <h1>{i.description || t('Invoice') + ' ' + i.id}</h1>
-            <p className="muted">{[i.student_name, fmtDate(i.due_on)].filter(Boolean).join(' · ')} <Badge>{i.state}</Badge></p>
+            <p className="muted">{[i.student_name, fmtDate(i.due_on)].filter(Boolean).join(' · ')} <Badge>{t(i.state ? i.state[0].toUpperCase() + i.state.slice(1) : '')}</Badge></p>
             <Card>
               <p>{t('Amount') + ': ' + money(i.amount_cents)}</p>
               {i.discount_cents > 0 && <p>{t('Discount') + ': ' + money(i.discount_cents)}</p>}
