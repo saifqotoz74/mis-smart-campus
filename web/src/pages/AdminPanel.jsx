@@ -12,7 +12,7 @@ function Branches({ user }) {
       <Screen state={st}>{(d) => (
         <Card>{d.branches.map((b) => <div className="item" key={b.id}><div className="main"><b>{b.code} {b.name}</b><div className="muted small">{b.city}</div></div><Badge c={b.active ? 'ok' : 'bad'}>{b.active ? t('Active') : t('Closed')}</Badge></div>)}
           {user.role === 'super_admin' && (
-            <Form label="Add branch" onSubmit={async (v) => { await api('POST', '/branches', { code: v.code, name: v.name, city: v.city }); setN(n + 1); }}>
+            <Form secondary label="Add branch" onSubmit={async (v) => { await api('POST', '/branches', { code: v.code, name: v.name, city: v.city }); setN(n + 1); }}>
               <Field label="Code" name="code" required maxLength="10" />
               <Field label="Name" name="name" required />
               <Field label="City" name="city" />
