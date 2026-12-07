@@ -1,5 +1,6 @@
 // Arabic for the texts that only the app uses. The web dictionary is assets/ar.json.
 const Map<String, String> arExtra = {
+  "My students": "طلابي",
   // Text the screens showed in English: dialog titles and buttons that go through confirm(), snackbars
   // that go through run()/showMsg(), status values rendered as chips, and one label printed without t().
   // The last entry is different: "Check out" already had Arabic, but it means lending a book, and the

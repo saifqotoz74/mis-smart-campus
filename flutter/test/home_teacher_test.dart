@@ -34,5 +34,8 @@ void main() {
     expect(find.text('Present today (marked)'), findsOneWidget);
     expect(find.textContaining('of 2'), findsOneWidget);
     expect(find.text('No attendance, applications or fees to report today.'), findsNothing);
+    // The hero is the teacher's own students, not the school's.
+    expect(find.text('My students'), findsOneWidget);
+    expect(find.text('Active students'), findsNothing);
   });
 }

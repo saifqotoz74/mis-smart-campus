@@ -40,7 +40,8 @@ class _HomeScreenState extends State<HomeScreen> {
             // 96 clears the floating bar under the shortcuts.
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, navBarClearance), children: [
               Rise(child: Padding(padding: const EdgeInsets.only(bottom: sp16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (name.isNotEmpty) Text(name, style: Theme.of(c).textTheme.labelMedium?.copyWith(color: ink2)), const SizedBox(height: 4), Text(t('Today'), style: Theme.of(c).textTheme.headlineMedium)]))),
-              Rise(index: 1, child: HeroCard(eyebrow: t('Active students'), figure: '${d['students'] ?? 0}')),
+              // A teacher's students are their own classes, not the school, so the hero says so in their words.
+              Rise(index: 1, child: HeroCard(eyebrow: t(role == 'teacher' ? 'My students' : 'Active students'), figure: '${d['students'] ?? 0}')),
               const SizedBox(height: sp16),
               if (rows.isEmpty)
                 Rise(index: 2, child: Panel(children: [Text(t('No attendance, applications or fees to report today.'), style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: ink2))]))
