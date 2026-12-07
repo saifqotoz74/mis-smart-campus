@@ -34,7 +34,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font); font-feature-settings: 'cv11', 'ss01'; -webkit-font-smoothing: antialiased; }
 [dir=rtl] body { font-family: 'IBM Plex Sans Arabic', 'Inter Variable', system-ui, sans-serif; font-size: 16px; line-height: 1.7; }
 button, input, select, textarea { font: inherit; color: inherit; }
-h1 { font: 600 30px/1.15 var(--disp); letter-spacing: -.02em; margin: 0 0 16px; }
+h1 { font: 600 30px/1.15 var(--disp); letter-spacing: -.02em; margin: 0 0 16px; font-variation-settings: 'WONK' 0; }
 :lang(ar) h1, [dir=rtl] h1 { font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: 27px; line-height: 1.45; letter-spacing: 0; }
 h2 { font-size: 17px; color: var(--ink); margin: 18px 0 10px; font-weight: 600; }
 .card h2:first-child { margin-top: 2px; }
