@@ -37,6 +37,8 @@ export function fmtDateTime(v) {
   return p.hh ? day + (lang() === 'ar' ? '، ' : ', ') + p.hh + ':' + p.mm : day;
 }
 export const Card = ({ children, className = '' }) => <div className={'card ' + className}>{children}</div>;
+// A range of two dates, with no word between the ends.
+export const fmtRange = (a, b) => fmtDate(a) + ' \u2013 ' + fmtDate(b);
 export const Avatar = ({ name = '', size }) => { const w = String(name).trim().split(/\s+/).filter(Boolean); const ini = ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 6; return <span className={'avatar av' + h} style={size ? { width: size, height: size, fontSize: size * .36 } : undefined} aria-hidden="true">{ini}</span>; };
 export const Stat = ({ n, label, cls = '', note = null }) => <div className="stat"><b className={cls}>{n}</b><span>{t(label)}</span>{note ? <div className="statnote">{note}</div> : null}</div>;
 export const Badge = ({ children, c = '' }) => <span className={'badge ' + c}>{children}</span>;

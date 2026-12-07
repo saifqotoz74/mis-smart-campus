@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t, fmtDate } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, Avatar, t, fmtDate, fmtRange } from '../ui.jsx';
+
+// The stored kind, as a word the reader gets in their own language.
+const KIND = { annual: 'Annual', sick: 'Sick', unpaid: 'Unpaid leave' };
 
 // Salaries are never shown here. The salary box on the add form only sends a value.
 function Employee({ id }) {
@@ -52,8 +55,8 @@ function Leave({ emps }) {
       {msg && <p className="muted" role="status">{msg}</p>}
       <Screen state={st}>{(d) => (
         <Card>{d.leave.length ? d.leave.map((l) => (
-          <div className="item" key={l.id}><div className="main"><span className="t">{l.full_name}</span> <Badge c={l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : ''}>{t(l.status)}</Badge>
-            <div className="muted small">{[l.kind, l.from_on + ' to ' + l.to_on, l.reason].filter(Boolean).join(' · ')}</div>
+          <div className="item" key={l.id}><div className="main"><span className="t">{l.full_name}</span> <Badge c={l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : ''}>{t(l.status[0].toUpperCase() + l.status.slice(1))}</Badge>
+            <div className="muted small">{[l.kind && t(KIND[l.kind] || l.kind), fmtRange(l.from_on, l.to_on), l.reason].filter(Boolean).join(' · ')}</div>
             {l.status === 'pending' && <div className="row">
               <button className="btn" onClick={async () => { try { await api('POST', '/leave/' + l.id + '/decide', { status: 'approved' }); setMsg(t('Approved')); setN(n + 1); } catch (x) { setMsg(x.message); } }}>{t('Approve')}</button>
               <button className="btn alt" onClick={async () => { try { await api('POST', '/leave/' + l.id + '/decide', { status: 'rejected' }); setMsg(t('Rejected')); setN(n + 1); } catch (x) { setMsg(x.message); } }}>{t('Reject')}</button></div>}</div></div>)) : <p className="muted">{t('No leave requests.')}</p>}</Card>
@@ -61,7 +64,7 @@ function Leave({ emps }) {
       <Card><h3>{t('New leave request')}</h3>
         <Form secondary label="Add leave" onSubmit={async (v) => { if (!v.employee_id) throw new Error(t('Pick an employee')); await api('POST', '/leave', { employee_id: Number(v.employee_id), kind: v.kind, from_on: v.from_on, to_on: v.to_on, reason: v.reason }); setMsg(t('Leave added')); setN(n + 1); }}>
           <Field label="Employee" name="employee_id" options={[['', t('Pick an employee')], ...emps.map((e) => [String(e.id), e.full_name])]} />
-          <Field label="Kind" name="kind" options={[['annual', 'Annual'], ['sick', 'Sick'], ['unpaid', 'Unpaid']]} />
+          <Field label="Kind" name="kind" options={[['annual', t('Annual')], ['sick', t('Sick')], ['unpaid', t('Unpaid leave')]]} />
           <Field label="From" name="from_on" type="date" required />
           <Field label="To" name="to_on" type="date" required />
           <Field label="Reason" name="reason" />
