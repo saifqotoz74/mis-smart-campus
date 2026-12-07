@@ -27,7 +27,7 @@ function Employee({ id }) {
           <div className="item" key={r.id}><div className="main"><span className="t">{r.period}</span> <Badge>{r.average}/5</Badge>
             <div className="muted small">{[r.reviewer, r.goals, r.comments].filter(Boolean).join(' · ')}</div></div></div>)) : <p className="muted">{t('No reviews yet.')}</p>}</Card>
           <Card><h3>{t('Add review')}</h3>
-            <Form label="Add review" onSubmit={async (v) => { await api('POST', '/employees/' + id + '/reviews', { period: v.period, quality: v.quality, teamwork: v.teamwork, punctuality: v.punctuality, initiative: v.initiative, goals: v.goals, comments: v.comments }); setMsg(t('Review added')); setN(n + 1); }}>
+            <Form secondary label="Add review" onSubmit={async (v) => { await api('POST', '/employees/' + id + '/reviews', { period: v.period, quality: v.quality, teamwork: v.teamwork, punctuality: v.punctuality, initiative: v.initiative, goals: v.goals, comments: v.comments }); setMsg(t('Review added')); setN(n + 1); }}>
               <Field label="Period" name="period" placeholder="2026-Q1" required />
               {['quality', 'teamwork', 'punctuality', 'initiative'].map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)} name={k} type="number" min="1" max="5" defaultValue="3" required />)}
               <Field label="Goals" name="goals" />
@@ -59,7 +59,7 @@ function Leave({ emps }) {
               <button className="btn alt" onClick={async () => { try { await api('POST', '/leave/' + l.id + '/decide', { status: 'rejected' }); setMsg(t('Rejected')); setN(n + 1); } catch (x) { setMsg(x.message); } }}>{t('Reject')}</button></div>}</div></div>)) : <p className="muted">{t('No leave requests.')}</p>}</Card>
       )}</Screen>
       <Card><h3>{t('New leave request')}</h3>
-        <Form label="Add leave" onSubmit={async (v) => { if (!v.employee_id) throw new Error(t('Pick an employee')); await api('POST', '/leave', { employee_id: Number(v.employee_id), kind: v.kind, from_on: v.from_on, to_on: v.to_on, reason: v.reason }); setMsg(t('Leave added')); setN(n + 1); }}>
+        <Form secondary label="Add leave" onSubmit={async (v) => { if (!v.employee_id) throw new Error(t('Pick an employee')); await api('POST', '/leave', { employee_id: Number(v.employee_id), kind: v.kind, from_on: v.from_on, to_on: v.to_on, reason: v.reason }); setMsg(t('Leave added')); setN(n + 1); }}>
           <Field label="Employee" name="employee_id" options={[['', t('Pick an employee')], ...emps.map((e) => [String(e.id), e.full_name])]} />
           <Field label="Kind" name="kind" options={[['annual', 'Annual'], ['sick', 'Sick'], ['unpaid', 'Unpaid']]} />
           <Field label="From" name="from_on" type="date" required />

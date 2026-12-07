@@ -56,11 +56,13 @@ export function Field({ label, name, type = 'text', options, area, ...rest }) {
   );
 }
 // Form that posts values to onSubmit and shows errors in place.
-export function Form({ children, onSubmit, label = 'Save' }) {
+// A page has one filled action. A second form on the same page asks for
+// secondary so it does not compete with the page's primary.
+export function Form({ children, onSubmit, label = 'Save', secondary = false }) {
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   return (
     <form noValidate onSubmit={async (e) => { e.preventDefault(); setErr(''); setBusy(true); try { await onSubmit(Object.fromEntries(new FormData(e.target).entries())); } catch (x) { setErr(x.message); } finally { setBusy(false); } }}>
-      {children}<Err>{err}</Err><button className="btn" type="submit" disabled={busy}>{t(label)}</button>
+      {children}<Err>{err}</Err><button className={'btn' + (secondary ? ' alt' : '')} type="submit" disabled={busy}>{t(label)}</button>
     </form>
   );
 }
