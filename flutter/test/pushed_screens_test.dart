@@ -15,13 +15,17 @@ import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:mis_campus/screens/cafeteria.dart';
 import 'package:mis_campus/screens/clinic.dart';
+import 'package:mis_campus/screens/comms.dart';
 import 'package:mis_campus/screens/courses.dart';
 import 'package:mis_campus/screens/events.dart';
 import 'package:mis_campus/screens/exams.dart';
 import 'package:mis_campus/screens/library.dart';
 import 'package:mis_campus/screens/new_question.dart';
+import 'package:mis_campus/screens/office.dart';
 import 'package:mis_campus/screens/procure.dart';
+import 'package:mis_campus/screens/smartid.dart';
 
 import 'real_fonts.dart';
 
@@ -36,6 +40,14 @@ Api detailApi(String role) {
         return j({'students': [
           {'id': 1, 'full_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'SHO-00001', 'grade_name': 'Grade 1', 'class_name': '1A'}
         ]});
+      case '/users':
+        return j({'users': [
+          {'id': 2, 'full_name': 'Mariam El Sayed', 'role': 'student', 'code': 'SHO-00002', 'active': 1}
+        ]});
+      case '/smartid':
+        return j({'cards': []});
+      case '/comms/messages':
+        return j({'messages': []});
       case '/subjects':
         return j({'subjects': [{'id': 1, 'code': 'MAT', 'name': 'Mathematics'}]});
       case '/branches':
@@ -114,6 +126,10 @@ void main() {
     'reading a course': (a) => CourseScreen(api: a, id: 4),
     'reading an event': (a) => EventScreen(api: a, id: 6),
     'sitting an exam': (a) => ExamScreen(api: a, id: 8),
+    'asking for a refund': (a) => AskScreen(api: a, kind: 'refund'),
+    'writing an announcement': (a) => ComposeScreen(api: a),
+    'issuing a card': (a) => IssueCardScreen(api: a),
+    'starting a cafeteria sale': (a) => NewSaleScreen(api: a),
   };
 
   for (final e in cases.entries) {
