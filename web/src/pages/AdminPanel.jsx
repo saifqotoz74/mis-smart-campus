@@ -1,5 +1,6 @@
 import React from 'react';
 import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { getBranch } from '../lib/api.js';
 
 const cap = (s) => t(String(s || '').replace(/_/g, ' '));
 
@@ -25,6 +26,10 @@ function Branches({ user }) {
 function Users({ user, onChange }) {
   const [n, setN] = React.useState(0), [err, setErr] = React.useState(''), [msg, setMsg] = React.useState(''), [k, setK] = React.useState(0), [pw, setPw] = React.useState(0);
   const st = useLoad(() => api('GET', '/users'), [n]);
+  // Global roles choose the branch a new user belongs to; everyone else is pinned to their own by the server.
+  const global = ['super_admin', 'executive'].includes(user.role);
+  const br = useLoad(() => api('GET', '/branches'), []);
+  const branches = (br.data && br.data.branches) || [];
   const roles = user.role === 'super_admin' ? ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'parent', 'student'] : ['principal', 'teacher', 'finance', 'parent', 'student'];
   const act = async (fn, ok) => { setErr(''); setMsg(''); try { await fn(); if (ok) setMsg(ok); setN((x) => x + 1); onChange(); } catch (e) { setErr(e.message); } };
   return (
@@ -44,11 +49,12 @@ function Users({ user, onChange }) {
             <Badge c={u.active ? 'ok' : 'bad'}>{u.active ? t('Active') : t('Disabled')}</Badge></div>
         ))}
           <h3>{t('Add user')}</h3>
-          <Form key={k} label="Create user" onSubmit={async (v) => { await api('POST', '/users', { name: v.name, username: v.username, password: v.password, role: v.role }); setMsg(t('User created.')); setK(k + 1); setN((x) => x + 1); onChange(); }}>
+          <Form key={k} label="Create user" onSubmit={async (v) => { const body = { name: v.name, username: v.username, password: v.password, role: v.role }; if (global && v.branch_id) body.branch_id = Number(v.branch_id); await api('POST', '/users', body); setMsg(t('User created.')); setK(k + 1); setN((x) => x + 1); onChange(); }}>
             <Field label="Name" name="name" required />
             <Field label="Username" name="username" required />
             <Field label="Password (8+)" name="password" type="password" required autoComplete="new-password" />
             <Field label="Role" name="role" options={roles.map((r) => [r, cap(r)])} />
+            {global && branches.length ? <Field label="Branch" name="branch_id" defaultValue={getBranch()} options={[['', t('Choose a branch')], ...branches.map((b) => [String(b.id), b.code + ' ' + b.name])]} /> : null}
           </Form></Card>
       )}</Screen>
     </div>
