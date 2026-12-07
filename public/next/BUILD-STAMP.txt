@@ -1,1 +1,0 @@
-v6 design system deploy: index.html + a/app.js + a/index.css (fonts inlined as woff2 data URIs). Trigger redeploy 2026-11-30.
