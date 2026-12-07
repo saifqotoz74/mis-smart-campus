@@ -29,7 +29,7 @@ export default function Home({ user }) {
         { on: students > 0 && marked === 0 && new Date().getHours() >= REGISTER_LATE_AFTER_HOUR && can('attendance'),
           line: t("Today's register is not marked yet."), href: '#/attendance', label: t('Mark attendance') },
         { on: watch.length > 0,
-          line: watch.length + ' ' + t('pupils to follow up'), href: '#/student/' + (watch[0] || {}).id, label: t('Open pupil') },
+          line: watch.length + ' ' + t('pupils to follow up'), to: 'watch', label: t('Review list') },
         { on: overdue > 0 && can('fees'),
           line: money(overdue) + ' ' + t('Overdue'), href: '#/fees?state=overdue', label: t('Open Fees') },
         { on: apps > 0 && can('admissions'),
@@ -38,7 +38,9 @@ export default function Home({ user }) {
       return (
         <div><h1>{t('Today')}</h1>
           {band
-            ? <section className="band"><div className="band-text"><div className="kicker">{t('Needs attention')}</div><p>{band.line}</p></div><a className="btn" href={band.href}>{band.label}</a></section>
+            ? <section className="band"><div className="band-text"><div className="kicker">{t('Needs attention')}</div><p>{band.line}</p></div>
+                {band.to ? <button className="btn" type="button" onClick={() => { const el = document.getElementById('needs-attention'); if (el) { el.scrollIntoView({ block: 'start' }); el.focus(); } }}>{band.label}</button>
+                  : <a className="btn" href={band.href}>{band.label}</a>}</section>
             : <section className="band calm"><p>{t('Nothing needs attention today.')}</p></section>}
           <div className="stats quiet">
             <Stat n={students} label="Active students" />
@@ -47,14 +49,14 @@ export default function Home({ user }) {
             {d.fees_outstanding_cents !== undefined ? <Stat n={money(d.fees_outstanding_cents)} label="Fees outstanding" /> : null}
             {d.open_applications !== undefined ? <Stat n={d.open_applications} label="Open applications" /> : null}
           </div>
-          {watch.length ? <Card><h2>{t('Needs attention')}</h2>
+          {watch.length ? <Card><h2 id="needs-attention" tabIndex={-1}>{t('Needs attention')}</h2>
             <p className="muted small">{t('How this is decided')}: {t(risk.data.rules)}</p>
             {watch.slice(0, 8).map((x) => (
               <div className="item" key={x.id}><div className="main">
                 <a className="t" href={'#/student/' + x.id}>{x.full_name}</a>
                 <div className="muted small">{x.class_name + ' · ' + x.absent_14d + ' ' + t('absent in 14 days') + ' · ' + x.rate + '% ' + t('in 30 days')}</div></div>
                 <span className="actions">
-                  <a className="btn alt" href={'#/student/' + x.id}>{t('Open pupil')}</a>
+                  <a className="btn" href={'#/student/' + x.id}>{t('Open pupil')}</a>
                   {can('attendance') ? <a className="btn alt" href="#/attendance">{t('Mark attendance')}</a> : null}
                 </span></div>
             ))}
