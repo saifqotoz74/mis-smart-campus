@@ -33,7 +33,7 @@ function LibDesk({ onDone }) {
       <h2>{t('Library desk')}</h2>
       {msg && <p className="ok" role="status">{msg}</p>}
       <h3>{t('Check out')}</h3>
-      <Form key={'o' + k} label="Check out" onSubmit={async (v) => {
+      <Form key={'o' + k} secondary label="Check out" onSubmit={async (v) => {
         const r = await api('POST', '/loans/checkout', { barcode: v.barcode.trim(), student_no: v.student_no.trim() });
         done(t('Checked out. Due') + ' ' + fmtDate(r.due_on));
       }}>
@@ -41,7 +41,7 @@ function LibDesk({ onDone }) {
         <Field label="Student number" name="student_no" required />
       </Form>
       <h3>{t('Return')}</h3>
-      <Form key={'r' + k} label="Return" onSubmit={async (v) => {
+      <Form key={'r' + k} secondary label="Return" onSubmit={async (v) => {
         const r = await api('POST', '/loans/return', { barcode: v.barcode.trim() });
         done(t('Returned.') + (r.fine_cents ? ' ' + t('Late') + ': ' + r.days_late + ' ' + t('days') + ', ' + t('fine') + ' ' + money(r.fine_cents) : '') + (r.reservation_ready ? ' ' + t('A reservation is now ready.') : ''));
       }}>
