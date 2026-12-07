@@ -338,6 +338,29 @@ Api fakeDriver(List<String> log) {
   return api;
 }
 
+/// The home dashboard. The figures are the ones the server sends, and each has a list behind it.
+Api fakeHome(String role, List<String> perms) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    if (p == '/dashboard') {
+      return j({
+        'day': '2026-12-07',
+        'students': 120,
+        'attendance_today': {'present': 100, 'absent': 4, 'late': 2},
+        // The server only sends the applications figure to a role that may read admissions.
+        if (perms.contains('admissions:read')) 'open_applications': 7,
+        'fees_outstanding_cents': 250000,
+        'fees_overdue_cents': 100000,
+      });
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  api.perms = perms;
+  return api;
+}
+
 void batch3() {
   test('payment amount check', () {
     expect(paymentProblem('10', 6000), null);
@@ -375,6 +398,28 @@ void batch3() {
     await t.tap(find.text('Sara'));
     await t.pumpAndSettle();
     expect(find.text('Record a payment'), findsNothing);
+  });
+
+  testWidgets('home: each figure opens the list behind it', (t) async {
+    final opened = <String>[];
+    await boot(t, HomeScreen(api: fakeHome('branch_admin', ['students:read', 'admissions:read', 'finance:read', 'attendance:read']), onOpen: opened.add), ar: false);
+    await t.tap(find.text('Open applications'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Fees outstanding'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Present today (marked)'));
+    await t.pumpAndSettle();
+    expect(opened, ['admissions', 'fees', 'attendance']);
+  });
+
+  testWidgets('home: a place the role cannot open is not offered', (t) async {
+    final opened = <String>[];
+    // A finance user may open fees but not admissions, and the server sends no applications figure.
+    await boot(t, HomeScreen(api: fakeHome('finance', ['finance:read', 'students:read']), onOpen: opened.add), ar: false);
+    expect(find.text('Open applications'), findsNothing);
+    await t.tap(find.text('Fees outstanding'));
+    await t.pumpAndSettle();
+    expect(opened, ['fees']);
   });
 
   testWidgets('driver: signs in on his own door, then logs a rider', (t) async {
