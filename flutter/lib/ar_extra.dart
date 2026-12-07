@@ -30,6 +30,9 @@ const Map<String, String> arExtra = {
   "Name or number": "الاسم أو الرقم",
   // The label of a destructive icon: the words live in the tooltip, and they say what it removes.
   "Remove this option": "إزالة هذا الخيار",
+  // The notifications empty state: what is missing, then where it comes from.
+  "No notifications yet.": "لا إشعارات بعد.",
+  "Announcements, fee reminders and messages from the school appear here.": "تظهر هنا إعلانات المدرسة وتنبيهات الرسوم والرسائل.",
   "The parent gets a message.": "سيصل ولي الأمر إشعار.",
   "Visit saved.": "تم حفظ الزيارة.",
   "Waiting for your teacher": "بانتظار المعلم",

@@ -308,7 +308,14 @@ void main() {
         for (final fragment in [ar ? 'رسوم الفصل' : 'Term 1', ar ? 'الفصل' : 'tuition', ar ? 'الصف' : 'Grade']) {
           expect(texts, isNot(contains(fragment)), reason: '"$fragment" is on screen on its own, $where');
         }
-        expect(_texts(t).any((x) => x.contains('·')), isTrue, reason: 'the separator is in the string but not on screen, $where');
+        // A middot belongs between two phrases: it is on screen when they share a line, and gone
+        // when the line breaks between them. Either way it never ends a line, which is what it did
+        // in Arabic at 1.6 («رسوم الفصل الأول ·» with the grade pushed down).
+        for (final x in _texts(t)) {
+          expect(x.trim().length > 1 && x.trim().endsWith('·'), isFalse, reason: 'a separator ends a line: "$x", $where');
+        }
+        final onOneLine = t.getRect(_findText(t, plan).first).top == t.getRect(_findText(t, grade).first).top;
+        expect(_texts(t).any((x) => x.trim() == '·'), onOneLine, reason: 'the separator and the line break disagree, $where');
         // One sentence, one size: the two phrases must not come out at different scales.
         final sizes = [for (final phrase in [plan, grade]) t.widget<Text>(_findText(t, phrase).first).style?.fontSize];
         expect(sizes.first, sizes.last, reason: 'the two phrases are set at different sizes ($sizes), $where');

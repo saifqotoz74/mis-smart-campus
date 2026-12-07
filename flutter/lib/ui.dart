@@ -84,14 +84,15 @@ class PhraseLine extends StatelessWidget {
     if (list.isEmpty) return const SizedBox.shrink();
     final base = DefaultTextStyle.of(context).style.merge(style);
     final scaler = MediaQuery.textScalerOf(context);
+    const gap = 6.0;
+    final dot = _width('·', base, scaler);
     return LayoutBuilder(builder: (c, box) {
       // One scale for the whole line. The widest phrase is what decides it: if that one fits, the
       // others do too, and if it does not, they all come down together.
       var scale = 1.0;
       if (box.maxWidth.isFinite && box.maxWidth > 0) {
-        for (var i = 0; i < list.length; i++) {
-          // Measured with the separator the phrase carries, so the guard below never has to step in.
-          final w = _width(i == list.length - 1 ? _solid(list[i]) : '${_solid(list[i])} ·', base, scaler);
+        for (final phrase in list) {
+          final w = _width(_solid(phrase), base, scaler);
           if (w > box.maxWidth && w > 0) {
             final f = box.maxWidth / w;
             if (f < scale) scale = f;
@@ -99,16 +100,41 @@ class PhraseLine extends StatelessWidget {
         }
       }
       final sized = base.copyWith(fontSize: (base.fontSize ?? 14) * scale);
-      return Wrap(spacing: 6, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        for (var i = 0; i < list.length; i++)
-          // ScaleDown is only a guard against a measurement that came out a hair short; at the size
-          // computed above it never has anything to do.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(i == list.length - 1 ? _solid(list[i]) : '${_solid(list[i])} ·', maxLines: 1, softWrap: false, style: sized),
-          ),
-      ]);
+      // Where the separator goes is decided here, not by the wrap: a middot belongs between two
+      // phrases, so it is only emitted when both of them land on the same line. Left to the wrap, it
+      // trailed the last phrase of a line and hung there («رسوم الفصل الأول ·» with nothing after it).
+      final widths = [for (final phrase in list) _width(_solid(phrase), sized, scaler)];
+      final keepsDot = List<bool>.filled(list.length, false);
+      if (box.maxWidth.isFinite && box.maxWidth > 0) {
+        // Running the same packing the wrap will do: from the end of the previous phrase to the end
+        // of this one is gap + dot + gap + width when the dot is kept.
+        var x = widths[0];
+        for (var i = 1; i < list.length; i++) {
+          final need = gap + dot + gap + widths[i];
+          if (x + need <= box.maxWidth) {
+            keepsDot[i] = true;
+            x += need;
+          } else {
+            x = widths[i];
+          }
+        }
+      } else {
+        for (var i = 1; i < list.length; i++) {
+          keepsDot[i] = true;
+        }
+      }
+      final children = <Widget>[];
+      for (var i = 0; i < list.length; i++) {
+        if (keepsDot[i]) children.add(Text('·', style: sized));
+        // ScaleDown is only a guard against a measurement that came out a hair short; at the size
+        // computed above it never has anything to do.
+        children.add(FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(_solid(list[i]), maxLines: 1, softWrap: false, style: sized),
+        ));
+      }
+      return Wrap(spacing: gap, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: children);
     });
   }
 }
@@ -427,11 +453,15 @@ class ErrorBox extends StatelessWidget {
 /// It scrolls when the space is shorter than the words, so a 1.6 system text on a short tab wraps
 /// instead of overflowing.
 class EmptyBox extends StatelessWidget {
-  const EmptyBox({super.key, required this.icon, required this.text, this.actionLabel, this.onAction, this.actionIcon, this.onClear, this.clearLabel});
+  const EmptyBox({super.key, required this.icon, required this.text, this.detail, this.actionLabel, this.onAction, this.actionIcon, this.onClear, this.clearLabel});
   final IconData icon;
 
   /// What is missing, in one sentence.
   final String text;
+
+  /// Where the thing comes from, or what the reader can do about it, when the screen has no action
+  /// to offer. An empty state that stops at "no notifications yet" leaves the reader with nothing.
+  final String? detail;
   final String? actionLabel;
   final VoidCallback? onAction;
   final IconData? actionIcon;
@@ -446,6 +476,10 @@ class EmptyBox extends StatelessWidget {
       Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
       const SizedBox(height: 16),
       ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink2))),
+      if (detail != null) ...[
+        const SizedBox(height: 8),
+        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(detail!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ink3))),
+      ],
       if (onClear != null) ...[const SizedBox(height: 16), SecondaryAction(clearLabel ?? t('Show everything'), onPressed: onClear, icon: const Icon(Icons.close))],
       if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), PrimaryAction(t(actionLabel!), onPressed: onAction, icon: actionIcon == null ? null : Icon(actionIcon))],
     ]);
@@ -703,13 +737,14 @@ class ChipBand extends StatefulWidget {
   State<ChipBand> createState() => _ChipBandState();
 }
 
-/// The key on the edge cue. A test asks for it by name: a band with more chips past the edge has to
-/// say so, and a band that fits has to stay quiet.
+/// The keys on the two edge cues. A test asks for them by name: a band with more chips past an edge
+/// has to say so, and a band that fits, or is scrolled to that end, has to stay quiet.
 const bandMoreKey = Key('chip-band-more');
+const bandStartKey = Key('chip-band-start');
 
 class _ChipBandState extends State<ChipBand> {
   final _scroll = ScrollController();
-  bool _more = false;
+  bool _more = false, _before = false;
 
   @override
   void initState() {
@@ -733,8 +768,15 @@ class _ChipBandState extends State<ChipBand> {
   void _measure() {
     if (!mounted || !_scroll.hasClients) return;
     final p = _scroll.position;
+    // Each edge speaks for itself: the trailing one while there is more past it, the leading one
+    // once the first chips have scrolled away. A band with a hard-clipped chip on one side and a cue
+    // on the other reads as if the clipped side were the beginning of the list.
     final more = (p.maxScrollExtent - p.pixels) > 0.5;
-    if (more != _more) setState(() => _more = more);
+    final before = p.pixels > 0.5;
+    if (more != _more || before != _before) setState(() {
+      _more = more;
+      _before = before;
+    });
   }
 
   @override
@@ -753,8 +795,8 @@ class _ChipBandState extends State<ChipBand> {
               child: Row(children: [for (var i = 0; i < widget.children.length; i++) ...[if (i > 0) const SizedBox(width: 8), widget.children[i]]]),
             ),
           ),
-          if (_more)
-            PositionedDirectional(end: 0, top: 0, bottom: 0, child: _BandEdge(key: bandMoreKey, rtl: Directionality.of(context) == TextDirection.rtl)),
+          if (_before) PositionedDirectional(start: 0, top: 0, bottom: 0, child: _BandEdge(key: bandStartKey, atStart: true, rtl: Directionality.of(context) == TextDirection.rtl)),
+          if (_more) PositionedDirectional(end: 0, top: 0, bottom: 0, child: _BandEdge(key: bandMoreKey, atStart: false, rtl: Directionality.of(context) == TextDirection.rtl)),
         ]),
       );
 }
@@ -763,27 +805,38 @@ class _ChipBandState extends State<ChipBand> {
 /// so the last chip cut at the screen edge reads as "there is more" instead of as a broken layout.
 /// It says nothing when everything fits, and it fades out once the band is scrolled to its end.
 class _BandEdge extends StatelessWidget {
-  const _BandEdge({super.key, required this.rtl});
+  const _BandEdge({super.key, required this.rtl, required this.atStart});
   final bool rtl;
+
+  /// True for the reading-start edge, false for the far one. In Arabic the start is on the right.
+  final bool atStart;
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: 1,
-          duration: const Duration(milliseconds: 120),
-          child: Container(
-            width: 34,
-            alignment: AlignmentDirectional.centerEnd,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: rtl ? Alignment.centerRight : Alignment.centerLeft,
-                end: rtl ? Alignment.centerLeft : Alignment.centerRight,
-                colors: [cardColor.withValues(alpha: 0), cardColor],
-              ),
-            ),
-            child: Icon(forwardChevron, size: 16, color: ink3),
+  Widget build(BuildContext context) {
+    final outer = atStart == rtl ? Alignment.centerRight : Alignment.centerLeft;
+    final inner = atStart == rtl ? Alignment.centerLeft : Alignment.centerRight;
+    // Which way the chevron points is decided by the edge, not by the language: both go through
+    // DirectionalIcon, so the mirroring for Arabic is still ui.dart's to decide.
+    Widget glyph;
+    if (atStart) {
+      glyph = DirectionalIcon(backChevron, size: 16, color: ink3);
+    } else {
+      glyph = DirectionalIcon(forwardChevron, size: 16, color: ink3);
+    }
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: 1,
+        duration: const Duration(milliseconds: 120),
+        child: Container(
+          width: 34,
+          alignment: AlignmentDirectional.center,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: outer, end: inner, colors: [cardColor, cardColor.withValues(alpha: 0)]),
           ),
+          child: glyph,
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// A label and the value that belongs to it: the label small and quiet, an explicit 8 gap, then the

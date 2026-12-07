@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:mis_campus/api.dart';
 import 'package:mis_campus/i18n.dart';
 import 'package:mis_campus/screens/fees.dart';
+import 'package:mis_campus/screens/notifications.dart';
 import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
@@ -51,6 +52,10 @@ Api rigApi(String role) {
         ]});
       case '/my/transport':
         return j({'children': [{'student': {'id': 7}, 'route': {'name': 'Route A', 'stop': 'Gate', 'pickup_time': '07:00'}, 'today': []}]});
+      case '/notifications':
+        return j({'unread': 0, 'notifications': []});
+      case '/my/alerts':
+        return j({'alerts': []});
       case '/my/health':
         return j({'children': [{'student': {'id': 7}, 'profile': {}, 'overdue': 0}]});
     }
@@ -94,6 +99,17 @@ void main() {
         final past = last.right > band.right + 0.5 || last.left < band.left - 0.5;
         expect(find.byKey(bandMoreKey), past ? findsOneWidget : findsNothing,
             reason: 'the cue and the band disagree at ${scale}x (ar=$ar): band $band, last chip $last, cue ${find.byKey(bandMoreKey).evaluate().length}');
+        expect(find.byKey(bandStartKey), findsNothing, reason: 'a band at its start shows a leading cue at ${scale}x (ar=$ar)');
+        if (past) {
+          // Scrolled to the far end, the cue swaps sides: the chips that scrolled off now have the
+          // fade and the chevron, and the far edge has neither.
+          final bandScroll = t.state<ScrollableState>(find.descendant(of: find.byType(ChipBand), matching: find.byType(Scrollable)));
+          bandScroll.position.jumpTo(bandScroll.position.maxScrollExtent);
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull, reason: 'dragging the band at ${scale}x (ar=$ar)');
+          expect(find.byKey(bandStartKey), findsOneWidget, reason: 'no leading cue after scrolling at ${scale}x (ar=$ar)');
+          expect(find.byKey(bandMoreKey), findsNothing, reason: 'the trailing cue is still there at the end of the band at ${scale}x (ar=$ar)');
+        }
         await t.pumpWidget(const SizedBox());
         await t.pumpAndSettle();
       }
@@ -122,6 +138,42 @@ void main() {
         expect(t.takeException(), isNull, reason: 'the invoice header at ${scale}x (ar=$ar)');
         final cut = cutShort(t);
         expect(cut, isEmpty, reason: 'the invoice header cut something short at ${scale}x (ar=$ar): ${cut.join('; ')}');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  // The card's meta line joined two phrases with a middot that trailed the first one, so when Arabic
+  // wrapped between them the line ended with a separator and nothing after it.
+  testWidgets('a fee card never ends a line with the separator, at 1.3x and 1.6x', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      for (final ar in [true, false]) {
+        await boot(t, FeesScreen(api: rigApi('finance')), ar: ar, scale: scale);
+        expect(t.takeException(), isNull, reason: 'the fees screen at ${scale}x (ar=$ar)');
+        for (final w in t.widgetList<Text>(find.byType(Text, skipOffstage: false))) {
+          final data = (w.data ?? '').trim();
+          expect(data.length > 1 && data.endsWith('·'), isFalse, reason: 'a line ends with a separator at ${scale}x (ar=$ar): "$data"');
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  // An empty state says what is missing and what to do about it. "You have no notification yet."
+  // was one bare sentence with a plural nobody says, and the screen has no action to offer, so the
+  // second line is where the thing comes from.
+  testWidgets('the notifications empty state says what is missing and where it comes from', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      for (final ar in [false, true]) {
+        await boot(t, NotificationsScreen(api: rigApi('parent')), ar: ar, scale: scale);
+        expect(t.takeException(), isNull, reason: 'the notifications empty state at ${scale}x (ar=$ar)');
+        expect(find.text(I18n.i.tr('No notifications yet.')), findsOneWidget, reason: 'the first line is missing at ${scale}x (ar=$ar)');
+        expect(find.text(I18n.i.tr('Announcements, fee reminders and messages from the school appear here.')), findsOneWidget,
+            reason: 'the second line is missing at ${scale}x (ar=$ar)');
+        final cut = cutShort(t);
+        expect(cut, isEmpty, reason: 'the empty state cut something short at ${scale}x (ar=$ar): ${cut.join('; ')}');
         await t.pumpWidget(const SizedBox());
         await t.pumpAndSettle();
       }

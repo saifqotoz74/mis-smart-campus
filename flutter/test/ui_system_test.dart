@@ -126,6 +126,35 @@ final screens = <String, ScreenBuilder>{
 };
 
 void main() {
+  // The notifications header is reached only by the bell, so the rig cannot open it by URL. This is
+  // the header itself: a trailing action with a long label at 1.6 may take at most 60% of the row,
+  // and its own words wrap inside that instead of pushing the row past the screen edge.
+  testWidgets('a section header action with a long label stays inside its share of the row', (t) async {
+    for (final ar in [false, true]) {
+      SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+      await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+      await t.binding.setSurfaceSize(const Size(360, 800));
+      for (final scale in [1.3, 1.6]) {
+        await t.pumpWidget(MaterialApp(
+          theme: realFontTheme(I18n.i.ar),
+          builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: ch!),
+          home: Scaffold(
+            body: SectionTitle('Latest', trailing: TextButton(onPressed: () {}, child: const Text('Mark all read'))),
+          ),
+        ));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: 'the header overflowed at ${scale}x (ar=$ar)');
+        final row = t.getRect(find.byType(Row).first);
+        final action = t.getRect(find.byType(TextButton));
+        expect(action.width, lessThanOrEqualTo(row.width * 0.6 + 1), reason: 'the action took more than its share at ${scale}x (ar=$ar): $action in $row');
+        expect(t.getRect(find.text('Latest')).width, greaterThan(0), reason: 'the title was squeezed to nothing at ${scale}x (ar=$ar)');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+
   // The real fonts are loaded once, before any tree is built: loading them inside a test schedules
   // a system-fonts relayout after the tree is gone.
   setUpAll(loadRealFonts);
