@@ -42,7 +42,7 @@ function Users({ user, onChange }) {
             <div className="muted small">{[u.username, cap(u.role), u.branch_code].filter(Boolean).join(' · ')}</div>
             {u.id !== user.id && (
               <div className="actions">
-                <button type="button" className="btn alt" onClick={() => { if (u.active && !window.confirm(t('Disable') + ' ' + u.name + '? ' + t('They will be signed out and cannot sign in until you enable them again.'))) return; act(() => api('PATCH', '/users/' + u.id, { active: u.active ? 0 : 1 }), u.active ? t('Disabled') : t('Enabled')); }}>{u.active ? t('Disable') : t('Enable')}</button>
+                <button type="button" className={'btn ' + (u.active ? 'danger' : 'alt')} onClick={() => { if (u.active && !window.confirm(t('Disable') + ' ' + u.name + '? ' + t('They will be signed out and cannot sign in until you enable them again.'))) return; act(() => api('PATCH', '/users/' + u.id, { active: u.active ? 0 : 1 }), u.active ? t('Disabled') : t('Enabled')); }}>{u.active ? t('Disable') : t('Enable')}</button>
                 <button type="button" className="btn alt" onClick={() => { const p = window.prompt(t('New password (8 or more characters) for') + ' ' + u.name); if (p) act(() => api('PATCH', '/users/' + u.id, { password: p }), t('Password changed. They were signed out.')); }}>{t('Reset password')}</button>
               </div>
             )}</div>

@@ -19,6 +19,7 @@
   --ok: #176A41; --ok1: #DDF0E4; --ok-bg: #DDF0E4;
   --warn: #8A5A00; --warn-bg: #FBEBC6;
   --bad: #B84A2F; --bad-bg: #F7DDD4;
+  --danger: #8E3A24; --danger-bg: #F7DDD4;
   --r: 14px;
   --shadow: 0 1px 2px rgba(23,34,31,.05), 0 10px 26px -12px rgba(23,34,31,.12);
   --ring: 0 0 0 3px rgba(14,101,86,.18);
@@ -71,7 +72,11 @@ main { padding: 30px 36px 70px; max-width: 1040px; width: 100%; animation: rise 
 .btn.alt { background: var(--g1); color: var(--g8); border: 0; }
 .btn.alt:hover { background: #C8E0D6; }
 .btn.sm { min-height: 44px; padding: 6px 14px; font-size: 13px; }
-.btn.danger { background: var(--ter1); color: var(--ter); border: 0; }
+/* Destructive action token. A destructive action never shares weight or position
+   with a routine one: it sits apart from the routine run, it says what it
+   destroys, and it carries the danger fill (the overdue family) with text one
+   step darker, so it reads as something you press rather than a status you read. */
+.btn.danger { background: var(--danger-bg); color: var(--danger); border: 0; }
 .btn[disabled] { opacity: .5; cursor: default; }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
 label { display: block; font-size: 13px; color: var(--ink2); margin-bottom: 4px; font-weight: 500; }
@@ -269,6 +274,8 @@ main:focus { outline: none; }
 }
 
 .row.chips { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 6px; }
+.row.acts { gap: 16px; margin: 8px 0 4px; }
+.btn.danger:hover { background: #F2CDC2; }
 .row.chips .btn { flex: 0 0 auto; padding: 8px 14px; }
 /* On a phone the fee filters wrap instead of pushing the last one off the edge with nothing to say it is there. */
 @media (max-width: 760px) { .row.chips { flex-wrap: wrap; overflow-x: visible; } }

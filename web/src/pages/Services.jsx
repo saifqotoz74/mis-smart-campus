@@ -34,8 +34,8 @@ function RouteDetail({ id }) {
           <Card>{d.riders.length ? d.riders.map((r) => (
             <div className="item" key={r.id}><div className="main"><span className="t">{r.full_name}</span>
               <div className="muted small">{[r.student_no, r.stop, r.today].filter(Boolean).join(' · ')}</div>
-              <p>{[['boarded', 'Boarded'], ['dropped_off', 'Dropped off'], ['absent', 'Absent']].map(([k, l]) => <button key={k} className="btn alt" type="button" onClick={() => act(async () => { await api('POST', '/transport/log', { student_id: r.id, kind: k }); setMsg(r.full_name + ': ' + t(l) + '. ' + t('Parents were notified.')); })}>{t(l)}</button>)}
-                <button className="btn alt" type="button" onClick={() => { if (window.confirm(t('Remove from this bus?'))) act(() => api('DELETE', '/transport/riders/' + r.id)); }}>{t('Remove')}</button></p></div></div>
+              <div className="row acts"><span className="actions">{[['boarded', 'Boarded'], ['dropped_off', 'Dropped off'], ['absent', 'Absent']].map(([k, l]) => <button key={k} className="btn alt" type="button" onClick={() => act(async () => { await api('POST', '/transport/log', { student_id: r.id, kind: k }); setMsg(r.full_name + ': ' + t(l) + '. ' + t('Parents were notified.')); })}>{t(l)}</button>)}</span>
+                <button className="btn danger" type="button" onClick={() => { if (window.confirm(t('Remove from this bus?'))) act(() => api('DELETE', '/transport/riders/' + r.id)); }}>{t('Remove from route')}</button></div></div></div>
           )) : <p className="muted">{t('No riders yet.')}</p>}
             {d.stops.length ? (
               <Form label="Add rider" onSubmit={async (v) => { const s = await findStudent(v.student_no); await api('POST', '/transport/riders', { student_id: s.id, route_id: Number(id), stop_id: Number(v.stop_id) }); bump(); }}>
@@ -197,7 +197,7 @@ export function Chat({ parts }) {
         <Card>{d.threads.length ? d.threads.map((m) => (
           <div className="item" key={m.id}><Avatar name={m.other} /><div className="main"><a className="t" href={'#/chat/' + m.id}>{m.other + ' · ' + m.student}</a>
             <div className="muted small">{m.last || ''}</div></div></div>
-        )) : <p className="muted">{t('No conversations yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No conversations yet. One opens when a parent or a teacher starts it.')}</p>}</Card>
       )}</Screen>
     </div>
   );

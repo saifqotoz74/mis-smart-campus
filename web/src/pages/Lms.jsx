@@ -4,7 +4,7 @@ import ExamTake from './ExamTake.jsx';
 import CourseDetail from './CourseDetail.jsx';
 import { api, useLoad, Screen, Card, Badge, Form, Field, t, fmtDate } from '../ui.jsx';
 
-export function Courses({ parts }) {
+export function Courses({ parts, user }) {
   if (parts && parts[1] === 'quiz' && parts[2]) return <LmsQuiz id={parts[2]} />;
   if (parts && parts[1] && parts[1] !== 'quiz' && parts[1] !== 'c') return <CourseDetail id={parts[1]} />;
   const st = useLoad(() => api('GET', '/lms/courses'), []);
@@ -17,7 +17,7 @@ export function Courses({ parts }) {
               <span className="muted small">{[c.subject_name, c.class_name].filter(Boolean).join(' · ')}</span>
               <span className="muted small">{[c.lessons !== undefined && c.lessons + ' ' + t('lessons'), c.learners !== undefined && c.learners + ' ' + t('learners')].filter(Boolean).join(' · ')}</span>
               {c.avg_progress !== null && c.avg_progress !== undefined ? <div className="pbar"><div style={{ width: c.avg_progress + '%' }} /></div> : null}
-              {c.status && c.status !== 'published' ? <Badge>{c.status}</Badge> : null}</div></a>))}</div> : <Card><p className="muted">{t('No courses yet.')}</p></Card>
+              {c.status && c.status !== 'published' ? <Badge>{c.status}</Badge> : null}</div></a>))}</div> : <Card><p className="muted">{user && user.role === 'student' ? t('You are not enrolled in a course yet. Your courses appear here once a teacher adds you.') : t('You have no courses yet. They appear here once they are set up for your classes.')}</p></Card>
       )}</Screen>
     </div>
   );

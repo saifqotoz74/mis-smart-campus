@@ -102,7 +102,7 @@ export function Portal() {
           <h3>{t('Fees')}</h3>
           <Card>{c.invoices.length ? c.invoices.map((i) => <InvoiceRow key={i.id} i={{ ...i, student_name: '' }} />) : <p className="muted">{t('No invoices.')}</p>}</Card>
         </div>
-      )) : <p className="muted">{t('No children linked.')}</p>)}</Screen>
+      )) : <p className="muted">{t('No children are linked to your account yet. Ask the school office to link them.')}</p>)}</Screen>
     </div>
   );
 }

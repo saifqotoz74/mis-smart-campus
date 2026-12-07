@@ -748,6 +748,11 @@
   "Mark attendance": "رصد الحضور",
   "Open pupil": "فتح الطالب",
   "Review list": "عرض القائمة",
-  "This page shows a student their own loans and reservations.": "هذه الصفحة تعرض للطالب استعاراته وحجوزاته.",
-  "Open the library": "فتح المكتبة"
+  "This page shows a student their own loans and reservations.": "هذه الصفحة تعرض للطالب إعاراته وحجوزاته.",
+  "Open the library": "فتح المكتبة",
+  "Remove from route": "إزالة من المسار",
+  "You are not enrolled in a course yet. Your courses appear here once a teacher adds you.": "لم تُسجّل في أي مقرر بعد. تظهر مقرراتك هنا بعد أن يضيفك المعلم.",
+  "You have no courses yet. They appear here once they are set up for your classes.": "ليس لديك مقررات بعد. تظهر هنا بعد إعدادها لفصولك.",
+  "No conversations yet. One opens when a parent or a teacher starts it.": "لا محادثات بعد. تُفتح المحادثة عندما يبدأها ولي أمر أو معلم.",
+  "No children are linked to your account yet. Ask the school office to link them.": "لم يُربط أي طفل بحسابك بعد. اطلب من مكتب المدرسة ربطهم."
 }
