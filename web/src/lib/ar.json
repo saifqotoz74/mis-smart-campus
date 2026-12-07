@@ -778,5 +778,7 @@
   "No subjects yet. Subjects are shared by every class in the school.": "لا توجد مواد بعد. المواد مشتركة بين صفوف المدرسة.",
   "No cards yet. A card is issued against a student record.": "لا توجد بطاقات بعد. تُصدر البطاقة على سجل الطالب.",
   "No stops yet. Add the first stop for this route with the form below.": "لا توجد مواقف بعد. أضف أول موقف للخط بالنموذج أدناه.",
-  "No applications yet. An application appears here once a family submits it.": "لا توجد طلبات تقديم بعد. يظهر طلب الأسرة هنا بعد تقديمه."
+  "No applications yet. An application appears here once a family submits it.": "لا توجد طلبات تقديم بعد. يظهر طلب الأسرة هنا بعد تقديمه.",
+  "Boarded": "صعد الحافلة",
+  "Dropped off": "نزل من الحافلة"
 }
