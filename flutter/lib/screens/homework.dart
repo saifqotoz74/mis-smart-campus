@@ -138,7 +138,7 @@ class _HandInState extends State<_HandIn> {
         if (!graded) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: busy ? null : attach, icon: const Icon(Icons.attach_file), label: Text(file == null ? t('Attach a file') : '${file!['file_name']}')),
-          if (file != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => setState(() => file = null), child: Text(t('Remove the file')))),
+          if (file != null) Align(alignment: AlignmentDirectional.centerStart, child: DestructiveAction(t('Remove the file'), icon: Icons.close, onPressed: () => setState(() => file = null))),
           const SizedBox(height: 8),
           PrimaryAction(h['submitted_at'] != null ? t('Hand in again') : t('Hand in'), onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const DirectionalIcon(Icons.send), expand: true),
           const SizedBox(height: 8),

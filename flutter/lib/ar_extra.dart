@@ -28,6 +28,8 @@ const Map<String, String> arExtra = {
   // The field label under a magnifier icon. The longer sentence above is a heading, and it wraps;
   // inside the field the label is one line, so at 1.6 it was cut ("Search name or numb…").
   "Name or number": "الاسم أو الرقم",
+  // The label of a destructive icon: the words live in the tooltip, and they say what it removes.
+  "Remove this option": "إزالة هذا الخيار",
   "The parent gets a message.": "سيصل ولي الأمر إشعار.",
   "Visit saved.": "تم حفظ الزيارة.",
   "Waiting for your teacher": "بانتظار المعلم",

@@ -514,23 +514,57 @@ class SecondaryAction extends StatelessWidget {
 /// A destructive action: outlined in the danger colour, on its own line, with the consequence in
 /// words under it when there is one. It is never the filled button a thumb lands on out of habit, and
 /// it is never next to the primary as an equal.
+/// The ink of a destructive action: the overdue badge's pale red, with the text a step darker than
+/// [badColor] so it is readable on its own tint.
+const destructiveInk = Color(0xFF7A2A17);
+
+/// A destructive action: it takes something away.
+///
+/// The rule for this token is that a destructive action never shares weight or position with a
+/// routine one. It is never the filled action of a region, never the same style as the buttons on
+/// either side of it, and it never sits as a peer in a run of identical buttons; where it has to
+/// share a region, it goes under a divider ([ActionBar.destructive]). Its label says what it
+/// removes, not just "Remove". It wears the overdue badge's pale red with the text a step darker, so
+/// it is recognisable before it is read.
+///
+/// Nothing here confirms for you: a screen that removes something a person cannot put back asks
+/// first with confirm(); a screen where the action is undone by adding the thing again does not.
 class DestructiveAction extends StatelessWidget {
-  const DestructiveAction(this.label, {super.key, required this.onPressed, this.icon, this.hint, this.expand = false});
+  const DestructiveAction(this.label, {super.key, required this.onPressed, this.icon, this.hint, this.compact = false, this.expand = false});
   final String label;
   final VoidCallback? onPressed;
-  final Widget? icon;
+  final IconData? icon;
 
   /// What happens that cannot be taken back, in one short sentence.
   final String? hint;
+
+  /// Icon size, for a row that already holds the field the action belongs to. The label becomes the
+  /// tooltip, so the words are still there for anyone who needs them.
+  final bool compact;
+
   final bool expand;
 
-  static ButtonStyle get style => OutlinedButton.styleFrom(foregroundColor: badColor, side: const BorderSide(color: badColor, width: 1.5), minimumSize: const Size(0, 48));
+  static ButtonStyle get style => TextButton.styleFrom(
+        foregroundColor: destructiveInk,
+        backgroundColor: badTint,
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rButton), side: BorderSide(color: badColor.withValues(alpha: 0.35))),
+      );
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return IconButton(
+        tooltip: label,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(foregroundColor: destructiveInk, backgroundColor: badTint),
+        icon: DirectionalIcon(icon ?? Icons.delete_outline, size: 20),
+      );
+    }
     final b = icon == null
-        ? OutlinedButton(style: style, onPressed: onPressed, child: Text(label))
-        : OutlinedButton.icon(style: style, onPressed: onPressed, icon: icon!, label: Text(label));
+        ? TextButton(style: style, onPressed: onPressed, child: Text(label))
+        : TextButton.icon(style: style, onPressed: onPressed, icon: DirectionalIcon(icon!, size: 18), label: Text(label));
     final row = expand ? SizedBox(width: double.infinity, child: b) : b;
     if (hint == null) return row;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

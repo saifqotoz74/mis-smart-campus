@@ -104,9 +104,10 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
                         Radio<int>(value: i),
                         Expanded(child: TextField(controller: opts[i], maxLength: 200, decoration: InputDecoration(labelText: '${t('Option')} ${i + 1}', filled: true, fillColor: cardColor, counterText: ''))),
                         if (opts.length > 2)
-                          IconButton(
-                            tooltip: t('Remove'),
-                            icon: const Icon(Icons.close),
+                          DestructiveAction(
+                            t('Remove this option'),
+                            compact: true,
+                            icon: Icons.close,
                             onPressed: () => setState(() {
                               opts.removeAt(i).dispose();
                               if (correct == i) {
