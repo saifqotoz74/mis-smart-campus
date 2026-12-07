@@ -36,6 +36,7 @@ function Scores({ id }) {
 }
 
 function List({ cls, setCls }) {
+  const classLabel = useClassLabel();
   const cl = useLoad(() => api('GET', '/classes?current=1'), []);
   const as = useLoad(() => (cls ? api('GET', '/classes/' + cls + '/assessments') : Promise.resolve({ assessments: [] })), [cls]);
   return (
@@ -56,7 +57,6 @@ function List({ cls, setCls }) {
 }
 
 export default function Grades({ parts, query }) {
-  const classLabel = useClassLabel();
   const [cls, setCls] = useState(query.get('class') || '');
   if (parts[1]) return <Scores id={parts[1]} />;
   return <List cls={cls} setCls={setCls} />;

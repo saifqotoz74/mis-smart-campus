@@ -5,6 +5,7 @@ const FLOW = { submitted: ['review', 'rejected'], review: ['interview', 'accepte
 const cap = (s) => t(s[0].toUpperCase() + s.slice(1));
 
 function Enroll({ a, onDone }) {
+  const classLabel = useClassLabel();
   const cl = useLoad(() => api('GET', '/classes?year_id=' + a.year_id), [a.id]);
   return (
     <Screen state={cl}>{(d) => {
@@ -26,7 +27,6 @@ function Enroll({ a, onDone }) {
 
 // One application: details, move it along the admissions flow, enroll when accepted.
 export default function ApplicationDetail({ id }) {
-  const classLabel = useClassLabel();
   const [n, setN] = useState(0);
   const st = useLoad(() => api('GET', '/applications/' + encodeURIComponent(id)), [id, n]);
   return (

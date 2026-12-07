@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Form, Field, t, fmtDate, Phrase } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Form, Field, t, fmtDate, fmtRange, Phrase } from '../ui.jsx';
 import { setSession } from '../lib/api.js';
 
 export function Account({ user }) {
