@@ -1980,7 +1980,9 @@ Api fake18(String role, List<String> log, {String status = 'draft'}) {
     if (r.method != 'GET') return j({'ok': true});
     if (p == '/payroll') return j({'runs': [{'id': 2, 'month': '2026-10', 'status': status, 'slips': 1, 'total_net_cents': 800000}]});
     if (p == '/payroll/2') return j({'run': {'id': 2, 'month': '2026-10', 'status': status}, 'payslips': [{'id': 5, 'full_name': 'Hana', 'base_cents': 900000, 'allowances_cents': 0, 'deductions_cents': 100000, 'unpaid_days': 0, 'net_cents': 800000}]});
-    if (p == '/export/students') return j({'csv': 'a,b\n1,2\n3,4\n', 'filename': 'students.csv'});
+    // The server sends a CSV document as text/csv, not JSON. The fake has to do the same or the
+    // screen is only tested against a shape the server never produces.
+    if (p == '/export/students') return http.Response('\ufeffa,b\r\n1,2\r\n3,4\r\n', 200, headers: {'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="students.csv"'});
     if (p == '/export/invoices') return j({'error': 'Your role cannot export this'}, 403);
     if (p == '/lms/quizzes/3/grading') return j({'quiz': {'id': 3, 'title': 'Q1'}, 'pending': 1, 'answers': [
       {'attempt_id': 8, 'question_id': 21, 'answer': 'Because of gravity', 'score': null, 'feedback': '', 'text': 'Why do things fall?', 'points': 5, 'model_answer': 'Gravity', 'full_name': 'Omar'},
@@ -2064,7 +2066,7 @@ void batch18() {
     await t.tap(find.text('Copy'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
-    expect(copied, 'a,b\n1,2\n3,4\n');
+    expect(copied, '\ufeffa,b\r\n1,2\r\n3,4\r\n');
     expect(find.text('Copied.'), findsOneWidget);
   });
 

@@ -91,6 +91,14 @@ class Api {
       throw ApiError('Session ended. Please sign in again.', 401);
     }
     if (res.statusCode >= 400) throw ApiError((j is Map ? j['error'] : null)?.toString() ?? 'Request failed (${res.statusCode})', res.statusCode);
+    // A CSV document arrives as text/csv, so it does not parse as JSON and the body was dropped:
+    // every export and every report card reached the screen as an empty map and said there was
+    // nothing to export. Hand it over as the csv field the export screens read.
+    if ('${res.headers['content-type'] ?? ''}'.contains('text/csv')) {
+      // utf8.decode drops the byte-order mark the server writes so Excel reads Arabic, so put it back.
+      final body = utf8.decode(res.bodyBytes);
+      return {'csv': body.startsWith('\ufeff') ? body : '\ufeff' + body};
+    }
     return j;
   }
 
