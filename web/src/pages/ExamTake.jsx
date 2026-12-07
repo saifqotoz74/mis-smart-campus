@@ -25,7 +25,7 @@ export default function ExamTake({ id }) {
       {st.error ? (
         <div>
           <h1>{notOpen ? t('No open exam') : t('This exam is not available right now.')}</h1>
-          <Card><p>{notOpen ? t('There is no open exam for you right now. An exam appears here while it is open for your class.') : t('Nothing to show here yet. Try again later, or open My exams for the ones you can sit.')}</p>
+          <Card><p>{notOpen ? t('There is no open exam for you right now. An exam appears here while it is open for your class.') : t('Nothing to show here right now. Try again later, or open My exams for the ones you can sit.')}</p>
             {notOpen ? null : <button className="btn alt" type="button" onClick={st.reload}>{t('Try again')}</button>}</Card>
         </div>
       ) : (
