@@ -13,7 +13,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mis_campus/api.dart';
 import 'package:mis_campus/i18n.dart';
-import 'package:mis_campus/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'real_fonts.dart';

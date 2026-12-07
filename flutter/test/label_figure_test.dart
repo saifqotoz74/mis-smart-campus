@@ -19,7 +19,6 @@ import 'package:mis_campus/screens/portal.dart';
 import 'package:mis_campus/screens/procure.dart';
 import 'package:mis_campus/screens/smartid.dart';
 import 'package:mis_campus/screens/student_detail.dart';
-import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

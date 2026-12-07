@@ -14,7 +14,6 @@ import 'package:mis_campus/i18n.dart';
 import 'package:mis_campus/screens/fees.dart';
 import 'package:mis_campus/screens/notifications.dart';
 import 'package:mis_campus/screens/portal.dart';
-import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
