@@ -49,12 +49,12 @@ function Users({ user, onChange }) {
             <Badge c={u.active ? 'ok' : 'bad'}>{u.active ? t('Active') : t('Disabled')}</Badge></div>
         ))}
           <h3>{t('Add user')}</h3>
-          <Form key={k} label="Create user" onSubmit={async (v) => { const body = { name: v.name, username: v.username, password: v.password, role: v.role }; if (global && v.branch_id) body.branch_id = Number(v.branch_id); await api('POST', '/users', body); setMsg(t('User created.')); setK(k + 1); setN((x) => x + 1); onChange(); }}>
+          <Form key={k} label="Create user" onSubmit={async (v) => { if (!v.role) throw new Error(t('Choose a role')); if (global && !v.branch_id) throw new Error(t('Choose a branch')); const body = { name: v.name, username: v.username, password: v.password, role: v.role }; if (global && v.branch_id) body.branch_id = Number(v.branch_id); await api('POST', '/users', body); setMsg(t('User created.')); setK(k + 1); setN((x) => x + 1); onChange(); }}>
             <Field label="Name" name="name" required />
             <Field label="Username" name="username" required />
             <Field label="Password (8+)" name="password" type="password" required autoComplete="new-password" />
-            <Field label="Role" name="role" options={roles.map((r) => [r, cap(r)])} />
-            {global && branches.length ? <Field label="Branch" name="branch_id" defaultValue={getBranch()} options={[['', t('Choose a branch')], ...branches.map((b) => [String(b.id), b.code + ' ' + b.name])]} /> : null}
+            <Field label="Role" name="role" required options={[['', t('Choose a role')], ...roles.map((r) => [r, cap(r)])]} />
+            {global && branches.length ? <Field label="Branch" name="branch_id" required defaultValue={getBranch()} options={[['', t('Choose a branch')], ...branches.map((b) => [String(b.id), b.code + ' ' + b.name])]} /> : null}
           </Form></Card>
       )}</Screen>
     </div>
