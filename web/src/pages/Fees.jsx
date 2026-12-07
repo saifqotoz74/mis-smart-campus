@@ -37,9 +37,9 @@ const sharedState = (g) => {
 const stateText = (g) => {
   const s = sharedState(g);
   if (!s) return null;
-  if (s === 'open') return late(g) ? g.rows.length + ' ' + t('open') : t('all unpaid');
+  if (s === 'open') return late(g) ? g.rows.length + ' ' + t('open') : t('all open');
   if (s === 'paid') return t('all paid');
-  return g.rows.length + ' ' + t('partly paid');
+  return g.rows.length + ' ' + t('partial');
 };
 
 // A row says only what differs from the rows around it. Description, due date
