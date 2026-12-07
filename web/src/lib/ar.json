@@ -737,5 +737,14 @@
   "3 or more absences in 14 days, or presence under 90% over 30 days (at least 5 marked days)": "3 غيابات أو أكثر في 14 يوماً، أو حضور أقل من 90% خلال 30 يوماً (5 أيام رصد على الأقل)",
   "active students plus the average of the last 6 months of new students times 12 (straight line, not machine learning)": "الطلاب النشطون زائد متوسط الطلاب الجدد في آخر 6 أشهر مضروباً في 12 (خط مستقيم، ليس تعلماً آلياً)",
   "All outstanding is overdue": "كل المستحق متأخر",
-  "of outstanding": "من المستحق"
+  "of outstanding": "من المستحق",
+  "Needs attention": "يحتاج متابعة",
+  "Nothing needs attention today.": "لا شيء يحتاج متابعتك اليوم.",
+  "How this is decided": "كيف يُحسب هذا",
+  "Open Fees": "عرض الرسوم",
+  "Today's register is not marked yet.": "سجل اليوم لم يُرصد بعد.",
+  "pupils to follow up": "طلاب للمتابعة",
+  "applications waiting": "طلبات بانتظار المراجعة",
+  "Mark attendance": "رصد الحضور",
+  "Open pupil": "فتح الطالب"
 }
