@@ -147,7 +147,8 @@ class _ReportCardState extends State<ReportCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('${x['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-          Text('$pct%  ${x['letter'] ?? ''}', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+          const SizedBox(width: sp12),
+          FigureText('$pct%  ${x['letter'] ?? ''}', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
         const SizedBox(height: 6),
         ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1), minHeight: 8, color: color, backgroundColor: lineColor)),

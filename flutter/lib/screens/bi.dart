@@ -26,7 +26,8 @@ class RateRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
-            Text(trailing ?? pctText(value), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(width: sp12),
+            FigureText(trailing ?? pctText(value), style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 4),
           ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: ((value ?? 0).clamp(0, 100)) / 100, minHeight: 8, color: color, backgroundColor: color.withValues(alpha: 0.12))),

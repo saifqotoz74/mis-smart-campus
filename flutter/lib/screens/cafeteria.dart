@@ -134,10 +134,14 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                               Text('${x['name']}', style: Theme.of(c).textTheme.titleMedium),
                               if ('${x['category'] ?? ''}'.isNotEmpty) Text('${x['category']}', style: const TextStyle(color: ink2)),
                             ])),
-                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              Text(money(x['price_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
-                              if (!on) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Hidden'), icon: Icons.visibility_off_outlined, color: warnColor)),
-                            ]),
+                            const SizedBox(width: sp12),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 120),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                FigureText(money(x['price_cents'] as num?), alignment: AlignmentDirectional.centerEnd, style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
+                                if (!on) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Hidden'), icon: Icons.visibility_off_outlined, color: warnColor)),
+                              ]),
+                            ),
                           ]),
                           if (al.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [const Icon(Icons.warning_amber_rounded, size: 16, color: warnColor), const SizedBox(width: 6), Expanded(child: Text('${t('Allergens')}: $al', style: const TextStyle(color: ink2)))])),
                         ]));

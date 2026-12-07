@@ -87,8 +87,8 @@ class _PortalScreenState extends State<PortalScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(children: [
-                        Text(niceDay('${r['day']}')),
-                        const Spacer(),
+                        Expanded(child: Text(niceDay('${r['day']}'), overflow: TextOverflow.ellipsis)),
+                        const SizedBox(width: sp12),
                         Text(t(switch ('${r['status']}') { 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', _ => 'Excused' }), style: TextStyle(color: switch ('${r['status']}') { 'present' => okColor, 'absent' => badColor, 'late' => warnColor, _ => infoColor }, fontWeight: FontWeight.w600)),
                       ]),
                     ),
@@ -104,13 +104,14 @@ class _PortalScreenState extends State<PortalScreen> {
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${x['description']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                          MixedText(invoiceBody('${x['description']}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
                           Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             MetaLine(t('Due'), niceDay('${x['due_on']}'), valueStyle: const TextStyle(fontSize: 13)),
                             Text('${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
                           ]),
                         ]),
                       ),
+                      const SizedBox(width: sp12),
                       Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),
                     ]),
                   ),
@@ -165,7 +166,8 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
               Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
-              Text(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
+              const SizedBox(width: sp12),
+              FigureText(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
             ]),
           ),
       ]),

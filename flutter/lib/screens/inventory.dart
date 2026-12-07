@@ -90,10 +90,16 @@ class _StockState extends State<_Stock> {
                               const SizedBox(height: 2),
                               Text('${x['sku']}${'${x['location'] ?? ''}'.isEmpty ? '' : ' · ${x['location']}'}', style: const TextStyle(color: ink2)),
                             ])),
-                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              Text(isoLtr('${x['qty']} ${x['unit'] ?? ''}'), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
-                              if (low) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Low'), icon: Icons.arrow_downward, color: badColor)),
-                            ]),
+                            // A figure beside a label keeps a gap and stays on one line, the same
+                            // rule as the Home rows: "Pens (box)20 pcs" read as one run-on string.
+                            const SizedBox(width: sp12),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 120),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                FigureText(isoLtr('${x['qty']} ${x['unit'] ?? ''}'), alignment: AlignmentDirectional.centerEnd, style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
+                                if (low) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Low'), icon: Icons.arrow_downward, color: badColor)),
+                              ]),
+                            ),
                           ]),
                         ]),
                       ),

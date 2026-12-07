@@ -36,6 +36,11 @@ class I18n extends ChangeNotifier {
 String t(String s) => I18n.i.tr(s);
 
 /// Replaces {name} placeholders after translating.
+/// The invoice body the school types against a fee plan, shown as one piece of text: a trailing
+/// separator is dropped, a known plan name comes back in the reader's language, and anything else
+/// stays exactly as the school wrote it. Never glue a translated term to a translated suffix.
+String invoiceBody(String raw) => t(raw.replaceAll(RegExp(r'[\s\-\u2013\u2014]+$'), ''));
+
 String tf(String s, Map<String, Object?> vars) {
   var out = t(s);
   vars.forEach((k, v) => out = out.replaceAll('{$k}', '$v'));

@@ -1,0 +1,234 @@
+// A label on one side and a figure on the other is the family the owner read as "Pens (box)20 pcs":
+// the two texts met with no gap at all. Every screen that puts a label and a figure side by side
+// renders one real record at 360 wide, at 1.3 and 1.6 in both languages, and the two rows that had
+// no gap are measured rather than eyeballed.
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mis_campus/api.dart';
+import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/screens/bi.dart';
+import 'package:mis_campus/screens/cafeteria.dart';
+import 'package:mis_campus/screens/fees.dart';
+import 'package:mis_campus/screens/inventory.dart';
+import 'package:mis_campus/screens/payroll_edit.dart';
+import 'package:mis_campus/screens/portal.dart';
+import 'package:mis_campus/screens/procure.dart';
+import 'package:mis_campus/screens/smartid.dart';
+import 'package:mis_campus/screens/student_detail.dart';
+import 'package:mis_campus/theme.dart';
+import 'package:mis_campus/ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+http.Response j(Object body, [int code = 200]) => http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
+
+/// One real record for every list these screens read. The names are long enough and the amounts
+/// are real amounts, because a stub of "x" never wraps.
+Api rowsApi(String role) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    switch (p) {
+      case '/inventory/items':
+        return j({'items': [
+          {'id': 1, 'name': 'A4 paper ream', 'sku': 'SKU-004512', 'location': 'Store room B', 'qty': 1200, 'unit': 'pieces', 'low': true}
+        ]});
+      case '/assets':
+        return j({'assets': []});
+      case '/cafeteria/analytics':
+        return j({'daily': [{'day': '2026-11-29', 'sales_cents': 5000, 'tx': 4}], 'top_items': [{'name': 'Chicken sandwich', 'qty': 9, 'revenue_cents': 4500}], 'wallet_liability_cents': 12000});
+      case '/cafeteria/menu':
+        return j({'items': [{'id': 1, 'name': 'Chicken sandwich with garlic sauce', 'category': 'Food', 'price_cents': 2500, 'allergens': 'wheat, milk', 'active': 0}]});
+      case '/portal':
+        return j({'children': [
+          {'id': 7, 'full_name': 'Sara Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1 tuition -', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000}
+        ]});
+      case '/my/wallet':
+        return j({'children': [
+          {'student': {'id': 7, 'full_name': 'Sara'}, 'wallet': {'balance_cents': 12000, 'daily_limit_cents': 0, 'spent_today_cents': 500}, 'transactions': [{'kind': 'purchase', 'amount_cents': -500, 'day': '2026-11-30', 'note': 'Juice and a sandwich'}]}
+        ]});
+      case '/my/transport':
+        return j({'children': [{'student': {'id': 7}, 'route': {'name': 'Route A', 'stop': 'Gate', 'pickup_time': '07:00'}, 'today': []}]});
+      case '/my/health':
+        return j({'children': [{'student': {'id': 7}, 'profile': {'allergies': 'Peanuts'}, 'overdue': 1}]});
+      case '/bi/principal':
+        return j({
+          'classes': [{'grade_name': 'Grade 10', 'name': 'A', 'students': 28, 'attendance_rate': 92}],
+          'subjects': [{'subject': 'Mathematics', 'avg_percent': 71}],
+          'teacher_workload': [{'name': 'Abdelrahman Mohamed Sallam', 'periods_per_week': 22, 'classes': 6}],
+        });
+      case '/students/5':
+        return j({'student': {'id': 5, 'full_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'grade_name': 'Grade 10', 'class_name': 'A', 'status': 'active'}, 'attendance_30d': {'present': 18}, 'guardians': [], 'enrollments': []});
+      case '/students/5/report':
+        return j({'report': {'overall': 71, 'letter': 'C', 'gpa': 2.4, 'class_rank': 12, 'ranked_of': 28, 'subjects': [
+          {'subject_name': 'Mathematics and applied sciences', 'percent': 71, 'letter': 'C', 'class_average': 68}
+        ]}});
+      case '/students/5/behaviour':
+        return j({'total_points': 12, 'notes': [{'kind': 'positive', 'title': 'Helped at the school gate', 'points': 2, 'happened_on': '2026-11-20', 'by_name': 'Mona'}]});
+      case '/payroll':
+        return j({'runs': [{'id': 1, 'month': '2026-11', 'status': 'final', 'total_net_cents': 1250000, 'slips': 12}]});
+      case '/requests':
+        return j({'level2_over': '5000.00', 'requests': [{'id': 7, 'title': 'Markers and whiteboard pens for the science lab', 'requester': 'Mona', 'total_cents': 25000, 'status': 'pending'}]});
+      case '/orders':
+        return j({'orders': []});
+      case '/suppliers':
+        return j({'suppliers': []});
+      case '/invoices':
+        return j({'invoices': [
+          {'id': 1, 'student_name': 'Youssef Abdelrahman Mohamed Sallam', 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition -', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open', 'total_cents': 50000}
+        ]});
+      case '/smartid':
+        return j({'cards': []});
+      case '/finance/summary':
+        return j({'billed_cents': 50000, 'collected_cents': 0, 'outstanding_cents': 50000});
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  return api;
+}
+
+Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double scale}) async {
+  SharedPreferences.setMockInitialValues({'lang': ar ? 'ar' : 'en'});
+  await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+  await t.binding.setSurfaceSize(const Size(360, 800));
+  await t.pumpWidget(MaterialApp(
+    theme: buildTheme(I18n.i.ar),
+    builder: (c, ch) => MediaQuery(
+      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
+    ),
+    home: Scaffold(body: w),
+  ));
+  await t.pumpAndSettle();
+}
+
+/// Scrolls the page down until the record is on screen. A list builds lazily, so a card below the
+/// fold is not in the tree yet and a plain finder would report the screen as empty.
+Future<void> findDown(WidgetTester t, Finder f) async {
+  for (var i = 0; i < 20 && f.evaluate().isEmpty; i++) {
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -220));
+    await t.pumpAndSettle();
+  }
+}
+
+void main() {
+  // The probe is a piece of the record itself, so a screen that quietly fell back to an error box
+  // cannot pass by rendering nothing.
+  final cases = <String, (String, Widget Function(Api), String, int)>{
+    'the stock list': ('branch_admin', (a) => InventoryScreen(api: a), 'A4 paper ream', -1),
+    'the cafeteria menu': ('branch_admin', (a) => CafeteriaScreen(api: a), 'Chicken sandwich with garlic sauce', 1),
+    'the parent portal': ('parent', (a) => PortalScreen(api: a), 'Sara Abdelrahman Mohamed Sallam', -1),
+    'the dashboard': ('principal', (a) => BiScreen(api: a), 'Mathematics', -1),
+    'a student record': ('super_admin', (a) => StudentDetailScreen(api: a, id: 5), 'Youssef Abdelrahman Mohamed Sallam', -1),
+    'the payroll runs': ('branch_admin', (a) => PayrollTab(api: a), 'Net', -1),
+    'the purchase requests': ('branch_admin', (a) => ProcureScreen(api: a), 'Markers and whiteboard pens for the science lab', -1),
+    'the fee invoices': ('finance', (a) => FeesScreen(api: a), 'Youssef Abdelrahman Mohamed Sallam', -1),
+  };
+
+  for (final e in cases.entries) {
+    testWidgets('${e.key}: a label and a figure side by side fit at 360, 1.3x and 1.6x', (t) async {
+      for (final scale in [1.3, 1.6]) {
+        for (final ar in [false, true]) {
+          await boot(t, e.value.$2(rowsApi(e.value.$1)), ar: ar, scale: scale);
+          final ex = t.takeException();
+          expect(ex, isNull, reason: '${e.key} at ${scale}x (ar=$ar): $ex');
+          expect(find.byType(ErrorBox), findsNothing, reason: '${e.key} (ar=$ar) never got its record');
+          if (e.value.$4 >= 0) {
+            await t.tap(find.byType(Tab).at(e.value.$4));
+            await t.pumpAndSettle();
+          }
+          // The probe is translated at assert time, so it matches whichever language the screen is in.
+          final probe = find.textContaining(I18n.i.tr(e.value.$3), skipOffstage: false);
+          await findDown(t, probe);
+          expect(probe, findsWidgets, reason: '${e.key} (ar=$ar) did not render its record');
+          await t.pumpWidget(const SizedBox());
+          await t.pumpAndSettle();
+        }
+      }
+    });
+  }
+
+  // The invoice body is one phrase, in the reader's language, and a server row that ends in a
+  // separator does not print that separator or start a line with it.
+  testWidgets('an invoice body is a phrase, not a term glued to a suffix', (t) async {
+    SharedPreferences.setMockInitialValues({'lang': 'ar'});
+    await I18n.i.load(json: File('assets/ar.json').readAsStringSync());
+    expect(invoiceBody('Term 1 tuition -'), 'رسوم الفصل الأول');
+    expect(invoiceBody('Term 1 tuition'), 'رسوم الفصل الأول');
+    expect(invoiceBody('Bus service -'), 'Bus service');
+    await I18n.i.setArabic(false);
+    expect(invoiceBody('Term 1 tuition -'), 'Term 1 tuition');
+    await I18n.i.setArabic(true);
+  });
+
+  // Smart ID: the empty state the sweep missed. It says what is missing and what the first step is.
+  testWidgets('the smart id screen explains an empty card list instead of saying "No cards yet."', (t) async {
+    for (final ar in [false, true]) {
+      for (final scale in [1.3, 1.6]) {
+        await boot(t, SmartIdScreen(api: rowsApi('super_admin')), ar: ar, scale: scale);
+        expect(t.takeException(), isNull);
+        expect(find.text('No cards yet.'), findsNothing, reason: 'ar=$ar');
+        expect(find.byType(EmptyBox), findsOneWidget, reason: 'ar=$ar');
+        final box = t.widget<EmptyBox>(find.byType(EmptyBox));
+        expect(box.text.split(RegExp(r'\s+')).length, greaterThan(4), reason: 'ar=$ar says "${box.text}"');
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  // The fee invoice card the owner flagged: the plan reads in the reader's language and no line
+  // starts with, or ends on, a stranded separator.
+  testWidgets('the fee invoice card shows the plan as a phrase, in either language', (t) async {
+    await boot(t, FeesScreen(api: rowsApi('finance')), ar: true, scale: 1.6);
+    // The mixed-direction text splits an Arabic phrase into a run per word, so the plan is checked
+    // word by word and the English original must be gone.
+    for (final w in ['رسوم', 'الفصل', 'الأول']) {
+      expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the plan name is not in Arabic: $w missing');
+    }
+    expect(find.textContaining('Term 1 tuition', skipOffstage: false), findsNothing);
+    for (final e in find.byType(Text, skipOffstage: false).evaluate()) {
+      final data = (e.widget as Text).data ?? '';
+      // A lone "-" is the screen's own empty-value mark, not a stranded separator.
+      if (data.trim().length > 1) {
+        expect(data.trimRight().endsWith('-'), isFalse, reason: 'a rendered line ends on a stranded separator: $data');
+        expect(data.trimLeft().startsWith('-'), isFalse, reason: 'a rendered line starts on a stranded separator: $data');
+      }
+    }
+    await boot(t, FeesScreen(api: rowsApi('finance')), ar: false, scale: 1.3);
+    expect(find.textContaining('Term 1 tuition'), findsWidgets);
+    // The parent portal shows the same invoice line, so it gets the same treatment.
+    await boot(t, PortalScreen(api: rowsApi('parent')), ar: true, scale: 1.3);
+    await findDown(t, find.text('رسوم'));
+    for (final w in ['رسوم', 'الفصل', 'الأول']) {
+      expect(find.text(w, skipOffstage: false), findsWidgets, reason: 'the portal invoice line is not in Arabic: $w missing');
+    }
+  });
+
+  // The rows that had no gap at all: measured, not assumed.
+  testWidgets('a figure keeps 12px of air from the label it sits beside, at 1.6x', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, const Padding(padding: EdgeInsets.all(16), child: RateRow('Attendance, 30 days', 92)), ar: ar, scale: 1.6);
+      final label = t.getRect(find.text('Attendance, 30 days'));
+      final figure = t.getRect(find.text('92%'));
+      expect(ar ? (label.left - figure.right) : (figure.left - label.right), greaterThanOrEqualTo(11.5), reason: 'the dashboard row (ar=$ar)');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
+  testWidgets('a stock figure keeps 12px of air from the item name, at 1.6x', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, InventoryScreen(api: rowsApi('branch_admin')), ar: ar, scale: 1.6);
+      final name = t.getRect(find.text('A4 paper ream'));
+      final qty = t.getRect(find.textContaining('pieces'));
+      expect(ar ? (name.left - qty.right) : (qty.left - name.right), greaterThanOrEqualTo(11.5), reason: 'the stock row (ar=$ar)');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+}

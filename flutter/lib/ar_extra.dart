@@ -973,4 +973,10 @@ const Map<String, String> arExtra = {
   "Two students will be added. If one fails, none are added.": "سيتم إضافة طالبين. إذا فشل واحد فلن يُضاف أحد.",
   "{n} student added.": "تمت إضافة {n} طالب.",
   "Two students added.": "تمت إضافة طالبين.",
+  // Smart ID: the empty state says what is missing, in the same shape as the other screens.
+  "No card has been issued yet. A card you issue shows up here with its holder, its code and whether it is still active.": "لا توجد بطاقة صادرة بعد. البطاقة التي تصدرها تظهر هنا مع اسم حاملها ورمزها وما إذا كانت ما زالت مفعّلة.",
+  // The two fee plans the school's own form offers as defaults, so the first line of an Arabic
+  // invoice row is Arabic rather than the plan name as typed.
+  "Term 1 tuition": "رسوم الفصل الأول",
+  "Term 2 tuition": "رسوم الفصل الثاني",
 };

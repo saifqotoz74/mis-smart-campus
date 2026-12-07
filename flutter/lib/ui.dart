@@ -1048,7 +1048,7 @@ class InfoCard extends StatelessWidget {
           if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 56, top: 8), child: trailing),
         ])
       else
-        Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [...head, if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing)]),
+        Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [...head, if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: sp12), child: trailing)]),
       if (footer != null) ...[const Divider(height: 28), footer!],
     ]);
     if (onTap == null) return card;

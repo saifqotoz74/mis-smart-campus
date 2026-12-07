@@ -74,6 +74,7 @@ class _PayrollTabState extends State<PayrollTab> {
                     child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(child: Text(niceMonth('${r['month']}'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600))),
+                        const SizedBox(width: sp12),
                         Pill(t('${r['status']}'), icon: r['status'] == 'final' ? Icons.lock_outline : Icons.edit_outlined, color: r['status'] == 'final' ? okColor : warnColor),
                       ]),
                       const SizedBox(height: 16),

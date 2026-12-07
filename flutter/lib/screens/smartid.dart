@@ -112,7 +112,14 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
               if (found != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineOk(found!)),
               SectionTitle(t('Cards')),
               if (canIssueCard(widget.api.user?['role'] as String?)) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t('Tap an active card to deactivate it.'), style: const TextStyle(color: ink2))),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t('No cards yet.'))),
+              if (l.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: EmptyBox(
+                    icon: Icons.badge_outlined,
+                    text: t('No card has been issued yet. A card you issue shows up here with its holder, its code and whether it is still active.'),
+                  ),
+                ),
               for (final x in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.badge_outlined,

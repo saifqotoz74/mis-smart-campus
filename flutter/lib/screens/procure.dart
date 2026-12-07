@@ -268,7 +268,11 @@ class _RequestScreenState extends State<RequestScreen> {
             final st = '${p['status']}';
             return ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
               Panel(children: [
-                Row(children: [Expanded(child: Text('${p['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))), Pill(t(st.replaceAll('_', ' ')), color: statusColor(st))]),
+                Row(children: [
+                  Expanded(child: Text('${p['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))),
+                  const SizedBox(width: sp12),
+                  Pill(t(st.replaceAll('_', ' ')), color: statusColor(st)),
+                ]),
                 const SizedBox(height: 4),
                 Text('${p['requester']} · ${money(p['total_cents'] as num?)}', style: const TextStyle(color: ink2)),
                 if ('${p['reason'] ?? ''}'.isNotEmpty) Text('${p['reason']}'),
