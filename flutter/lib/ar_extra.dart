@@ -1058,4 +1058,12 @@ const Map<String, String> arExtra = {
   "A visitor you check in appears here with who they came to see.": "الزائر الذي تسجله يظهر هنا مع من جاء لزيارته.",
   "Graduated students appear here once a class graduates.": "يظهر الخريجون هنا بعد تخرج صفهم.",
   "Receipt": "إيصال",
+  "Bus driver sign in": "دخول سائق الحافلة",
+  "Your bus": "حافلتك",
+  "Boarded": "صعد",
+  "Dropped off": "نزل",
+  "Did not take the bus": "لم يستقل الحافلة",
+  "Not logged yet": "لم يُسجَّل بعد",
+  "Nobody is on this bus yet.": "لا يوجد طلاب على هذه الحافلة بعد.",
+  "The office adds riders to a route in Transport.": "يضيف المكتب الركاب إلى المسار من صفحة النقل.",
 };

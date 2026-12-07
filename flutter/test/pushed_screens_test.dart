@@ -29,6 +29,7 @@ import 'package:mis_campus/screens/smartid.dart';
 import 'package:mis_campus/screens/admissions.dart';
 import 'package:mis_campus/screens/chat.dart';
 import 'package:mis_campus/screens/export_screen.dart';
+import 'package:mis_campus/screens/driver.dart';
 import 'package:mis_campus/screens/grading.dart';
 import 'package:mis_campus/screens/homework.dart';
 import 'package:mis_campus/screens/import_students.dart';
@@ -239,6 +240,16 @@ Api detailApi(String role) {
             {'id': 2, 'full_name': 'Omar Khaled', 'base_cents': 650000, 'allowances_cents': 0, 'deductions_cents': 32500, 'net_cents': 617500, 'unpaid_days': 2},
           ],
         });
+      case '/driver/route':
+        return j({
+          'driver': 'Omar',
+          'route': {'id': 1, 'name': 'Route A - Nasr City', 'plate': 'ABC 1234'},
+          'stops': [{'id': 1, 'name': 'Gate', 'seq': 1, 'pickup_time': '07:00'}],
+          'riders': [
+            {'id': 7, 'full_name': 'Youssef Abdelrahman Mohamed Sallam', 'stop': 'Gate', 'seq': 1, 'today': 'dropped_off'},
+            {'id': 8, 'full_name': 'Mariam El Sayed', 'stop': 'Gate', 'seq': 1, 'today': ''},
+          ],
+        });
       case '/notifications':
         return j({'unread': 2, 'notifications': [
           {'id': 1, 'title': 'A new application for grade 1', 'body': 'Youssef Abdelrahman Mohamed Sallam applied for a place in grade 1.', 'kind': 'admissions', 'created_at': '2026-12-07T08:00:00Z', 'read_at': null},
@@ -326,6 +337,7 @@ void main() {
     'reading a payroll run': (a) => PayrollRunScreen(api: a, id: 3),
     'reading notifications': (a) => NotificationsScreen(api: a),
     'reading an invoice': (a) => InvoiceScreen(api: a, id: 9),
+    'the bus a driver drives': (a) => DriverScreen(api: a, token: 'x', name: 'Omar'),
   };
 
   for (final e in cases.entries) {

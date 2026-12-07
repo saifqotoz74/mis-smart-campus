@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'driver.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.api, required this.onDone});
@@ -91,6 +92,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   const SizedBox(height: sp24),
                   Rise(index: 3, child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)), onPressed: busy ? null : go, child: busy ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)), const SizedBox(width: 12), Text(t('Signing in...'))]) : Text(t('Sign in')))),
+                  // A bus driver is not one of the school's user roles, so they come in through their own door.
+                  Rise(index: 4, child: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverLoginScreen(api: widget.api))), child: Text(t('Bus driver sign in')))),
                 ]),
               ),
             ),

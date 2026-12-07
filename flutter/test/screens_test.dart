@@ -36,6 +36,7 @@ import 'package:mis_campus/screens/login.dart';
 import 'package:mis_campus/screens/hr_plus.dart';
 import 'package:mis_campus/screens/payroll_edit.dart';
 import 'package:mis_campus/screens/export_screen.dart';
+import 'package:mis_campus/screens/driver.dart';
 import 'package:mis_campus/screens/grading.dart';
 import 'package:mis_campus/screens/courses.dart';
 import 'package:mis_campus/screens/academics.dart';
@@ -313,6 +314,30 @@ Api fake3(String role, List<String> log) {
   return api;
 }
 
+/// A bus driver signs in on their own door and sees their own route. The token they get is theirs
+/// alone, so the school session is never involved.
+Api fakeDriver(List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.headers['authorization'] ?? ''} ${r.body}');
+    if (p == '/driver/login' && r.method == 'POST') return j({'token': 'drv-token', 'name': 'Omar'});
+    if (p == '/driver/route') {
+      return j({
+        'driver': 'Omar',
+        'route': {'id': 1, 'name': 'Route A', 'plate': 'ABC 123'},
+        'stops': [{'id': 1, 'name': 'Gate', 'seq': 1, 'pickup_time': '07:00'}],
+        'riders': [
+          {'id': 7, 'full_name': 'Sara', 'stop': 'Gate', 'seq': 1, 'today': ''},
+          {'id': 8, 'full_name': 'Omar Hassan', 'stop': 'Gate', 'seq': 1, 'today': 'boarded'},
+        ],
+      });
+    }
+    if (p == '/driver/log') return j({'ok': true});
+    return j({'error': 'Not found'}, 404);
+  }));
+  return api;
+}
+
 void batch3() {
   test('payment amount check', () {
     expect(paymentProblem('10', 6000), null);
@@ -350,6 +375,27 @@ void batch3() {
     await t.tap(find.text('Sara'));
     await t.pumpAndSettle();
     expect(find.text('Record a payment'), findsNothing);
+  });
+
+  testWidgets('driver: signs in on his own door, then logs a rider', (t) async {
+    final log = <String>[];
+    await boot(t, DriverLoginScreen(api: fakeDriver(log)), ar: false);
+    await t.enterText(find.byType(TextField).first, 'omar');
+    await t.enterText(find.byType(TextField).last, 'bus-pass-1');
+    await t.tap(find.text('Sign in'));
+    await t.pumpAndSettle();
+    expect(find.text('Route A'), findsOneWidget);
+    expect(find.text('Sara'), findsOneWidget);
+    expect(find.text('Not logged yet'), findsOneWidget);
+    expect(find.text('Boarded'), findsOneWidget, reason: 'the rider already on the bus shows it');
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Boarded').last);
+    await t.pumpAndSettle();
+    final sent = log.firstWhere((l) => l.startsWith('POST /driver/log '));
+    expect(sent, contains('Bearer drv-token'), reason: 'the driver token, not a school session');
+    expect(sent, contains('"student_id":7'));
+    expect(sent, contains('"kind":"boarded"'));
   });
 
   testWidgets('fees: a recorded payment opens its receipt', (t) async {

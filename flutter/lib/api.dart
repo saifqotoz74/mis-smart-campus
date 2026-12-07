@@ -64,10 +64,13 @@ class Api {
     }
   }
 
-  Future<dynamic> call(String method, String path, {Map<String, dynamic>? body}) async {
+  /// [token] is for a surface that signs in on its own, such as a bus driver: that token is used
+  /// for this call only and the school session stays as it is.
+  Future<dynamic> call(String method, String path, {Map<String, dynamic>? body, String? token}) async {
     final req = http.Request(method, Uri.parse('$baseUrl/api/v1$path'));
     req.headers['content-type'] = 'application/json';
-    if (token != null) req.headers['authorization'] = 'Bearer $token';
+    final auth = token ?? this.token;
+    if (auth != null) req.headers['authorization'] = 'Bearer $auth';
     if (body != null) req.body = jsonEncode(body);
     final http.Response res;
     try {
@@ -83,7 +86,7 @@ class Api {
     } catch (_) {
       j = {};
     }
-    if (res.statusCode == 401 && token != null && !path.startsWith('/login')) {
+    if (res.statusCode == 401 && auth != null && !path.startsWith('/login') && !path.startsWith('/driver/')) {
       token = null;
       user = null;
       await _save();
