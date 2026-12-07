@@ -48,12 +48,13 @@ export function Screen({ state, children }) {
   if (state.error) return <div><Err>{state.error}</Err><button className="btn alt" onClick={state.reload}>{t('Try again')}</button></div>;
   return children(state.data);
 }
-export function Field({ label, name, type = 'text', options, area, ...rest }) {
+export function Field({ label, name, type = 'text', options, area, hint, ...rest }) {
   const id = 'f-' + name;
   return (
     <div className="field"><label htmlFor={id}>{t(label)}</label>
       {options ? <select id={id} name={name} {...rest}>{options.map(([v, tx]) => <option key={v} value={v}>{tx}</option>)}</select>
         : area ? <textarea id={id} name={name} {...rest} /> : <input id={id} name={name} type={type} autoComplete="off" {...rest} />}
+      {hint ? <p className="hint">{t(hint)}</p> : null}
     </div>
   );
 }

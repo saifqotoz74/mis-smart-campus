@@ -65,8 +65,8 @@ function Leave({ emps }) {
         <Form secondary label="Add leave" onSubmit={async (v) => { if (!v.employee_id) throw new Error(t('Pick an employee')); await api('POST', '/leave', { employee_id: Number(v.employee_id), kind: v.kind, from_on: v.from_on, to_on: v.to_on, reason: v.reason }); setMsg(t('Leave added')); setN(n + 1); }}>
           <Field label="Employee" name="employee_id" options={[['', t('Pick an employee')], ...emps.map((e) => [String(e.id), e.full_name])]} />
           <Field label="Kind" name="kind" options={[['annual', t('Annual')], ['sick', t('Sick')], ['unpaid', t('Unpaid leave')]]} />
-          <Field label="From" name="from_on" type="date" required />
-          <Field label="To" name="to_on" type="date" required />
+          <Field label="From" name="from_on" type="date" hint="Order: month / day / year" required />
+          <Field label="To" name="to_on" type="date" hint="Order: month / day / year" required />
           <Field label="Reason" name="reason" />
         </Form></Card>
     </div>
