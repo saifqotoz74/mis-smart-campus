@@ -8,10 +8,10 @@ export default function Students({ query, parts }) {
   const st = useLoad(() => api('GET', '/students?q=' + encodeURIComponent(q)), [q]);
   return (
     <div><h1>{t('Students')}</h1>
-      <p><a className="btn alt" href="#/students/new">{t('Add student')}</a></p>
+      <p><a className="btn" href="#/students/new">{t('Add student')}</a></p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); location.hash = '#/students?q=' + encodeURIComponent(e.target.q.value); }}>
         <div className="field"><input name="q" defaultValue={q} placeholder={t('Search name or number')} aria-label={t('Search')} /></div>
-        <button className="btn" type="submit">{t('Search')}</button>
+        <button className="btn alt" type="submit">{t('Search')}</button>
       </form>
       <Screen state={st}>{(d) => (
         <Card>{d.students.length ? d.students.map((s) => (

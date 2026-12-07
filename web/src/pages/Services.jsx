@@ -25,7 +25,7 @@ function RouteDetail({ id }) {
           {msg && <p className="muted" role="status">{msg}</p>}
           <h2>{t('Stops')}</h2>
           <Card>{d.stops.length ? d.stops.map((p) => <div className="item" key={p.id}><div className="main"><span className="t">{p.seq}. {p.name}</span></div><b>{p.pickup_time}</b></div>) : <p className="muted">{t('No stops yet. Add the first stop for this route with the form below.')}</p>}
-            <Form label="Add stop" onSubmit={async (v) => { await api('POST', '/transport/routes/' + id + '/stops', { name: v.name, seq: v.seq, pickup_time: v.pickup_time }); bump(); }}>
+            <Form secondary label="Add stop" onSubmit={async (v) => { await api('POST', '/transport/routes/' + id + '/stops', { name: v.name, seq: v.seq, pickup_time: v.pickup_time }); bump(); }}>
               <Field label="Stop name" name="name" required />
               <Field label="Stop number" name="seq" type="number" min="1" required />
               <Field label="Pickup time (HH:MM)" name="pickup_time" placeholder="07:15" required />
