@@ -57,19 +57,31 @@ export function Fees({ query, parts }) {
         <Card>{(() => {
           const rows = d.invoices.filter((i) => !state || bucket(i) === state);
           if (!rows.length) return <p className="muted">{t('No invoices.')}</p>;
-          const f = rows[0];
-          const desc = rows.every((r) => (r.description || '') === (f.description || '')) ? f.description : '';
-          const due = rows.every((r) => r.due_on === f.due_on) ? f.due_on : '';
           const sig = (r) => (isOverdue(r) ? 'o' : '') + payState(r);
-          const sameBadges = rows.every((r) => sig(r) === sig(f));
-          return (<>
-            {desc || due || sameBadges ? <div className="cardhead">
-              {desc ? <span className="t">{desc}</span> : null}
-              {due ? <span>{t('Due')} {fmtDate(due)}</span> : null}
-              {sameBadges ? badgesOf(f) : null}
-            </div> : null}
-            {rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={!desc} showDue={!due} showBadges={!sameBadges} />)}
-          </>);
+          // One header per fee plan and due date. The old rule printed a header
+          // only when every row in the list matched, which stops working the
+          // moment a second plan is billed, and that is the normal state.
+          const groups = [], at = new Map();
+          rows.forEach((r) => {
+            const k = (r.description || '') + '\u0000' + r.due_on;
+            if (!at.has(k)) { const g = { desc: r.description || '', due: r.due_on, rows: [] }; at.set(k, g); groups.push(g); }
+            at.get(k).rows.push(r);
+          });
+          groups.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+          groups.forEach((g) => g.rows.sort((a, b) => (a.student_name || '').localeCompare(b.student_name || '')));
+          return groups.map((g) => {
+            const sameBadges = g.rows.every((r) => sig(r) === sig(g.rows[0]));
+            return (
+              <div className="cardgroup" key={g.desc + g.due}>
+                <div className="cardhead">
+                  {g.desc ? <span className="t">{g.desc}</span> : null}
+                  <span>{t('Due')} {fmtDate(g.due)}</span>
+                  {sameBadges ? badgesOf(g.rows[0]) : null}
+                </div>
+                {g.rows.map((i) => <InvoiceRow key={i.id} i={i} link showDesc={false} showDue={false} showBadges={!sameBadges} />)}
+              </div>
+            );
+          });
         })()}</Card>
       </>)}</Screen>
     </div>
