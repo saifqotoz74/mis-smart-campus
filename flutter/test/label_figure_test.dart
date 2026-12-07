@@ -229,6 +229,32 @@ void main() {
     }
   });
 
+  // A narrow column forces a shrink, and both phrases have to come down together: two lines of one
+  // sentence at two sizes reads as a typo rather than as a fit.
+  testWidgets('a phrase line shrinks its phrases together, not one at a time', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      await boot(
+        t,
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SizedBox(width: 40, child: PhraseLine(['رسوم الفصل الأول', 'الصف الأول'], style: TextStyle(fontSize: 14))),
+        ),
+        ar: true,
+        scale: scale,
+      );
+      final a = t.widget<Text>(_findText(t, 'رسوم الفصل الأول').first).style!.fontSize!;
+      final b = t.widget<Text>(_findText(t, 'الصف الأول').first).style!.fontSize!;
+      expect(a, b, reason: 'the phrases shrank to different sizes at ${scale}x');
+      expect(a, lessThan(14), reason: 'nothing shrank at ${scale}x, so the test is not testing the shrink');
+      // And what is actually painted is the same height, which is what a reader sees.
+      final ha = t.getRect(_findText(t, 'رسوم الفصل الأول').first).height;
+      final hb = t.getRect(_findText(t, 'الصف الأول').first).height;
+      expect(ha, closeTo(hb, 0.5), reason: 'the two lines paint at different heights at ${scale}x ($ha vs $hb)');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
   // Smart ID: the empty state the sweep missed. It says what is missing and what the first step is.
   testWidgets('the smart id screen explains an empty card list instead of saying "No cards yet."', (t) async {
     for (final ar in [false, true]) {
@@ -262,6 +288,9 @@ void main() {
           expect(texts, isNot(contains(fragment)), reason: '"$fragment" is on screen on its own, $where');
         }
         expect(_texts(t).any((x) => x.contains('·')), isTrue, reason: 'the separator is in the string but not on screen, $where');
+        // One sentence, one size: the two phrases must not come out at different scales.
+        final sizes = [for (final phrase in [plan, grade]) t.widget<Text>(_findText(t, phrase).first).style?.fontSize];
+        expect(sizes.first, sizes.last, reason: 'the two phrases are set at different sizes ($sizes), $where');
         // Each phrase stays inside the box it is given rather than being cut.
         for (final phrase in [plan, grade]) {
           final f = _findText(t, phrase);

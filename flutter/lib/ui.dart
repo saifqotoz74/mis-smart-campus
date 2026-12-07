@@ -31,11 +31,13 @@ Widget _ltrAware(String s, TextStyle? style) {
 }
 
 /// A sentence with Latin names in it. In Arabic each Latin name is its own left-to-right piece in a wrapping row, so the order holds.
-/// Phrases that can only wrap between them. Each phrase is one piece of text with non-breaking
-/// spaces inside, so it never splits in the middle and never clips: it shrinks to fit instead. The
-/// separator belongs to the phrase before it, so a break can leave a dot at the end of a line but
-/// never at the start of one. This is what an invoice body needs: "رسوم الفصل الأول" and
-/// "الصف الأول" stay whole at every text scale, and the line breaks between them.
+/// Phrases that can only wrap between them, at one size. Each phrase is one piece of text with
+/// non-breaking spaces inside, so it never splits in the middle. The phrases are one sentence, so
+/// when one of them has to shrink to fit its line they all shrink by the same factor: two lines of
+/// the same sentence at two sizes reads as a typo. The separator belongs to the phrase before it, so
+/// a break can leave a dot at the end of a line but never at the start of one. This is what an
+/// invoice body needs: "رسوم الفصل الأول" and "الصف الأول" stay whole at every text scale, at one
+/// size, and the line breaks between them.
 class PhraseLine extends StatelessWidget {
   const PhraseLine(this.parts, {super.key, this.style});
   final List<String> parts;
@@ -43,20 +45,43 @@ class PhraseLine extends StatelessWidget {
 
   static String _solid(String s) => s.trim().replaceAll(RegExp(r'\s+'), '\u00A0');
 
+  static double _width(String s, TextStyle style, TextScaler scaler) {
+    final p = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+    return p.width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = parts.where((p) => p.trim().isNotEmpty).toList();
     if (list.isEmpty) return const SizedBox.shrink();
-    final children = <Widget>[];
-    for (var i = 0; i < list.length; i++) {
-      final last = i == list.length - 1;
-      children.add(FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(last ? _solid(list[i]) : '${_solid(list[i])} ·', maxLines: 1, softWrap: false, style: style),
-      ));
-    }
-    return Wrap(spacing: 6, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: children);
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(builder: (c, box) {
+      // One scale for the whole line. The widest phrase is what decides it: if that one fits, the
+      // others do too, and if it does not, they all come down together.
+      var scale = 1.0;
+      if (box.maxWidth.isFinite && box.maxWidth > 0) {
+        for (var i = 0; i < list.length; i++) {
+          // Measured with the separator the phrase carries, so the guard below never has to step in.
+          final w = _width(i == list.length - 1 ? _solid(list[i]) : '${_solid(list[i])} ·', base, scaler);
+          if (w > box.maxWidth && w > 0) {
+            final f = box.maxWidth / w;
+            if (f < scale) scale = f;
+          }
+        }
+      }
+      final sized = base.copyWith(fontSize: (base.fontSize ?? 14) * scale);
+      return Wrap(spacing: 6, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        for (var i = 0; i < list.length; i++)
+          // ScaleDown is only a guard against a measurement that came out a hair short; at the size
+          // computed above it never has anything to do.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(i == list.length - 1 ? _solid(list[i]) : '${_solid(list[i])} ·', maxLines: 1, softWrap: false, style: sized),
+          ),
+      ]);
+    });
   }
 }
 
