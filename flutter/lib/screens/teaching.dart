@@ -55,7 +55,7 @@ class _QueueState extends State<_Queue> {
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.cast_for_education_outlined,
                     title: '${x['full_name']}',
-                    lines: [[x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')],
+                    lines: [[for (final e in [x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')]) if (e != null && '$e'.isNotEmpty) '$e']],
                     trailing: const Icon(forwardChevron, color: ink3),
                     onTap: () async {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => SubmissionsScreen(api: widget.api, id: x['homework_id'] as int, title: '${x['title']}')));
@@ -64,7 +64,7 @@ class _QueueState extends State<_Queue> {
                   )),
               SectionTitle(tf('Written quiz answers ({n})', {'n': '${wr.length}'})),
               if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: ink2, fontSize: 13)),
-              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · ')])),
+              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[for (final e in [x['title'], x['course_title'], x['class_name']]) if (e != null && '$e'.isNotEmpty) '$e']])),
             ]),
           );
         },
@@ -149,7 +149,7 @@ class _PlansState extends State<_Plans> {
             onRefresh: reload,
             child: ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, fabClearance(c)), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plan has been submitted yet.'))),
+              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plan has been submitted yet.'), detail: t('A plan you write appears here for the week it covers.'))),
               for (final p in l)
                 Card(
                   child: Padding(
@@ -159,7 +159,7 @@ class _PlansState extends State<_Plans> {
                         Expanded(child: Text('${p['topic']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${p['status']}'), color: p['status'] == 'approved' ? okColor : p['status'] == 'returned' ? badColor : p['status'] == 'submitted' ? warnColor : ink2),
                       ]),
-                      Text([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${gradeLabel('${p['grade_name']}')} ${p['class_name']}', p['subject_name'], if (rev) atomName('${p['teacher_name']}')].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
+                      PhraseLine([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${gradeLabel('${p['grade_name']}')} ${p['class_name']}', '${p['subject_name']}', if (rev) atomName('${p['teacher_name']}')], style: const TextStyle(color: ink2)),
                       if ('${p['objectives'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['objectives']}')),
                       if ('${p['review_note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Reviewer')}: ${p['review_note']}', style: const TextStyle(color: warnColor))),
                       Padding(

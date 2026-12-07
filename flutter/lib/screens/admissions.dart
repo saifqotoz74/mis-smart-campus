@@ -87,7 +87,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
             load: () async => (await widget.api.call('GET', '/applications?${st.isEmpty ? '' : 'status=$st&'}q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['applications'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.how_to_reg_outlined, text: t('No application matches this filter.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.how_to_reg_outlined, text: t('No application matches this filter.'), detail: t('Clear the filter to see every application.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -100,9 +100,9 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                     return Rise(index: i < 6 ? i : 0, child: InfoCard(
                       icon: Icons.how_to_reg_outlined,
                       title: '${a['applicant_name']}',
-                      lines: ['${gradeLabel('${a['grade_name']}')} · ${a['year_name']}'],
+                      lines: [['${gradeLabel('${a['grade_name']}')}', '${a['year_name']}']],
                       trailing: Pill(t(s.$1), color: s.$2),
-                      footer: Row(children: [const Icon(Icons.person_outline, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${a['guardian_name']} · ${a['guardian_phone']}', style: const TextStyle(color: ink2)))]),
+                      footer: Row(children: [const Icon(Icons.person_outline, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: PhraseLine(['${a['guardian_name']}', '${a['guardian_phone']}'], style: const TextStyle(color: ink2)))]),
                       onTap: () async {
                         await Navigator.push(c, MaterialPageRoute(builder: (_) => ApplicationScreen(api: widget.api, id: a['id'] as int)));
                         if (mounted) setState(() => version++);

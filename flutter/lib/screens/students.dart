@@ -38,7 +38,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
               if (s.connectionState != ConnectionState.done) return const Skeleton();
               if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => q = '$q '.trimRight()));
               final l = (s.data as Map)['students'] as List;
-              if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No student is enrolled yet.') : t('No student matches this search.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No student is enrolled yet.') : t('No student matches this search.'), detail: q.trim().isEmpty ? t('Students appear here once they are enrolled or imported.') : t('Clear the search to see every student.'));
               return ListView.separated(
                 padding: EdgeInsets.fromLTRB(gutter, bandGap, gutter, fabClearance(c)),
                 itemCount: l.length,
@@ -64,7 +64,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                MixedText('${x['student_no']} · ${x['grade_name'] != null ? '${gradeLabel('${x['grade_name']}')} ${x['class_name']}' : t('no class')}', style: const TextStyle(color: ink2, fontSize: 13)),
+                                PhraseLine(['${x['student_no']}', x['grade_name'] != null ? '${gradeLabel('${x['grade_name']}')} ${x['class_name']}' : t('no class')], style: const TextStyle(color: ink2, fontSize: 13)),
                               ]),
                             ),
                             const Icon(forwardChevron, color: ink3),

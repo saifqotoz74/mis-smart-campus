@@ -81,7 +81,7 @@ class _RequestsState extends State<_Requests> {
             child: ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, fabClearance(c)), children: [
               Text(tf('Requests above {n} need a second approval from a super admin. Nobody approves their own request.', {'n': '${d['level2_over'] ?? ''}'}), style: const TextStyle(color: ink2, fontSize: 13)),
               const SizedBox(height: 8),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No purchase request has been made yet.'))),
+              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No purchase request has been made yet.'), detail: t('A request you raise appears here for approval.'))),
               for (final p in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.shopping_cart_outlined,
@@ -273,13 +273,16 @@ class _RequestScreenState extends State<RequestScreen> {
                   Pill(t(st.replaceAll('_', ' ')), color: statusColor(st)),
                 ]),
                 const SizedBox(height: 4),
-                Text('${p['requester']} · ${money(p['total_cents'] as num?)}', style: const TextStyle(color: ink2)),
+                PhraseLine(['${p['requester']}', money(p['total_cents'] as num?)], style: const TextStyle(color: ink2)),
                 if ('${p['reason'] ?? ''}'.isNotEmpty) Text('${p['reason']}'),
               ]),
               SectionTitle(t('Items')),
               for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.shopping_cart_outlined, title: '${l['description']}', lines: [isoLtr('${l['qty']} x ${money(l['unit_cost_cents'] as num?)}')], trailing: Text(money(((l['qty'] as num?) ?? 0) * ((l['unit_cost_cents'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)))),
               if (apps.isNotEmpty) SectionTitle(t('Decisions')),
-              for (final a in apps) Text('${t('Level')} ${a['level']}: ${t('${a['decision']}')} · ${a['by']}${'${a['note'] ?? ''}'.isEmpty ? '' : ' (${a['note']})'}'),
+              for (final a in apps) ...[
+                PhraseLine(['${t('Level')} ${a['level']}: ${t('${a['decision']}')}', '${a['by']}']),
+                if ('${a['note'] ?? ''}'.isNotEmpty) Text('(${a['note']})'),
+              ],
               if (o != null) ...[
                 SectionTitle(t('Order')),
                 Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -333,7 +336,7 @@ class _OrdersState extends State<_Orders> {
         builder: (c, d, reload) {
           final l = ((d['orders'] as List?) ?? []).cast<Map>();
           final role = widget.api.user?['role'] as String?;
-          if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No purchase order has been placed yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No purchase order has been placed yet.'), detail: t('An approved request becomes an order and appears here.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
@@ -384,7 +387,7 @@ class _SuppliersState extends State<_Suppliers> {
         load: () async => (await api.call('GET', '/suppliers')) as Map,
         builder: (c, d, reload) {
           final l = ((d['suppliers'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No supplier is recorded yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No supplier is recorded yet.'), detail: t('Suppliers appear here once they are added.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
@@ -394,7 +397,7 @@ class _SuppliersState extends State<_Suppliers> {
                     tint: infoTint,
                     iconColor: infoColor,
                     title: '${s['name']}',
-                    lines: [[atomName('${s['contact'] ?? ''}'), s['phone'], s['email']].where((x) => x != null && '$x'.isNotEmpty).join(' · '), tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
+                    lines: [[for (final x in [atomName('${s['contact'] ?? ''}'), s['phone'], s['email']]) if (x != null && '$x'.isNotEmpty) '$x'], tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
                     trailing: s['on_time_percent'] == null ? Text(t('No delivery has arrived yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor, icon: ((s['on_time_percent'] as num) >= 80) ? Icons.check_circle : Icons.schedule),
                   )),
             ]),

@@ -14,6 +14,7 @@ import 'package:mis_campus/theme.dart';
 import 'package:mis_campus/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cut_short.dart';
 import 'real_fonts.dart';
 
 import 'package:mis_campus/screens/academics.dart';
@@ -208,4 +209,63 @@ void main() {
       }
     });
   }
+
+  // The complaint was a bare sentence: "You have no notification yet." with nothing about what
+  // belongs there or what to do. Every empty state now carries a detail line under it. The ones
+  // below are exempt because the text itself already says the whole thing.
+  test('every empty state says what will appear there, or why nothing will', () {
+    final exempt = <String, String>{
+      'smartid.dart|No card has been issued yet': 'the sentence already says what a card shows',
+      'clinic.dart|No vaccine is overdue': 'a good-news state: nothing is missing and there is nothing to do',
+      'shell.dart|This screen is not in the app yet': 'it already gives the next step: open the website',
+      'exams.dart|Handed in.': 'a result, not an empty state',
+      'exams.dart|You already handed this in.': 'a result, not an empty state',
+      'office.dart|No request is waiting for a decision': 'the text says what appears here and the box carries the action',
+    };
+    final misses = <String>[];
+    final files = Directory('lib/screens').listSync().whereType<File>().where((f) => f.path.endsWith('.dart'));
+    for (final f in files) {
+      final src = f.readAsStringSync();
+      final name = f.path.split('/').last;
+      for (var i = src.indexOf('EmptyBox('); i >= 0; i = src.indexOf('EmptyBox(', i + 1)) {
+        var depth = 0, j = i + 'EmptyBox'.length;
+        for (; j < src.length; j++) {
+          if (src[j] == '(') depth++;
+          if (src[j] == ')') {
+            depth--;
+            if (depth == 0) break;
+          }
+        }
+        final call = src.substring(i, j);
+        if (call.contains('detail:')) continue;
+        final excused = exempt.keys.any((k) => k.split('|')[0] == name && call.contains(k.split('|')[1]));
+        if (!excused) misses.add('$name: ${call.replaceAll(RegExp(r'\s+'), ' ').substring(0, 100)}');
+      }
+    }
+    expect(misses, isEmpty, reason: 'an empty state with no detail line: ${misses.join(' ; ')}');
+  });
+
+  // The card line is where the joined values live on most screens, so the separator rule is proven
+  // through InfoCard as well as through a bare Text.
+  testWidgets('a card line never ends with a separator', (t) async {
+    for (final ar in [false, true]) {
+      await bootScale(
+          t,
+          const Scaffold(
+              body: Padding(
+            padding: EdgeInsets.all(8),
+            child: InfoCard(icon: Icons.school, title: 'Grade 1 class', lines: [
+              ['Term 1 tuition for the whole year', 'Grade 1', 'Mariam El Sayed'],
+            ]),
+          )),
+          scale: 1.6,
+          ar: ar);
+      expect(danglingSeparator(t), isEmpty, reason: 'a card line ends with a separator (ar=$ar)');
+      for (final part in ['tuition', 'Mariam', 'Sayed']) {
+        expect(find.textContaining(part), findsWidgets, reason: '$part is missing from the card (ar=$ar)');
+      }
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
 }

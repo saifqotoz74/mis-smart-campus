@@ -39,7 +39,7 @@ class _CommsScreenState extends State<CommsScreen> {
           load: () async => (await widget.api.call('GET', '/comms/messages')) as Map,
           builder: (c, d, reload) {
             final l = ((d['messages'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.campaign_outlined, text: t('No announcement has been sent yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.campaign_outlined, text: t('No announcement has been sent yet.'), detail: t('Send one and it appears here with who has read it.'));
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView.separated(
@@ -58,8 +58,8 @@ class _CommsScreenState extends State<CommsScreen> {
                     const SizedBox(height: 4),
                     Text('${m['body']}'),
                     const SizedBox(height: 8),
-                    Text('${t(audienceText('${m['audience']}'))} · ${m['by']} · ${niceDay('${m['created_at']}')}', style: const TextStyle(color: ink2, fontSize: 12)),
-                    Text('${tf('{n} read', {'n': '${st['in_app_read'] ?? 0}'})} · ${tf('{n} confirmed', {'n': '${st['acknowledged'] ?? 0}'})}', style: const TextStyle(color: ink2, fontSize: 12)),
+                    PhraseLine([t(audienceText('${m['audience']}')), '${m['by']}', niceDay('${m['created_at']}')], style: const TextStyle(color: ink2, fontSize: 12)),
+                    PhraseLine([tf('{n} read', {'n': '${st['in_app_read'] ?? 0}'}), tf('{n} confirmed', {'n': '${st['acknowledged'] ?? 0}'})], style: const TextStyle(color: ink2, fontSize: 12)),
                   ]);
                 },
               ),

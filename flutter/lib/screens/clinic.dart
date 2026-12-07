@@ -50,7 +50,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                 load: () async => (await api.call('GET', '/clinic/visits')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['visits'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.local_hospital_outlined, text: t('No student has visited the clinic yet.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.local_hospital_outlined, text: t('No student has visited the clinic yet.'), detail: t('A visit you log appears here with what was given and who was told.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
@@ -70,7 +70,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
-                              Text('${v['student_no']} · ${niceDay('${v['ts']}')}', style: const TextStyle(color: ink2)),
+                              PhraseLine(['${v['student_no']}', niceDay('${v['ts']}')], style: const TextStyle(color: ink2)),
                               const Divider(height: 28),
                               Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),

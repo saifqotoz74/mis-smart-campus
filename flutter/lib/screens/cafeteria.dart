@@ -115,7 +115,7 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                 load: () async => (await api.call('GET', '/cafeteria/menu')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['items'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.restaurant_menu, text: t('The menu has no item yet.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.restaurant_menu, text: t('The menu has no item yet.'), detail: t('The cafeteria menu is set up on the school website.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
@@ -265,7 +265,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
             for (final m in menu)
               RowCard(leading: const Icon(Icons.restaurant_outlined), 
                   title: Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${money(m['price_cents'] as num?)}${'${m['allergens'] ?? ''}'.isEmpty ? '' : ' · ${t('Allergens')}: ${m['allergens']}'}'),
+                  subtitle: PhraseLine([money(m['price_cents'] as num?), if ('${m['allergens'] ?? ''}'.isNotEmpty) '${t('Allergens')}: ${m['allergens']}']),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(tooltip: t('Less'), onPressed: (qty[m['id']] ?? 0) > 0 ? () => setState(() => qty[m['id'] as int] = qty[m['id']]! - 1) : null, icon: const Icon(Icons.remove_circle_outline)),
                     Text('${qty[m['id']] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

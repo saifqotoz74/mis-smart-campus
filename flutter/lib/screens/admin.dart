@@ -68,7 +68,7 @@ class _AdminScreenState extends State<AdminScreen> {
           final b = ((d['branches'] as List?) ?? []).cast<Map>();
           final u = ((d['users'] as List?) ?? []).cast<Map>();
           final me = widget.api.user?['id'];
-          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('No user or branch is listed for your role.'));
+          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('No user or branch is listed for your role.'), detail: t('A user you add here can sign in once you give them a role and a branch.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
@@ -81,7 +81,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.admin_panel_settings_outlined,
                     title: '${x['name']}',
-                    lines: ['${x['username']} · ${t('${x['role']}'.replaceAll('_', ' '))}${'${x['branch_code'] ?? ''}'.isEmpty ? '' : ' · ${x['branch_code']}'}'],
+                    lines: [['${x['username']}', t('${x['role']}'.replaceAll('_', ' ')), if ('${x['branch_code'] ?? ''}'.isNotEmpty) '${x['branch_code']}']],
                     trailing: x['id'] == me
                         ? null
                         : (x['active'] == 1 || x['active'] == true)

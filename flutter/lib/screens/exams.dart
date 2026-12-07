@@ -22,7 +22,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
         load: () async => (await widget.api.call('GET', '/my/exams')) as Map,
         builder: (c, d, reload) {
           final l = ((d['exams'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.quiz_outlined, text: t('No exam is open right now.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.quiz_outlined, text: t('No exam is open right now.'), detail: t('An exam appears here while it is open for your class.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -47,7 +47,7 @@ class _MyExamsScreenState extends State<MyExamsScreen> {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${e['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${e['subject_name']} · ${niceDay('${e['held_on']}')}', style: const TextStyle(color: ink2)),
+                          PhraseLine(['${e['subject_name']}', niceDay('${e['held_on']}')], style: const TextStyle(color: ink2)),
                         ])),
                       ]),
                       const Divider(height: 28),

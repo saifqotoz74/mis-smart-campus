@@ -63,7 +63,7 @@ class _FeesScreenState extends State<FeesScreen> {
                   summary,
                   Padding(
                     padding: const EdgeInsets.fromLTRB(gutter, gapSection, gutter, 0),
-                    child: EmptyBox(icon: q.isEmpty ? Icons.receipt_long_outlined : Icons.search_off, text: q.isEmpty ? t('No invoice has been issued yet.') : t('No invoice matches this search.')),
+                    child: EmptyBox(icon: q.isEmpty ? Icons.receipt_long_outlined : Icons.search_off, text: q.isEmpty ? t('No invoice has been issued yet.') : t('No invoice matches this search.'), detail: q.isEmpty ? t('Invoices appear here once the finance office issues them.') : t('Clear the search to see every invoice.')),
                   ),
                 ]);
               }
@@ -202,7 +202,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                       child: Row(children: [
                         const Icon(Icons.check_circle_outline, color: okColor, size: 20),
                         const SizedBox(width: 10),
-                        Expanded(child: Text('${niceDay('${p['paid_on']}')} · ${t(_cap('${p['method']}'))}${p['received_by_name'] != null ? ' · ${atomName('${p['received_by_name']}')}' : ''}')),
+                        Expanded(child: PhraseLine([niceDay('${p['paid_on']}'), t(_cap('${p['method']}')), if (p['received_by_name'] != null) atomName('${p['received_by_name']}')])),
                         Text(money(p['amount_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700)),
                       ]),
                     ),

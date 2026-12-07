@@ -1301,11 +1301,19 @@ class InfoCard extends StatelessWidget {
   const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText, this.meta});
   final IconData icon;
   final String title;
-  final List<String> lines;
+  // A line is a string, or a list of parts joined by a middot that is only drawn between two parts
+  // that land on the same line (see PhraseLine).
+  final List<Object> lines;
   final Widget? trailing, footer, meta;
   final Color tint, iconColor;
   final VoidCallback? onTap;
   final String? tileText;
+  static bool _lineHasText(Object l) => l is List ? l.any((p) => '$p'.trim().isNotEmpty) : '$l'.trim().isNotEmpty;
+
+  static Widget _lineWidget(Object l) => l is List
+      ? PhraseLine([for (final p in l) '$p'], style: const TextStyle(color: ink2))
+      : _ltrAware('$l', const TextStyle(color: ink2));
+
   @override
   Widget build(BuildContext context) {
     // Past 1.25 the badge moves under the title instead of beside it. A status pill is secondary
@@ -1317,18 +1325,18 @@ class InfoCard extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _ltrAware(title, Theme.of(context).textTheme.titleMedium),
-        for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
+        for (final l in lines.where(_lineHasText)) Padding(padding: const EdgeInsets.only(top: 2), child: _lineWidget(l)),
         if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
       ])),
     ];
     final card = Panel(children: [
       if (stacked)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: head),
+          Row(crossAxisAlignment: lines.any(_lineHasText) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: head),
           if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 56, top: 8), child: trailing),
         ])
       else
-        Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [...head, if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: sp12), child: trailing)]),
+        Row(crossAxisAlignment: lines.any(_lineHasText) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [...head, if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: sp12), child: trailing)]),
       if (footer != null) ...[const Divider(height: 28), footer!],
     ]);
     if (onTap == null) return card;

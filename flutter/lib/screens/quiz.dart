@@ -164,7 +164,7 @@ class _QuizScreenState extends State<QuizScreen> {
     return ListView(padding: const EdgeInsets.all(gutter), children: [
       Panel(children: [
         Text('${r['pct']}%', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: pass ? okColor : badColor)),
-        Text('${r['points']} / ${r['total']} · ${t('Pass mark')} ${r['pass_pct']}%'),
+        PhraseLine(['${r['points']} / ${r['total']}', '${t('Pass mark')} ${r['pass_pct']}%']),
         const SizedBox(height: 8),
         if (r['pending'] == true) Pill(t('Waiting for your teacher'), color: warnColor) else Pill(t(pass ? 'Passed' : 'Not passed yet'), color: pass ? okColor : badColor, icon: pass ? Icons.check_circle : Icons.info_outline),
         if ('${r['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('${r['note']}'))),

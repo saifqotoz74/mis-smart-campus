@@ -175,7 +175,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 : d == null
                     ? const SizedBox()
                     : d.rows.isEmpty
-                        ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'))
+                        ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'), detail: t('Students appear here once they are enrolled in a class.'))
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
                             itemCount: d.rows.length,

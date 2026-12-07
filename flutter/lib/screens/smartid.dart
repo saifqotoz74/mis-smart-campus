@@ -126,7 +126,7 @@ class _SmartIdScreenState extends State<SmartIdScreen> {
                     tint: x['status'] == 'active' ? brandTint : const Color(0xFFF1E0DC),
                     iconColor: x['status'] == 'active' ? brandDark : badColor,
                     title: '${x['holder'] ?? ''}',
-                    lines: ['${x['code']} · ${t(x['kind'] == 'staff' ? 'Staff' : 'Student')}'],
+                    lines: [['${x['code']}', t(x['kind'] == 'staff' ? 'Staff' : 'Student')]],
                     trailing: x['status'] == 'active' ? Pill(t('Active'), color: okColor, icon: Icons.check_circle) : Pill(t('Deactivated'), color: badColor, icon: Icons.block),
                     onTap: x['status'] == 'active' && canIssueCard(widget.api.user?['role'] as String?) ? () => deactivateCard(x) : null,
                   )),

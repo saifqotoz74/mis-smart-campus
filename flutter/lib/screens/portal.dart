@@ -47,7 +47,7 @@ class _PortalScreenState extends State<PortalScreen> {
         load: () async => (await widget.api.call('GET', '/portal')) as Map,
         builder: (c, d, reload) {
           final kids = ((d['children'] as List?) ?? []).cast<Map>();
-          if (kids.isEmpty) return EmptyBox(icon: Icons.family_restroom, text: t('No student is linked to this account yet.'));
+          if (kids.isEmpty) return EmptyBox(icon: Icons.family_restroom, text: t('No student is linked to this account yet.'), detail: t('The school links your children to this account. Ask the office if one is missing.'));
           final cur = kids.firstWhere((k) => k['id'] == sel, orElse: () => kids.first);
           final id = cur['id'] as int;
           final att = (cur['attendance_30d'] as Map?) ?? {};
@@ -70,7 +70,7 @@ class _PortalScreenState extends State<PortalScreen> {
               Rise(
                 child: Panel(children: [
                   Text('${cur['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-                  MixedText('${gradeLabel('${cur['grade_name'] ?? ''}')} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: ink2)),
+                  PhraseLine([gradeLabel('${cur['grade_name'] ?? ''}'), '${cur['class_name'] ?? ''}', '${cur['student_no']}'], style: const TextStyle(color: ink2)),
                 ]),
               ),
               const SizedBox(height: 4),
@@ -166,8 +166,13 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // The date is one unbreakable run and the amount is a figure: what is left belongs to
-              // the description, which wraps. Ellipsized, "1 x Sandwich" read as "1 x Sand…".
-              Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}')),
+              // the description, which wraps. Ellipsized, "1 x Sandwich" read as "1 x Sand…". The two
+              // are on their own lines rather than joined by a middot, which would have been left
+              // hanging at the end of the date whenever the description moved down.
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(niceDay('${x['day']}')),
+                Text('${x['note'] ?? x['kind']}'),
+              ])),
               const SizedBox(width: sp12),
               FigureText(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
             ]),
@@ -182,8 +187,8 @@ Widget _bus(Map k) {
   final today = ((k['today'] as List?) ?? []).cast<Map>();
   return Panel(children: [
     Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-    Text('${t('Stop')}: ${r['stop']} · ${r['pickup_time']}'),
-    if ('${r['driver_name'] ?? ''}'.isNotEmpty) Text('${t('Driver')}: ${r['driver_name']}${'${r['driver_phone'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_phone']}'}'),
+    PhraseLine(['${t('Stop')}: ${r['stop']}', '${r['pickup_time']}']),
+    if ('${r['driver_name'] ?? ''}'.isNotEmpty) PhraseLine(['${t('Driver')}: ${r['driver_name']}', if ('${r['driver_phone'] ?? ''}'.isNotEmpty) '${r['driver_phone']}']),
     if (today.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Boarded today'), color: okColor, icon: Icons.check_circle)),
   ]);
 }

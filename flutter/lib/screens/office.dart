@@ -136,7 +136,10 @@ class _ApprovalsState extends State<_Approvals> {
                   icon: r['kind'] == 'refund' ? Icons.payments_outlined : Icons.edit_note,
                   title: _title(r),
                   trailing: Pill(t('${r['status']}'), color: r['status'] == 'approved' ? okColor : r['status'] == 'rejected' ? badColor : warnColor),
-                  lines: ['${r['reason'] ?? ''} · ${atomName('${r['requested_name'] ?? ''}')}${r['decided_name'] == null ? '' : ' · ${atomName('${r['decided_name']}')}'}'],
+                  lines: [
+                    if ('${r['reason'] ?? ''}'.isNotEmpty) '${r['reason']}',
+                    [atomName('${r['requested_name'] ?? ''}'), if (r['decided_name'] != null) atomName('${r['decided_name']}')],
+                  ],
                   footer: (adm && r['status'] == 'pending')
                       ? ActionBar(primary: PrimaryAction(t('Approve'), onPressed: () => decide(r, 'approved'), icon: const Icon(Icons.check)), secondaries: [SecondaryAction(t('Reject'), onPressed: () => decide(r, 'rejected'), icon: const Icon(Icons.close))])
                       : null,
@@ -288,6 +291,7 @@ class _VisitorsState extends State<_Visitors> {
               EmptyBox(
                 icon: Icons.groups_outlined,
                 text: t('Nobody is signed in at the gate today.'),
+                detail: t('A visitor you check in appears here with who they came to see.'),
                 actionLabel: adm ? t('Check in a visitor') : null,
                 onAction: adm ? checkIn : null,
               ),
@@ -297,7 +301,10 @@ class _VisitorsState extends State<_Visitors> {
                 tint: infoTint,
                 iconColor: infoColor,
                 title: '${x['full_name']}',
-                lines: ['${x['purpose'] ?? ''}${'${x['host'] ?? ''}'.isEmpty ? '' : ' · ${x['host']}'}'],
+                lines: [
+                  if ('${x['purpose'] ?? ''}'.isNotEmpty) '${x['purpose']}',
+                  [if ('${x['host'] ?? ''}'.isNotEmpty) '${x['host']}'],
+                ],
                 trailing: x['out_at'] != null && '${x['out_at']}'.isNotEmpty ? Pill(t('left'), color: ink2, icon: Icons.logout) : adm ? OutlinedButton(onPressed: () => out(x), child: Text(t('End visit'))) : Pill(t('inside'), color: warnColor, icon: Icons.login),
               )),
           ]),
@@ -339,6 +346,7 @@ class _AlumniState extends State<_Alumni> {
                 return EmptyBox(
                   icon: Icons.school_outlined,
                   text: q.isEmpty ? t('No graduated student is recorded yet.') : t('Nothing matches this search.'),
+                  detail: q.isEmpty ? t('Graduated students appear here once a class graduates.') : t('Clear the search to see every student.'),
                   onClear: q.isEmpty ? null : () => setState(() => q = ''),
                 );
               }
@@ -351,7 +359,7 @@ class _AlumniState extends State<_Alumni> {
                         tint: infoTint,
                         iconColor: infoColor,
                         title: '${a['full_name']}',
-                        lines: [[if (a['left_year'] != null) '${t('Left')} ${a['left_year']}', a['study'], a['employer'], a['email'], a['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')],
+                        lines: [[for (final x in [if (a['left_year'] != null) '${t('Left')} ${a['left_year']}', a['study'], a['employer'], a['email'], a['phone']]) if (x != null && '$x'.isNotEmpty) '$x']],
                         trailing: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? const Icon(Icons.edit_outlined, color: ink3) : null,
                         onTap: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? () => edit(a) : null,
                       )),

@@ -46,7 +46,7 @@ class _BooksState extends State<_Books> {
             load: () async => (await widget.api.call('GET', '/books?q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['books'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No book is in the catalogue yet.') : t('No book matches this search.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No book is in the catalogue yet.') : t('No book matches this search.'), detail: q.isEmpty ? t('Books appear here once they are added to the catalogue.') : t('Clear the search to see every book.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -159,7 +159,7 @@ class _LoansState extends State<_Loans> {
             load: () async => (await widget.api.call('GET', '/loans?status=$st')) as Map,
             builder: (c, d, reload) {
               final l = ((d['loans'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.swap_horiz, text: t('No loan matches this filter.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.swap_horiz, text: t('No loan matches this filter.'), detail: t('Clear the filter to see every loan.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -177,7 +177,7 @@ class _LoansState extends State<_Loans> {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${atomName('${x['full_name']}')} · ${x['barcode']}', style: const TextStyle(color: ink2)),
+                          PhraseLine([atomName('${x['full_name']}'), '${x['barcode']}'], style: const TextStyle(color: ink2)),
                         ])),
                       ]),
                       const Divider(height: 28),

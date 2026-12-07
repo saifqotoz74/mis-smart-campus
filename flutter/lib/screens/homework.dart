@@ -28,7 +28,7 @@ class _MyHomeworkScreenState extends State<MyHomeworkScreen> {
         load: () async => (await widget.api.call('GET', '/my/homework')) as Map,
         builder: (c, d, reload) {
           final l = (d['homework'] as List?) ?? [];
-          if (l.isEmpty) return EmptyBox(icon: Icons.assignment_turned_in_outlined, text: t('No homework is set for you.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.assignment_turned_in_outlined, text: t('No homework is set for you.'), detail: t('Homework your teachers set appears here with its due date.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -188,7 +188,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                     load: () async => (await widget.api.call('GET', '/classes/${cls!['id']}/homework')) as Map,
                     builder: (c, d, reload) {
                       final l = (d['homework'] as List?) ?? [];
-                      if (l.isEmpty) return EmptyBox(icon: Icons.assignment_outlined, text: t('No homework is set for this class yet.'));
+                      if (l.isEmpty) return EmptyBox(icon: Icons.assignment_outlined, text: t('No homework is set for this class yet.'), detail: t('Set one and it appears here with who has handed in.'));
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
@@ -348,7 +348,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                       tint: x['graded_at'] != null ? brandTint : const Color(0xFFEFEBE2),
                       iconColor: x['graded_at'] != null ? okColor : ink3,
                       title: '${x['full_name']}',
-                      lines: [x['submitted_at'] == null ? t('Not handed in') : '${t('Handed in')}${x['late'] == 1 || x['late'] == true ? ' · ${t('Late')}' : ''}${x['score'] != null ? ' · ${x['score']} / ${hw['max_score']}' : ''}'],
+                      lines: [x['submitted_at'] == null ? [t('Not handed in')] : [t('Handed in'), if (x['late'] == 1 || x['late'] == true) t('Late'), if (x['score'] != null) '${x['score']} / ${hw['max_score']}']],
                       onTap: x['submitted_at'] == null ? null : () => grade(hw, x as Map),
                     )),
               ]),

@@ -64,7 +64,7 @@ class ExportView extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: 8),
-              if (rows == 0) Padding(padding: const EdgeInsets.all(16), child: Text(t('Nothing to export.'))),
+              if (rows == 0) Padding(padding: const EdgeInsets.all(16), child: EmptyBox(icon: Icons.file_download_outlined, text: t('Nothing to export.'), detail: t('The table and range you pick above have no rows.'))),
               if (csv.isNotEmpty) Panel(children: [SelectableText(csv.split('\n').take(40).join('\n'), style: const TextStyle(fontFamily: 'monospace', fontSize: 12), textDirection: TextDirection.ltr)]),
               if (rows > 40) Padding(padding: const EdgeInsets.all(8), child: Text(tf('Showing the first 40 rows. Copy gives all {n}.', {'n': '$rows'}), style: const TextStyle(color: ink2))),
             ]);

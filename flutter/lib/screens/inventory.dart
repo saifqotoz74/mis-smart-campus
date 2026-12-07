@@ -63,7 +63,7 @@ class _StockState extends State<_Stock> {
               var l = ((d['items'] as List?) ?? []).cast<Map>();
               if (lowOnly) l = l.where((x) => x['low'] == true).toList();
               if (q.isNotEmpty) l = l.where((x) => '${x['name']} ${x['sku']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.inventory_2_outlined : Icons.search_off, text: q.isEmpty ? t('No item is in stock yet.') : t('No item matches this search.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.inventory_2_outlined : Icons.search_off, text: q.isEmpty ? t('No item is in stock yet.') : t('No item matches this search.'), detail: q.isEmpty ? t('Items appear here once stock is added.') : t('Clear the search to see every item.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -88,7 +88,7 @@ class _StockState extends State<_Stock> {
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('${x['name']}', style: Theme.of(c).textTheme.titleMedium),
                               const SizedBox(height: 2),
-                              Text('${x['sku']}${'${x['location'] ?? ''}'.isEmpty ? '' : ' · ${x['location']}'}', style: const TextStyle(color: ink2)),
+                              PhraseLine(['${x['sku']}', if ('${x['location'] ?? ''}'.isNotEmpty) '${x['location']}'], style: const TextStyle(color: ink2)),
                             ])),
                             // A figure beside a label keeps a gap and stays on one line, the same
                             // rule as the Home rows: "Pens (box)20 pcs" read as one run-on string.
@@ -210,7 +210,7 @@ class _ItemScreenState extends State<ItemScreen> {
                     tint: ((m['delta'] as num?) ?? 0) < 0 ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: ((m['delta'] as num?) ?? 0) < 0 ? badColor : brandDark,
                     title: '${m['reason']}',
-                    lines: ['${niceDay('${m['ts']}')} · ${m['by'] ?? ''}'],
+                    lines: [['${niceDay('${m['ts']}')}', '${m['by'] ?? ''}']],
                     trailing: Directionality(textDirection: TextDirection.ltr, child: Text('${((m['delta'] as num?) ?? 0) > 0 ? '+' : ''}${m['delta']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: ((m['delta'] as num?) ?? 0) < 0 ? badColor : okColor))),
                   )),
             ]);
@@ -227,7 +227,7 @@ class _Assets extends StatelessWidget {
         load: () async => (await api.call('GET', '/assets')) as Map,
         builder: (c, d, reload) {
           final l = ((d['assets'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.devices_other, text: t('No asset is recorded yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.devices_other, text: t('No asset is recorded yet.'), detail: t('Assets the school owns appear here with who holds them.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -243,7 +243,7 @@ class _Assets extends StatelessWidget {
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${a['name']}', style: Theme.of(c).textTheme.titleMedium),
                       const SizedBox(height: 2),
-                      Text('${a['tag']}${'${a['location'] ?? ''}'.isEmpty ? '' : ' · ${a['location']}'}', style: const TextStyle(color: ink2)),
+                      PhraseLine(['${a['tag']}', if ('${a['location'] ?? ''}'.isNotEmpty) '${a['location']}'], style: const TextStyle(color: ink2)),
                     ])),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text(money(a['book_value_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
@@ -251,7 +251,7 @@ class _Assets extends StatelessWidget {
                     ]),
                   ]),
                   const Divider(height: 28),
-                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: Text('${t('Bought')} ${niceDay('${a['purchased_on']}')} · ${money(a['cost_cents'] as num?)}', style: const TextStyle(color: ink2)))]),
+                  Row(children: [const Icon(Icons.shopping_bag_outlined, size: 16, color: ink3), const SizedBox(width: 6), Expanded(child: PhraseLine(['${t('Bought')} ${niceDay('${a['purchased_on']}')}', money(a['cost_cents'] as num?)], style: const TextStyle(color: ink2)))]),
                 ]));
               },
             ),

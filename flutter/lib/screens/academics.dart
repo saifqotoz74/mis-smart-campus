@@ -95,7 +95,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
                 tint: infoTint,
                 iconColor: infoColor,
                 title: '${gradeLabel('${k['grade_name']}')} ${k['name']}',
-                lines: ['${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}'],
+                lines: [['${k['year_name']}', '${k['enrolled']}/${k['capacity']}', if ('${k['homeroom_name'] ?? ''}'.isNotEmpty) '${k['homeroom_name']}']],
               )),
           ]),
         );

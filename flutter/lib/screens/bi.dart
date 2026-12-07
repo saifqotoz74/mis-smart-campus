@@ -81,7 +81,7 @@ List<Widget> _executive(Map d) {
     for (final b in branches)
       Panel(children: [
         Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        Text('${countOf((b['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')} · ${countOf((b['staff'] as num?) ?? 0, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')}', style: const TextStyle(color: ink2)),
+        PhraseLine([countOf((b['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students'), countOf((b['staff'] as num?) ?? 0, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')], style: const TextStyle(color: ink2)),
         RateRow(t('Attendance, 30 days'), b['attendance_rate'] as num?, color: rateColor(b['attendance_rate'] as num?)),
         RateRow(t('Fees collected'), b['collection_rate'] as num?, color: rateColor(b['collection_rate'] as num?)),
       ]),

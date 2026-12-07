@@ -58,7 +58,7 @@ class _GradesScreenState extends State<GradesScreen> {
                     load: () async => (await widget.api.call('GET', '/classes/${cls!['id']}/assessments')) as Map,
                     builder: (c, d, reload) {
                       final l = (d['assessments'] as List?) ?? [];
-                      if (l.isEmpty) return EmptyBox(icon: Icons.fact_check_outlined, text: t('This class has no assessment yet.'));
+                      if (l.isEmpty) return EmptyBox(icon: Icons.fact_check_outlined, text: t('This class has no assessment yet.'), detail: t('An assessment you add appears here with its scores.'));
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
@@ -86,13 +86,13 @@ class _GradesScreenState extends State<GradesScreen> {
                                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                         Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                                         const SizedBox(height: 2),
-                                        Text('${a['subject_name']} · ${t(_cap('${a['kind']}'))} · ${niceDay('${a['held_on']}')}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                        PhraseLine(['${a['subject_name']}', t(_cap('${a['kind']}')), niceDay('${a['held_on']}')], style: const TextStyle(fontSize: 12, color: ink2)),
                                         const SizedBox(height: 6),
                                         Row(children: [
                                           Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
                                           const SizedBox(width: 8),
                                           Expanded(
-                                            child: Text('${t('Max')} ${a['max_score']} · ${t('Weight')} ${a['weight']}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                            child: PhraseLine(['${t('Max')} ${a['max_score']}', '${t('Weight')} ${a['weight']}'], style: const TextStyle(fontSize: 12, color: ink2)),
                                           ),
                                         ]),
                                       ]),
@@ -222,12 +222,12 @@ class _ScoresScreenState extends State<ScoresScreen> {
                       Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(children: [
-                          Expanded(child: Text('${a!['subject_name']} · ${t('Max')} ${_fmt(max)} · ${t('Weight')} ${a!['weight']}', style: const TextStyle(color: ink2))),
+                          Expanded(child: PhraseLine(['${a!['subject_name']}', '${t('Max')} ${_fmt(max)}', '${t('Weight')} ${a!['weight']}'], style: const TextStyle(color: ink2))),
                         ]),
                       ),
                       Expanded(
                         child: roster.isEmpty
-                            ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'))
+                            ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'), detail: t('Students appear here once they are enrolled in a class.'))
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                                 itemCount: roster.length,

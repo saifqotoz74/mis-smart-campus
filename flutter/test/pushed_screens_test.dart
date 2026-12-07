@@ -338,6 +338,8 @@ void main() {
           expect(ex, isNull, reason: '${e.key} at ${scale}x (ar=$ar): $ex');
           final cut = cutShort(t);
           expect(cut, isEmpty, reason: '${e.key} at ${scale}x (ar=$ar) cut short: ${cut.join('; ')}');
+          final dot = danglingSeparator(t);
+          expect(dot, isEmpty, reason: '${e.key} at ${scale}x (ar=$ar) ends a line with a separator: ${dot.join('; ')}');
           // A screen that never got its record would pass this sweep while showing an error box.
           expect(find.byType(ErrorBox), findsNothing, reason: '${e.key} (ar=$ar) never got its record');
           await t.pumpWidget(const SizedBox());

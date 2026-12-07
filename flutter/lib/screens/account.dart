@@ -101,7 +101,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Row(children: [
                   Icon(s['current'] == true ? Icons.smartphone : Icons.devices_other, color: s['current'] == true ? okColor : ink3, semanticLabel: s['current'] == true ? t('This device') : null),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('${deviceLabel('${s['device'] ?? ''}')}${s['current'] == true ? ' · ${t('This device')}' : ''}\n${niceWhen('${s['created_at'] ?? ''}')}', style: const TextStyle(fontSize: 13))),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    PhraseLine([deviceLabel('${s['device'] ?? ''}'), if (s['current'] == true) t('This device')], style: const TextStyle(fontSize: 13)),
+                    Text(niceWhen('${s['created_at'] ?? ''}'), style: const TextStyle(fontSize: 13)),
+                  ])),
                 ]),
               ),
             if (l.length > 1) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: revokeOthers, icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out other devices')))),

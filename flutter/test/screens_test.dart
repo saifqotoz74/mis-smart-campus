@@ -803,7 +803,8 @@ void batch9() {
   testWidgets('staff and pay: leave decision asks first', (t) async {
     final log = <String>[];
     await boot(t, HrScreen(api: fake9('branch_admin', log)), ar: false);
-    expect(find.text('Teacher · Math'), findsOneWidget);
+    expect(t.widgetList<PhraseLine>(find.byType(PhraseLine)).any((w) => w.parts.join('|') == 'Teacher|Math'), isTrue,
+        reason: 'the staff row shows the job title and the department, joined by a middot');
     await t.tap(find.text('Leave'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilledButton, 'Approve'));
@@ -2515,7 +2516,8 @@ void restyle7() {
   testWidgets('R7 staff has summary and salary card', (tester) async {
     await bootApp(tester, Scaffold(body: HrScreen(api: fake9('branch_admin', []))));
     expect(find.byType(HeroCard), findsOneWidget);
-    expect(find.text('Teacher · Math'), findsOneWidget);
+    expect(tester.widgetList<PhraseLine>(find.byType(PhraseLine)).any((w) => w.parts.join('|') == 'Teacher|Math'), isTrue,
+        reason: 'the staff row shows the job title and the department, joined by a middot');
     expect(find.text('9000.00'), findsOneWidget);
   });
   testWidgets('R7 library book availability wraps under the title', (tester) async {
@@ -2573,7 +2575,8 @@ void restyle10() {
   testWidgets('R10 exam card shows subject, question count and start state', (tester) async {
     await bootApp(tester, Scaffold(body: MyExamsScreen(api: fake6('student', []))));
     expect(find.text('Math quiz'), findsOneWidget);
-    expect(find.text('Math · ${niceDate('2026-12-01')}'), findsOneWidget);
+    expect(find.text('Math'), findsOneWidget);
+    expect(find.text(niceDate('2026-12-01')), findsOneWidget);
     expect(find.text('Two questions'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
   });

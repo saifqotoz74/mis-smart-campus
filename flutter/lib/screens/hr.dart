@@ -32,7 +32,7 @@ class _Staff extends StatelessWidget {
         load: () async => (await api.call('GET', '/employees')) as Map,
         builder: (c, d, reload) {
           final l = ((d['employees'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No employee is recorded yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No employee is recorded yet.'), detail: t('Staff records appear here once they are added.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
@@ -50,7 +50,7 @@ class _Staff extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${l[i]['full_name']}', style: Theme.of(c).textTheme.titleMedium),
-                          Text('${l[i]['job_title']}${'${l[i]['department'] ?? ''}'.isEmpty ? '' : ' · ${l[i]['department']}'}', style: const TextStyle(color: ink2)),
+                          PhraseLine(['${l[i]['job_title']}', if ('${l[i]['department'] ?? ''}'.isNotEmpty) '${l[i]['department']}'], style: const TextStyle(color: ink2)),
                         ])),
                         const Icon(forwardChevron, color: ink3),
                       ]),
@@ -114,7 +114,7 @@ class _LeaveState extends State<_Leave> {
         builder: (c, d, reload) {
           final l = ((d['leave'] as List?) ?? []).cast<Map>();
           final can = canDecideLeave(widget.api.user?['role'] as String?);
-          if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave request has been made yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave request has been made yet.'), detail: t('A request you record appears here for approval.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
@@ -131,7 +131,10 @@ class _LeaveState extends State<_Leave> {
                         Pill(t('${x['status']}'), icon: x['status'] == 'approved' ? Icons.check_circle_outline : x['status'] == 'rejected' ? Icons.cancel_outlined : Icons.schedule, color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
                       const SizedBox(height: gapCard),
-                      Text('${t('${x['kind']}')} · ${dateRangeText('${x['from_on']}', '${x['to_on']}')}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        PhraseLine([t('${x['kind']}'), dateRangeText('${x['from_on']}', '${x['to_on']}')], style: const TextStyle(color: ink2)),
+                        if ('${x['reason'] ?? ''}'.isNotEmpty) Text('${x['reason']}', style: const TextStyle(color: ink2)),
+                      ]),
                       if (can && x['status'] == 'pending')
                         Padding(
                           padding: const EdgeInsets.only(top: 8),

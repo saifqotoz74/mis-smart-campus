@@ -35,7 +35,7 @@ class StudentDetailScreen extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${s['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 4),
-                        MixedText('${s['student_no']} · ${s['grade_name'] != null ? '${gradeLabel('${s['grade_name']}')} ${s['class_name']}' : t('no class')}', style: const TextStyle(color: ink2)),
+                        PhraseLine(['${s['student_no']}', s['grade_name'] != null ? '${gradeLabel('${s['grade_name']}')} ${s['class_name']}' : t('no class')], style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Pill(t('${s['status']}'.isEmpty ? 'active' : '${s['status']}'), color: active ? okColor : warnColor, icon: active ? Icons.check_circle : Icons.info_outline),
                       ]),
@@ -57,7 +57,7 @@ class StudentDetailScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${g['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text([g['relation'], g['phone'], g['email']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
+                        PhraseLine([for (final e in [g['relation'], g['phone'], g['email']]) if (e != null && '$e'.isNotEmpty) '$e'], style: const TextStyle(color: ink2)),
                       ]),
                     ),
                 ]),
@@ -76,7 +76,7 @@ class StudentDetailScreen extends StatelessWidget {
                 SectionTitle(t('Enrollment history')),
                 Panel(children: [
                   if (enr.isEmpty) Text(t('No enrollments yet.'), style: const TextStyle(color: ink2)),
-                  for (final e in enr) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text('${e['year_name']} · ${e['class_name']}')),
+                  for (final e in enr) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: PhraseLine(['${e['year_name']}', '${e['class_name']}'])),
                 ]),
                 const SizedBox(height: 24),
               ]),
@@ -212,7 +212,7 @@ class _BehaviourListState extends State<BehaviourList> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${n['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${_style('${n['kind']}').$3} · ${n['points']} · ${niceDay('${n['happened_on']}')}${n['by_name'] != null ? ' · ${n['by_name']}' : ''}', style: const TextStyle(fontSize: 12, color: ink2)),
+                        PhraseLine([_style('${n['kind']}').$3, '${n['points']}', niceDay('${n['happened_on']}'), if (n['by_name'] != null) '${n['by_name']}'], style: const TextStyle(fontSize: 12, color: ink2)),
                         if ('${n['details'] ?? ''}'.isNotEmpty) Text('${n['details']}'),
                       ]),
                     ),

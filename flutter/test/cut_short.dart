@@ -18,3 +18,21 @@ List<String> cutShort(WidgetTester t) {
   }
   return out;
 }
+
+/// A separator that is not between two values. A middot belongs between two values, so one at the
+/// end of a line has nothing after it (at 1.6 in Arabic that read «رسوم الفصل الأول ·» with the grade
+/// pushed down), one at the start has nothing before it, and two in a row have nothing between them.
+/// PhraseLine draws the dot only when both values share a line and only between non-empty values, so
+/// any of the three means a join has gone back to a plain string.
+List<String> danglingSeparator(WidgetTester t) {
+  final out = <String>[];
+  for (final e in find.byType(RichText, skipOffstage: false).evaluate()) {
+    final p = e.renderObject;
+    if (p is! RenderParagraph || !p.hasSize) continue;
+    final s = p.text.toPlainText().trim();
+    // A paragraph that is only the dot is the dot on its own, which is how PhraseLine draws it.
+    if (s.length <= 1) continue;
+    if (s.endsWith('\u00b7') || s.startsWith('\u00b7') || s.contains('\u00b7 \u00b7') || s.contains('\u00b7\u00b7')) out.add(s);
+  }
+  return out;
+}
