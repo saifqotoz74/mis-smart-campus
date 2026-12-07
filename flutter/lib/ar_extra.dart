@@ -103,6 +103,8 @@ const Map<String, String> arExtra = {
   "Nothing is waiting to be marked.": "لا شيء بانتظار التصحيح.",
   "No timetable has been set for this week.": "لم يُضبط جدول لهذا الأسبوع بعد.",
   "Period": "الحصة",
+  "Report cards": "بطاقات التقرير",
+  "Pick a class. The report cards come out for that class and its latest term.": "اختر فصلاً. تخرج بطاقات التقرير لهذا الفصل ولآخر فصل دراسي فيه.",
   "No marks yet for this term.": "لا درجات لهذا الفصل الدراسي بعد.",
   "The report card appears here once the teachers enter marks.": "تظهر بطاقة التقرير هنا بعد أن يدخل المعلمون الدرجات.",
   "The timetable appears here once the school puts the child in a class.": "يظهر الجدول هنا بعد أن تضع المدرسة الطالب في فصل.",
