@@ -92,7 +92,7 @@ export function Library({ query }) {
       <h2>{t('Books')}</h2>
       <form className="row" onSubmit={(e) => { e.preventDefault(); location.hash = '#/library?q=' + encodeURIComponent(e.target.q.value); }}>
         <div className="field"><input name="q" defaultValue={q} placeholder={t('Search title or author')} aria-label={t('Search')} /></div>
-        <button className="btn" type="submit">{t('Search')}</button>
+        <button className="btn alt" type="submit">{t('Search')}</button>
       </form>
       <Screen state={st}>{(d) => (
         <Card>{d.books.length ? d.books.map((b) => (

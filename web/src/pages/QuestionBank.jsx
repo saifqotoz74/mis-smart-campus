@@ -17,7 +17,7 @@ export default function QuestionBank({ query }) {
               <option value="">{t('All subjects')}</option>
               {sd.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></div>
-            <button className="btn" type="submit">{t('Show')}</button>
+            <button className="btn alt" type="submit">{t('Show')}</button>
           </form>
           {msg && <p className="muted" role="status">{msg}</p>}
           <Screen state={qs}>{(d) => (
