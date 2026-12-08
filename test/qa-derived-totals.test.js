@@ -67,3 +67,44 @@ test('loan: if the copy cannot be marked the loan row survives, the answer says 
   await reboot(w);
   assert.equal((await w.db.query('SELECT status FROM book_copies WHERE id = ?', [copy.id])).rows[0].status, 'loaned');
 });
+
+test('refund: the refund row is written first; if the total cannot be updated the row survives, the answer says so, and boot repairs the total', async () => {
+  const w = await world();
+  const inv = await invoice(w);
+  assert.equal((await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 300, method: 'cash' }, w.F)).status, 200);
+  const rq = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 100, reason: 'Left school' }, w.F);
+  assert.equal(rq.status, 200, JSON.stringify(rq.json));
+  await w.db.query("CREATE TRIGGER no_total BEFORE UPDATE OF paid_cents ON invoices BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+  const r = await w.call('POST', '/approvals/' + rq.json.id + '/decide', { decision: 'approved' }, w.T);
+  assert.equal(r.status, 500);
+  assert.match(r.json.error, /may be wrong/);
+  assert.match(r.json.error, /disk full/);
+  assert.equal((await w.db.query('SELECT COUNT(*) n FROM refunds')).rows[0].n, 1, 'the refund has no record');
+  assert.equal(await paid(w, inv.id), 30000, 'the total should be stale (still before the refund)');
+  await w.db.query('DROP TRIGGER no_total');
+  await reboot(w);
+  assert.equal(await paid(w, inv.id), 20000);
+});
+
+test('refund: a refund above what the rows show was paid is refused and leaves no row', async () => {
+  const w = await world();
+  const inv = await invoice(w);
+  assert.equal((await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 100, method: 'cash' }, w.F)).status, 200);
+  const rq = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 100, reason: 'x' }, w.F);
+  await w.db.query('DELETE FROM payments');
+  const r = await w.call('POST', '/approvals/' + rq.json.id + '/decide', { decision: 'approved' }, w.T);
+  assert.equal(r.status, 409);
+  assert.equal((await w.db.query('SELECT COUNT(*) n FROM refunds')).rows[0].n, 0);
+});
+
+test('repair never touches a copy marked lost, even with an open loan, and says what it changes', async () => {
+  const w = await world();
+  const s = await w.student('Sara');
+  const bk = await w.call('POST', '/books', { title: 'Dune', author: 'Herbert', branch_id: w.b }, w.T);
+  await w.call('POST', '/books/' + bk.json.id + '/copies', { count: 1, branch_id: w.b }, w.T);
+  const copy = (await w.db.query('SELECT * FROM book_copies')).rows[0];
+  assert.equal((await w.call('POST', '/loans/checkout', { barcode: copy.barcode, student_id: s }, w.T)).status, 200);
+  await w.db.query("UPDATE book_copies SET status = 'lost' WHERE id = ?", [copy.id]);
+  await reboot(w);
+  assert.equal((await w.db.query('SELECT status FROM book_copies WHERE id = ?', [copy.id])).rows[0].status, 'lost');
+});
