@@ -6,11 +6,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mis_campus/api.dart';
 import 'package:mis_campus/i18n.dart';
+import 'package:mis_campus/screens/clinic.dart';
 import 'package:mis_campus/screens/fees.dart';
 import 'package:mis_campus/screens/notifications.dart';
 import 'package:mis_campus/screens/portal.dart';
@@ -197,4 +199,57 @@ void main() {
       }
     }
   });
+  // The reviewer read these three off the deployed build at 360 wide and 1.6. Each is measured here
+  // with the fonts a person sees, so the next one of its kind fails here instead of on a phone.
+  testWidgets('a clinic visit form at 1.6: nothing overflows and no field label is cut', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, NewVisitScreen(api: rigApi('nurse')), ar: ar, scale: 1.6);
+      expect(t.takeException(), isNull, reason: 'the new-visit form at 1.6 (ar=$ar)');
+      // A field label is the one string on this form that cannot wrap and cannot grow: it is cut at
+      // the field edge ("Medica...") unless something measures it. So each label is measured here.
+      for (final label in ['Name or number', 'Complaint', 'Action', 'Medication', 'Dose']) {
+        final found = find.text(label);
+        if (found.evaluate().isEmpty) continue;
+        final text = t.widget<Text>(found.first);
+        final para = t.renderObject<RenderParagraph>(found.first);
+        final need = _naturalWidth(label, text.style, text.textScaler ?? TextScaler.noScaling);
+        expect(para.size.width + 1.0, greaterThanOrEqualTo(need),
+            reason: 'the field label "$label" is cut at 1.6 (ar=$ar): ${para.size.width} of the $need it needs');
+      }
+    }
+  });
+
+  testWidgets('the family portal at 1.6 never prints a raw null where a date belongs', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, PortalScreen(api: rigApi('parent')), ar: ar, scale: 1.6);
+      expect(t.takeException(), isNull, reason: 'the family portal at 1.6 (ar=$ar)');
+      final nulls = t.widgetList<Text>(find.byType(Text)).map((x) => x.data ?? '').where((s) => s.trim().toLowerCase() == 'null' || s.contains(' null')).toList();
+      expect(nulls, isEmpty, reason: 'the portal printed $nulls at 1.6 (ar=$ar)');
+    }
+  });
+
+  testWidgets('a fee card at 1.6 keeps a name whole: no word is split across two lines', (t) async {
+    await boot(t, FeesScreen(api: rigApi('finance')), ar: false, scale: 1.6);
+    expect(t.takeException(), isNull, reason: 'the fees list at 1.6');
+    final name = find.text(arabicName);
+    expect(name, findsWidgets, reason: 'the name is on the card');
+    final para = t.renderObject<RenderParagraph>(name.first);
+    final longest = _longestWordWidth(arabicName, para.text.style, para.textScaler);
+    expect(para.size.width + 1.0, greaterThanOrEqualTo(longest),
+        reason: 'the name is squeezed to ${para.size.width} and its longest word needs $longest, so it splits mid-word');
+  });
+}
+
+double _longestWordWidth(String text, TextStyle? style, TextScaler scaler) {
+  var widest = 0.0;
+  for (final w in text.split(' ')) {
+    final need = _naturalWidth(w, style, scaler);
+    if (need > widest) widest = need;
+  }
+  return widest;
+}
+
+double _naturalWidth(String text, TextStyle? style, TextScaler scaler) {
+  final painter = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+  return painter.width;
 }
