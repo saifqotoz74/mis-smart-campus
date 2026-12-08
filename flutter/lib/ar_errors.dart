@@ -3,6 +3,10 @@
 const Map<String, String> arErrors = {
   // Thrown by the client when the session ends, and shown through niceError like the server texts.
   "Session ended. Please sign in again.": "انتهت الجلسة. سجّل الدخول من جديد.",
+  // The shared answers a parent can reach from any screen: the 404 for another family's record or an unknown path, the 500, and the role refusal.
+  "Not found": "غير موجود",
+  "Server error": "حدث خطأ في الخادم",
+  "Your role cannot do this": "دورك لا يسمح بهذا الإجراء",
   "Alert not found": "لم يتم العثور على التنبيه",
   "Answer not found": "لم يتم العثور على الإجابة",
   "Application not found": "لم يتم العثور على طلب التقديم",
