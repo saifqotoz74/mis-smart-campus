@@ -124,6 +124,28 @@ test('boot repair: an invoice with a stored total and no payment rows (imported 
   assert.equal(a[0].entity_id, inv.id);
 });
 
+test('a refused repair is written to the audit log once with its reason, not once per boot', async () => {
+  const w = await world();
+  const inv = await invoice(w);
+  await w.db.query('UPDATE invoices SET paid_cents = 5000 WHERE id = ?', [inv.id]);
+  await reboot(w); await reboot(w); await reboot(w);
+  const a = (await w.db.query("SELECT entity_id, detail FROM audit WHERE action = 'repair_refused'")).rows;
+  assert.equal(a.length, 1, JSON.stringify(a));
+  assert.equal(a[0].entity_id, inv.id);
+  assert.match(a[0].detail, /no payment rows/);
+});
+
+test('a refund whose total fails to update still has its approval in the audit log and the requester told', async () => {
+  const w = await world();
+  const inv = await invoice(w);
+  await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 300, method: 'cash' }, w.F);
+  const rq = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 100, reason: 'Left school' }, w.F);
+  await w.db.query("CREATE TRIGGER no_total BEFORE UPDATE OF paid_cents ON invoices BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+  assert.equal((await w.call('POST', '/approvals/' + rq.json.id + '/decide', { decision: 'approved' }, w.T)).status, 500);
+  assert.equal((await w.db.query("SELECT COUNT(*) n FROM audit WHERE action = 'decide_refund'")).rows[0].n, 1, 'the approval has no audit row');
+  assert.equal((await w.db.query("SELECT COUNT(*) n FROM notifications WHERE kind = 'approval' AND title = 'Request approved'")).rows[0].n, 1, 'the requester was not told');
+});
+
 test('the duplicate-open-loans check query finds two open loans on one copy and nothing otherwise', async () => {
   const fs = require('node:fs');
   const sql = fs.readFileSync(require('node:path').join(__dirname, '..', 'docs', 'check-duplicate-open-loans.sql'), 'utf8').split('\n').filter((l) => !l.startsWith('--')).join('\n').trim().replace(/;$/, '');
