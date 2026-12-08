@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mis_campus/nav.dart';
+import 'package:mis_campus/screens/office.dart';
 
 /// The menu the app shipped before the restructure (lib/nav.dart at c43bc36): the
 /// contract the new menu must not change.
@@ -61,6 +62,13 @@ void main() {
           expect(p.split(',').any(held.contains), true, reason: '$role is offered ${d.route} without $p');
         }
       }
+    }
+  });
+
+  test('Office shows the visitors and alumni tabs to exactly the roles whose list holds visitors:read', () {
+    for (final e in perms.entries) {
+      final holds = e.value.contains('*') || e.value.contains('visitors:read');
+      expect(seesOrg(e.key, e.value), holds, reason: e.key);
     }
   });
 

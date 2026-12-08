@@ -38,3 +38,23 @@ test('the finance dashboard opens for accounts, and the other dashboards stay sh
     assert.equal(fin, PERMS[role].includes('finance:read') ? 200 : 403, role + ' /bi/finance');
   }
 });
+
+test('GET /visitors and /alumni answer 200 to exactly the roles whose list holds visitors:read', async () => {
+  const w = await world();
+  const tokens = { super_admin: w.T, branch_admin: w.A, teacher: w.TE, finance: w.F };
+  for (const role of ['executive', 'principal']) {
+    await w.call('POST', '/users', { name: role, username: role, password: 'password-1', role, branch_id: w.b }, w.T);
+    tokens[role] = (await w.call('POST', '/login', { username: role, password: 'password-1' })).json.token;
+  }
+  for (const role of ['nurse', 'librarian', 'accounts']) {
+    await w.call('POST', '/staff-accounts', { name: role, username: role, password: 'password-1', role, branch_id: w.b }, w.T);
+    tokens[role] = (await w.call('POST', '/login', { username: role, password: 'password-1' })).json.token;
+  }
+  for (const [role, tok] of Object.entries(tokens)) {
+    const holds = PERMS[role].includes('*') || PERMS[role].includes('visitors:read');
+    for (const p of ['/visitors', '/alumni']) {
+      const r = await w.call('GET', p, null, tok);
+      assert.equal(r.status === 200, holds, role + ' ' + p + ' status ' + r.status);
+    }
+  }
+});

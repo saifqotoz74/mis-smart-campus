@@ -7,7 +7,10 @@ import 'forms.dart';
 /// Office: approvals (a second person must approve a score change or refund), visitors, alumni.
 /// Importing students from a CSV is not in the app yet.
 bool isAdmin(String? role) => role == 'super_admin' || role == 'branch_admin';
-bool seesOrg(String? role) => const ['super_admin', 'branch_admin', 'principal', 'executive'].contains(role);
+/// The visitors and alumni tabs follow visitors:read, the key the server guards both routes with. The role
+/// list is only for a session that has no permission list yet.
+bool seesOrg(String? role, [List<String> perms = const []]) =>
+    perms.isNotEmpty ? perms.contains('*') || perms.contains('visitors:read') : const ['super_admin', 'branch_admin', 'principal', 'executive'].contains(role);
 
 /// Error text for a refund or grade change request, or null when fine.
 String? approvalProblem(String kind, String a, String b, String reason) {
@@ -27,7 +30,7 @@ class OfficeScreen extends StatelessWidget {
   final Api api;
   @override
   Widget build(BuildContext context) {
-    final org = seesOrg(api.user?['role'] as String?);
+    final org = seesOrg(api.user?['role'] as String?, api.perms);
     return DefaultTabController(
       length: org ? 3 : 1,
       child: Column(children: [
