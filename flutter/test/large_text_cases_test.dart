@@ -29,6 +29,12 @@ http.Response j(Object body, [int code = 200]) => http.Response(jsonEncode(body)
 const arabicName = 'عبد الرحمن محمد إبراهيم';
 const purchase = '1 x Sandwich with cheese and tomato';
 
+/// The name and the amount the owner read off the fee card at 1.6: the name cut inside its last word
+/// ("Abdelrahman Mohamed Sall…") and the amount split from its unit, and at eight digits split
+/// inside the number itself.
+const longName = 'Abdelrahman Mohamed Sallam';
+const bigBalanceCents = 1234567890;
+
 Api rigApi(String role) {
   final api = Api(client: MockClient((r) async {
     final p = r.url.path.replaceFirst('/api/v1', '');
@@ -36,6 +42,7 @@ Api rigApi(String role) {
       case '/invoices':
         return j({'invoices': [
           {'id': 1, 'student_name': arabicName, 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'balance_cents': 6525000, 'state': 'partial', 'total_cents': 6525000},
+          {'id': 2, 'student_name': longName, 'student_no': 'ST-2026-0143', 'description': 'Term 1 tuition - Grade 4', 'due_on': '2026-12-01', 'balance_cents': bigBalanceCents, 'state': 'overdue', 'total_cents': bigBalanceCents},
         ]});
       case '/invoices/1':
         return j({'invoice': {'id': 1, 'student_name': arabicName, 'student_no': 'ST-2026-0142', 'description': 'Term 1 tuition - Grade 1', 'due_on': '2026-12-01', 'amount_cents': 6525000, 'discount_cents': 0, 'paid_cents': 3000000, 'balance_cents': 3525000, 'state': 'partial'}, 'payments': []});
@@ -75,7 +82,7 @@ Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double s
     theme: realFontTheme(I18n.i.ar),
     builder: (c, ch) => MediaQuery(
       data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
-      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
+      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: realFontScope(ch!, ar: I18n.i.ar)),
     ),
     home: Scaffold(body: w),
   ));
@@ -126,6 +133,48 @@ void main() {
       expect(find.text(arabicName), findsOneWidget, reason: 'the name is not on the card at ${scale}x');
       final cut = cutShort(t);
       expect(cut, isEmpty, reason: 'a fee card cut a name short at ${scale}x: ${cut.join('; ')}');
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+  });
+
+  // A money figure is one string. The card used to print the amount and leave "EGP" alone on the
+  // next line, and at eight digits it broke inside the number: "12345678." over "90 EGP". An amount
+  // now shrinks to the room it has rather than wrapping.
+  testWidgets('a fee card: an amount stays on one line with its unit at 1.3x and 1.6x', (t) async {
+    for (final scale in [1.3, 1.6]) {
+      for (final ar in [false, true]) {
+        await boot(t, FeesScreen(api: rigApi('finance')), ar: ar, scale: scale);
+        expect(t.takeException(), isNull, reason: 'the fees screen at ${scale}x (ar=$ar)');
+        for (final cents in [6525000, bigBalanceCents]) {
+          final want = money(cents);
+          final f = find.byWidgetPredicate((w) => w is Text && w.data == want);
+          expect(f, findsOneWidget, reason: 'the amount $want is not on the card as one string at ${scale}x (ar=$ar)');
+          // It cannot wrap: the figure is laid out on one line and scaled down to the room it has,
+          // rather than broken between the number and its unit.
+          final w = t.widget<Text>(f);
+          expect(w.maxLines, 1, reason: 'the amount $want may wrap at ${scale}x (ar=$ar)');
+          expect(w.softWrap, isFalse, reason: 'the amount $want may wrap at ${scale}x (ar=$ar)');
+          expect(find.ancestor(of: f, matching: find.byType(FittedBox)), findsWidgets, reason: 'the amount $want has nothing to shrink it into its room at ${scale}x (ar=$ar)');
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  // At 1.6 the two columns cannot both keep their words on a 360 phone: the amount and the state took
+  // 45% of the card and left the name 147px, which cut "Abdelrahman Mohamed Sallam" inside a word.
+  // Past 1.25 the amount moves below the name and the name gets the card.
+  testWidgets('a fee card: past 1.25 the amount sits below the name, and the name is whole at 1.6x', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, FeesScreen(api: rigApi('finance')), ar: ar, scale: 1.6);
+      expect(t.takeException(), isNull, reason: 'the fees screen at 1.6x (ar=$ar)');
+      final name = t.getRect(find.text(longName));
+      final amt = t.getRect(find.text(money(bigBalanceCents)));
+      expect(amt.top >= name.bottom - 1, isTrue, reason: 'the amount still sits beside the name at 1.6x (ar=$ar): name $name, amount $amt');
+      final cut = cutShort(t);
+      expect(cut, isEmpty, reason: 'a fee card cut a name short at 1.6x (ar=$ar): ${cut.join('; ')}');
       await t.pumpWidget(const SizedBox());
       await t.pumpAndSettle();
     }

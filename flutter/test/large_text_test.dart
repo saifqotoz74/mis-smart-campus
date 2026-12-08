@@ -45,7 +45,7 @@ Future<void> boot(WidgetTester t, Widget w, {required bool ar, required double s
     theme: realFontTheme(I18n.i.ar),
     builder: (c, ch) => MediaQuery(
       data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
-      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: ch!),
+      child: Directionality(textDirection: I18n.i.ar ? TextDirection.rtl : TextDirection.ltr, child: realFontScope(ch!, ar: I18n.i.ar)),
     ),
     home: Scaffold(body: w),
   ));
@@ -82,7 +82,7 @@ void main() {
       await t.binding.setSurfaceSize(const Size(360, 800));
       await t.pumpWidget(MaterialApp(
         theme: buildTheme(false),
-        builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: ch!),
+        builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: realFontScope(ch!, ar: I18n.i.ar)),
         home: Scaffold(
           body: ListView(padding: const EdgeInsets.all(12), children: [
             const StatRow(tiles: [
@@ -114,7 +114,7 @@ void main() {
     await t.binding.setSurfaceSize(const Size(360, 800));
     await t.pumpWidget(MaterialApp(
       theme: buildTheme(false),
-      builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.6)), child: ch!),
+      builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.6)), child: realFontScope(ch!, ar: I18n.i.ar)),
       home: Scaffold(
         floatingActionButton: primaryFab('New application', icon: const Icon(Icons.add), onPressed: () {}),
         body: Builder(builder: (c) => ListView.separated(
@@ -184,17 +184,22 @@ void main() {
           ? {'outstanding_cents': 6525000, 'billed_cents': 7525000, 'collected_cents': 1760000, 'overdue_cents': 240000}
           : {'invoices': []});
       await boot(t, FeesScreen(api: api), ar: ar, scale: 1.6);
+      // The amount carries its unit now, so the figure is read inside the string rather than as the
+      // whole string, and the unit is read with it: "65250.00" alone would pass with the currency
+      // left behind on the next line.
+      final unit = ar ? 'ج.م' : 'EGP';
       for (final figure in ['65250.00', '17600.00', '2400.00']) {
         // An amount is wrapped in an LTR isolate in Arabic so the sign stays before the digits,
         // which puts two invisible marks in the string; the figure itself is what is asserted.
         String plain(String x) => x.replaceAll('\u2066', '').replaceAll('\u2069', '');
-        final f = find.byWidgetPredicate((w) => w is Text && plain(w.data ?? '') == figure);
+        final f = find.byWidgetPredicate((w) => w is Text && plain(w.data ?? '').contains(figure));
         expect(f, findsOneWidget, reason: 'the figure $figure is not on the page');
-        final p = t.renderObject<RenderParagraph>(f);
-        final full = p.text.toPlainText();
-        final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: full.length));
-        final lines = boxes.map((b) => b.top.round()).toSet().length;
-        expect(lines, 1, reason: 'the figure $figure wrapped onto $lines lines');
+        final w = t.widget<Text>(f);
+        final full = w.data ?? '';
+        expect(plain(full).contains(unit), isTrue, reason: 'the figure $figure does not carry its unit: "$full"');
+        // It cannot wrap: one line, scaled down to the room it has.
+        expect(w.maxLines, 1, reason: 'the figure $figure may wrap');
+        expect(w.softWrap, isFalse, reason: 'the figure $figure may wrap');
       }
       expect(t.takeException(), isNull);
     });

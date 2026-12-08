@@ -352,7 +352,24 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 /// point where they were.
 /// Money in the school's own currency. The unit is added here, once, so no screen can show a bare
 /// number and a figure can never be read as a count of something else.
-String money(num? cents) => cents == null ? '-' : '${isoLtr((cents / 100).toStringAsFixed(2))} ${I18n.i.ar ? 'ج.م' : 'EGP'}';
+// The amount and its unit are one figure, so the space between them does not break: an amount that
+// ends a line and leaves "EGP" alone on the next one reads as two separate things.
+String money(num? cents) => cents == null ? '-' : '${isoLtr((cents / 100).toStringAsFixed(2))}\u00A0${I18n.i.ar ? 'ج.م' : 'EGP'}';
+
+/// A money figure on one line. It shrinks to the width it is given rather than wrapping, so a card
+/// that runs out of room sets the amount smaller instead of printing "12345678." over "90 EGP".
+class MoneyText extends StatelessWidget {
+  const MoneyText(this.cents, {super.key, this.style, this.alignment = AlignmentDirectional.centerEnd});
+  final num? cents;
+  final TextStyle? style;
+  final AlignmentGeometry alignment;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: alignment,
+        child: Text(money(cents), maxLines: 1, softWrap: false, style: style),
+      );
+}
 
 /// A count and its noun, in the form the number needs. Every form is its own dictionary entry, so
 /// nothing here adds an "s" to a word: English supplies one and many, and Arabic also supplies a
