@@ -314,6 +314,8 @@ Api fake3(String role, List<String> log) {
   }));
   api.token = 'x';
   api.user = {'role': role, 'name': 'U'};
+  // A signed-in session has its permission list: finance can record payments, the principal can only read fees.
+  api.perms = role == 'finance' ? ['finance:read', 'finance:write'] : role == 'principal' ? ['finance:read'] : const [];
   return api;
 }
 

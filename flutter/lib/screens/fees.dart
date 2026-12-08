@@ -158,11 +158,11 @@ class InvoiceScreen extends StatefulWidget {
 
 class _InvoiceScreenState extends State<InvoiceScreen> {
   int version = 0;
-  /// Recording a payment is what the server asks finance:write for. The role list is only the fallback
-  /// for a session that has no permission list yet.
+  /// Recording a payment is what the server asks finance:write for. Until the permission list has
+  /// arrived nobody is offered it: the button shows up a moment later, never to someone the server
+  /// would refuse.
   bool get canPay {
     final p = widget.api.perms;
-    if (p.isEmpty) return const ['super_admin', 'branch_admin', 'finance', 'accounts'].contains(widget.api.user?['role']);
     return p.contains('*') || p.contains('finance:write');
   }
 

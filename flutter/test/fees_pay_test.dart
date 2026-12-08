@@ -35,6 +35,7 @@ Future<bool> offered(WidgetTester t, String role, List<String> perms) async {
 }
 
 void main() {
+  feesGuard();
   testWidgets('every role is offered payment exactly when the server gave it finance:write', (t) async {
     for (final e in serverPerms().entries) {
       if (e.key == 'parent' || e.key == 'student') continue;
@@ -45,5 +46,11 @@ void main() {
 
   testWidgets('accounts, who holds finance:write, can record a payment', (t) async {
     expect(await offered(t, 'accounts', serverPerms()['accounts']!), isTrue);
+  });
+}
+
+void feesGuard() {
+  testWidgets('before the permission list has arrived nobody is offered a payment', (t) async {
+    expect(await offered(t, 'finance', const []), isFalse);
   });
 }
