@@ -267,7 +267,9 @@ class _Report extends StatelessWidget {
               ),
               if ('${rep['letter'] ?? ''}'.isNotEmpty) Pill('${rep['letter']}', color: brand),
             ]),
-            if (rank != null && of != null && of > 0) MetaLine(t('Class rank'), '$rank / $of'),
+            // "2 / 8" reads as 8 of 2 in Arabic: the spaces make the slash its own run, so the two
+            // numbers land in reading order the wrong way round. The app's own phrasing avoids it.
+            if (rank != null && of != null && of > 0) MetaLine(t('Class rank'), tf('{n} of {m}', {'n': '$rank', 'm': '$of'})),
             for (final x in subs)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),

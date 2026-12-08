@@ -845,7 +845,7 @@ void batch7() {
     // The bus section is below the fold at this height: the page scrolls, so the test scrolls.
     // The marks are above the fees, and the week sits between the bus and the health notes.
     await t.scrollUntilVisible(find.text('88.5%'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('2 / 24'), findsOneWidget);
+    expect(find.text('2 of 24'), findsOneWidget);
     expect(find.text('Science'), findsWidgets);
     // The fees and the wallet sit below the marks: the invoice, and what the child spent today.
     await t.scrollUntilVisible(find.text('Spent today'), 200, scrollable: find.byType(Scrollable).first);

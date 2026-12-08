@@ -124,7 +124,7 @@ class _ReportCardState extends State<ReportCard> {
               Row(children: [
                 Expanded(child: _kv(t('Overall'), rep['overall'] == null ? '-' : '${rep['overall']}%  ${rep['letter'] ?? ''}')),
                 Expanded(child: _kv(t('GPA'), '${rep['gpa'] ?? '-'}')),
-                Expanded(child: _kv(t('Rank'), rep['class_rank'] == null ? '-' : '${rep['class_rank']} / ${rep['ranked_of']}')),
+                Expanded(child: _kv(t('Rank'), rep['class_rank'] == null ? '-' : tf('{n} of {m}', {'n': '${rep['class_rank']}', 'm': '${rep['ranked_of']}'}))),
               ]),
               const Divider(height: 24),
               if (subjects.isEmpty) Text(t('No grade has been recorded yet.'), style: const TextStyle(color: ink2)),

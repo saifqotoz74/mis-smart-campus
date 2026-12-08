@@ -29,7 +29,7 @@ class LmsStatsScreen extends StatelessWidget {
                 row('Drafts', '${content['courses_draft'] ?? 0}'),
                 row('Lessons', '${content['lessons'] ?? 0}'),
                 row('Quizzes', '${content['quizzes'] ?? 0}'),
-                row('Classes with a course', '${content['classes_with_course'] ?? 0} / ${content['classes_total'] ?? 0}'),
+                row('Classes with a course', tf('{n} of {m}', {'n': '${content['classes_with_course'] ?? 0}', 'm': '${content['classes_total'] ?? 0}'})),
                 row('Certificates', '${comp['certificates'] ?? 0}'),
               ]),
               SectionTitle(t('Learners')),
