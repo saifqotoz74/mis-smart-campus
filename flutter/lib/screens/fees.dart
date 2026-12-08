@@ -158,7 +158,13 @@ class InvoiceScreen extends StatefulWidget {
 
 class _InvoiceScreenState extends State<InvoiceScreen> {
   int version = 0;
-  bool get canPay => const ['super_admin', 'branch_admin', 'finance'].contains(widget.api.user?['role']);
+  /// Recording a payment is what the server asks finance:write for. The role list is only the fallback
+  /// for a session that has no permission list yet.
+  bool get canPay {
+    final p = widget.api.perms;
+    if (p.isEmpty) return const ['super_admin', 'branch_admin', 'finance', 'accounts'].contains(widget.api.user?['role']);
+    return p.contains('*') || p.contains('finance:write');
+  }
 
   Future<void> pay(Map inv) async {
     final ok = await showModalBottomSheet<bool>(
