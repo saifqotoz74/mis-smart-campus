@@ -7,8 +7,11 @@ import '../ui.dart';
 /// with, so this screen signs in against the driver endpoints and keeps that token to itself: the
 /// school session the rest of the app uses is never touched.
 class DriverLoginScreen extends StatefulWidget {
-  const DriverLoginScreen({super.key, required this.api});
+  const DriverLoginScreen({super.key, required this.api, this.notice = ''});
   final Api api;
+
+  /// Why the driver is here again, shown where an error would be.
+  final String notice;
   @override
   State<DriverLoginScreen> createState() => _DriverLoginScreenState();
 }
@@ -16,7 +19,7 @@ class DriverLoginScreen extends StatefulWidget {
 class _DriverLoginScreenState extends State<DriverLoginScreen> {
   final u = TextEditingController(), p = TextEditingController();
   bool busy = false;
-  String error = '';
+  late String error = widget.notice;
 
   Future<void> go() async {
     setState(() {
@@ -76,9 +79,26 @@ class DriverScreen extends StatefulWidget {
 class _DriverScreenState extends State<DriverScreen> {
   int version = 0;
 
+  /// A driver's token is his own: the school session is never touched by his calls. So when the bus
+  /// token is refused, he goes back to the bus sign-in with the reason instead of sitting on a
+  /// screen that can only fail. His own door stays exactly where it was.
+  Future<Map> _call(String method, String path, {Map<String, dynamic>? body}) async {
+    try {
+      return (await widget.api.call(method, path, token: widget.token, body: body)) as Map;
+    } on ApiError catch (e) {
+      if (e.status == 401) {
+        if (mounted) {
+          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => DriverLoginScreen(api: widget.api, notice: t('Your bus session ended. Sign in again.'))));
+        }
+        return const {};
+      }
+      rethrow;
+    }
+  }
+
   Future<void> log(Map rider, String kind) async {
     try {
-      await widget.api.call('POST', '/driver/log', token: widget.token, body: {'student_id': rider['id'], 'kind': kind});
+      await _call('POST', '/driver/log', body: {'student_id': rider['id'], 'kind': kind});
       if (mounted) setState(() => version++);
     } on ApiError catch (e) {
       if (mounted) showMsg(context, niceError(e));
@@ -110,7 +130,7 @@ class _DriverScreenState extends State<DriverScreen> {
         ]),
         body: Loader<Map>(
           reloadKey: version,
-          load: () async => (await widget.api.call('GET', '/driver/route', token: widget.token)) as Map,
+          load: () async => _call('GET', '/driver/route'),
           builder: (c, d, reload) {
             final route = (d['route'] as Map?) ?? const {};
             final riders = ((d['riders'] as List?) ?? []).cast<Map>();

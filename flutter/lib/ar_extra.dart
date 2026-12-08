@@ -1062,6 +1062,7 @@ const Map<String, String> arExtra = {
   "Graduated students appear here once a class graduates.": "يظهر الخريجون هنا بعد تخرج صفهم.",
   "Receipt": "إيصال",
   "Bus driver sign in": "دخول سائق الحافلة",
+  "Your bus session ended. Sign in again.": "انتهت جلسة الحافلة. سجّل الدخول من جديد.",
   "Staff accounts": "حسابات الموظفين",
   "New staff account": "حساب موظف جديد",
   "Staff account saved.": "تم حفظ حساب الموظف.",
