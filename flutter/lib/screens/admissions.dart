@@ -71,7 +71,7 @@ class _AdmissionsScreenState extends State<AdmissionsScreen> {
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final s in const ['submitted', 'interview', 'waitlisted', 'rejected'])
                       Pill('${t(appState(s).$1)} ${f[s] ?? 0}', color: appState(s).$2),
                   ]),

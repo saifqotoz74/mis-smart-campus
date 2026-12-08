@@ -312,7 +312,7 @@ class _Week extends StatelessWidget {
             Text(t(weekdays[d]), style: const TextStyle(fontWeight: FontWeight.w700)),
             for (final x in days[d]!)
               Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 4),
+                padding: const EdgeInsets.only(top: 4, bottom: 4),
                 child: PhraseLine(['${t('Period')} ${x['period']}', '${x['subject_name']}', if ('${x['teacher_name'] ?? ''}'.isNotEmpty) '${x['teacher_name']}']),
               ),
           ],

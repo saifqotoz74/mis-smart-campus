@@ -110,7 +110,7 @@ class _FeesScreenState extends State<FeesScreen> {
                               if (MediaQuery.textScalerOf(c).scale(1) > 1.25) {
                                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   name,
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 12),
                                   amount(AlignmentDirectional.centerStart),
                                   const SizedBox(height: 8),
                                   state,
