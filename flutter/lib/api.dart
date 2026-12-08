@@ -91,6 +91,8 @@ class Api {
       // a 401 left the app holding a dead token.
       this.token = null;
       user = null;
+      // The next person on this phone must not see the last one's buttons while their own list loads.
+      perms = const [];
       await _save();
       onSignedOut?.call();
       throw ApiError('Session ended. Please sign in again.', 401);

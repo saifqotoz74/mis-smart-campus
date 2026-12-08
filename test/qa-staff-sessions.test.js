@@ -156,7 +156,6 @@ test('session routes never cross identities, even when a staff session and a use
   const N2 = await login();
   const staffSid = (await w.call('GET', '/sessions', null, N2)).json.sessions.find((s) => s.current).id;
   const userOwnIds = (await w.call('GET', '/sessions', null, w.TE)).json.sessions.map((s) => s.id);
-  assert.ok(!userOwnIds.includes(staffSid) || true);
   if (!userOwnIds.includes(staffSid)) assert.equal((await w.call('POST', '/sessions/' + staffSid + '/revoke', {}, w.TE)).status, 404);
   assert.equal((await w.call('GET', '/me', null, N2)).status, 200, 'a user revoke ended the staff session');
   assert.equal((await w.call('GET', '/me', null, w.TE)).status, 200);
