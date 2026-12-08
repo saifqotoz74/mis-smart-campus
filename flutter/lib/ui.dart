@@ -982,8 +982,11 @@ class HeroCard extends StatelessWidget {
 /// pill is what the app uses for a chip you can press, and a state that looks pressable is a lie.
 /// The colour is in the text and in a hairline outline.
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.color = infoColor, this.icon});
+  const Pill(this.text, {super.key, this.color = infoColor, this.icon, this.maxLines = 1});
   final String text;
+
+  /// A pill that carries a sentence and a figure wraps to this many lines instead of cutting the figure.
+  final int maxLines;
   final Color color;
   final IconData? icon;
   @override
@@ -997,7 +1000,7 @@ class Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
-          Flexible(child: FitLabel(text, maxLines: 1, textAlign: TextAlign.start, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
+          Flexible(child: FitLabel(text, maxLines: maxLines, textAlign: TextAlign.start, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
       );
 }

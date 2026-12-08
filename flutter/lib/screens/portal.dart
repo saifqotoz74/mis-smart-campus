@@ -97,7 +97,7 @@ class _PortalScreenState extends State<PortalScreen> {
                 ]),
               SectionTitle(t('Grades')),
               _Report(api: widget.api, id: id, rev: version),
-              SectionTitle(t('Fees'), trailing: Pill('${t('Balance due')}: ${money(bal)}', color: bal > 0 ? badColor : okColor)),
+              SectionTitle(t('Fees'), trailing: Pill('${t('Balance due')}: ${money(bal)}', color: bal > 0 ? badColor : okColor, maxLines: 3)),
               if (inv.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No invoices.'))),
               for (final x in inv)
                 Padding(

@@ -277,6 +277,22 @@ void main() {
     }
   });
 
+  testWidgets('the Fees pill on the family portal at 1.6 shows the whole balance, in both languages', (t) async {
+    for (final ar in [false, true]) {
+      await boot(t, PortalScreen(api: rigApi('parent')), ar: ar, scale: 1.6);
+      expect(t.takeException(), isNull, reason: 'the family portal at 1.6 (ar=$ar)');
+      final word = ar ? 'المتبقي' : 'Balance due';
+      await t.scrollUntilVisible(find.textContaining(word, findRichText: true), 200, scrollable: find.byType(Scrollable).first);
+      final pill = find.ancestor(of: find.textContaining(word, findRichText: true), matching: find.byType(Pill));
+      final text = find.descendant(of: pill.first, matching: find.byType(Text));
+      expect(text, findsOneWidget, reason: 'the balance pill is not on the portal (ar=$ar)');
+      final para = t.renderObject<RenderParagraph>(text);
+      expect(para.didExceedMaxLines, isFalse, reason: 'the pill is cut with an ellipsis at 1.6 (ar=$ar): "${t.widget<Text>(text).data}"');
+      final lines = para.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: t.widget<Text>(text).data!.length));
+      expect(lines, isNotEmpty);
+    }
+  });
+
   testWidgets('a fee card at 1.6 keeps a name whole: no word is split across two lines', (t) async {
     await boot(t, FeesScreen(api: rigApi('finance')), ar: false, scale: 1.6);
     expect(t.takeException(), isNull, reason: 'the fees list at 1.6');
