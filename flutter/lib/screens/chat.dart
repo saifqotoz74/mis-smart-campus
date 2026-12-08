@@ -227,7 +227,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
         body: loading
             ? const Skeleton()
             : err != null
-                ? ErrorBox(message: niceError(err!), onRetry: () {
+                ? ErrorBox(denied: isForbidden(err), message: niceError(err!), onRetry: () {
                     setState(() {
                       loading = true;
                       err = null;

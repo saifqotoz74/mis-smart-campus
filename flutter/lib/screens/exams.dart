@@ -119,7 +119,7 @@ class _ExamScreenState extends State<ExamScreen> {
             future: paper,
             builder: (c, s) {
               if (s.connectionState != ConnectionState.done) return const Skeleton();
-              if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => Navigator.pop(context));
+              if (s.hasError) return ErrorBox(denied: isForbidden(s.error), message: niceError(s.error!), onRetry: () => Navigator.pop(context));
               final d = s.data!;
               if (result != null) {
                 return EmptyBox(icon: Icons.check_circle_outline, text: '${t('Handed in.')}\n${tf('Score {s} of {m}', {'s': '${result!['score']}', 'm': '${result!['max_score']}'})}\n${tf('{p} of {t} points', {'p': '${result!['points']}', 't': '${result!['total']}'})}');

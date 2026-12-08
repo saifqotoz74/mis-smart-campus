@@ -235,6 +235,9 @@ String deviceLabel(String raw) {
   return raw.isEmpty ? t('Device') : raw;
 }
 
+/// A 403 is permanent for this session: tapping Retry cannot change what the role may do.
+bool isForbidden(Object? e) => e is ApiError && e.status == 403;
+
 String niceError(Object e) {
   if (e is ApiError) return serverText(e.message);
   return t('Could not reach the server. Check your connection and try again.');
@@ -400,7 +403,9 @@ DateTime? parseYmd(String? s) => s == null ? null : DateTime.tryParse(s);
 
 /// Loads data, shows progress, a plain error with Retry, and pull to refresh.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder, this.reloadKey});
+  const Loader({super.key, required this.load, required this.builder, this.reloadKey, this.deniedMessage});
+  /// What a person who is refused sees instead of the server's generic answer: who can do it.
+  final String? deniedMessage;
   final Future<T> Function() load;
   final Widget Function(BuildContext, T, Future<void> Function() reload) builder;
   final Object? reloadKey;
@@ -437,16 +442,19 @@ class _LoaderState<T> extends State<Loader<T>> {
           if (s.connectionState != ConnectionState.done) {
             return const Skeleton();
           }
-          if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: reload);
+          if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: reload, denied: isForbidden(s.error), deniedMessage: widget.deniedMessage);
           return widget.builder(c, s.data as T, reload);
         },
       );
 }
 
 class ErrorBox extends StatelessWidget {
-  const ErrorBox({super.key, required this.message, this.onRetry});
+  const ErrorBox({super.key, required this.message, this.onRetry, this.denied = false, this.deniedMessage});
   final String message;
   final VoidCallback? onRetry;
+  /// The server answered 403: no Retry, and the message says who can do it when the screen knows.
+  final bool denied;
+  final String? deniedMessage;
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
@@ -457,8 +465,8 @@ class ErrorBox extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: badTint, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_off_outlined, size: 26, color: badColor)),
               const SizedBox(height: gapCard),
-              Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
-              if (onRetry != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
+              Text(denied && deniedMessage != null ? serverText(deniedMessage!) : message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+              if (onRetry != null && !denied) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
             ]),
           ),
         ),

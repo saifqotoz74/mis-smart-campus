@@ -103,6 +103,7 @@ class _ApprovalsState extends State<_Approvals> {
     final adm = isAdmin(role, widget.api.perms);
     return Loader<Map>(
       reloadKey: v,
+      deniedMessage: 'Refund requests are filed by a finance user or an administrator. Ask one of them to file it for you.',
       load: () async => (await widget.api.call('GET', '/approvals')) as Map,
       builder: (c, d, reload) {
         final l = ((d['requests'] as List?) ?? []).cast<Map>();

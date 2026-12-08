@@ -224,4 +224,9 @@ void main() {
     }
     expect(canAskRefund('accounts', perms['accounts']!, staff: true), false);
   });
+
+  test('the accounts clerk never has the Office destination, so the approvals list is not a screen the clerk can land on', () {
+    final dests = destsFor('accounts', perms: perms['accounts']!).map((d) => d.route).toList();
+    expect(dests.contains('office'), false, reason: dests.join(','));
+  });
 }

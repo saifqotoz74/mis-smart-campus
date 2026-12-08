@@ -53,6 +53,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   AttendanceDraft? draft;
   bool loading = false, saving = false;
   String? error;
+  bool denied = false;
   int token = 0;
 
   Future<bool> _leave() async => draft == null || draft!.dirty.isEmpty || await confirm(context, 'Discard changes?', 'You have marks that are not saved yet.', ok: 'Discard');
@@ -76,6 +77,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (my != token || !mounted) return;
       setState(() {
         error = niceError(e);
+        denied = isForbidden(e);
         loading = false;
       });
     }
@@ -171,7 +173,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: loading
             ? const Skeleton()
             : error != null
-                ? ErrorBox(message: error!, onRetry: loadRoster)
+                ? ErrorBox(denied: denied, message: error!, onRetry: loadRoster)
                 : d == null
                     ? const SizedBox()
                     : d.rows.isEmpty

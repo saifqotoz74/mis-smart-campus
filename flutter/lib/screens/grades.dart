@@ -220,7 +220,7 @@ class _ScoresScreenState extends State<ScoresScreen> {
           body: loading
               ? const Skeleton()
               : err != null
-                  ? ErrorBox(message: niceError(err!), onRetry: load)
+                  ? ErrorBox(denied: isForbidden(err), message: niceError(err!), onRetry: load)
                   : Column(children: [
                       Padding(
                         padding: const EdgeInsets.all(12),

@@ -23,7 +23,7 @@ class _ClassPickerState extends State<ClassPicker> {
         future: f,
         builder: (c, s) {
           if (s.connectionState != ConnectionState.done) return const LinearProgressIndicator();
-          if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => f = widget.api.call('GET', '/classes?current=1').then((j) => (j['classes'] as List))));
+          if (s.hasError) return ErrorBox(denied: isForbidden(s.error), message: niceError(s.error!), onRetry: () => setState(() => f = widget.api.call('GET', '/classes?current=1').then((j) => (j['classes'] as List))));
           final l = s.data!;
           if (l.isEmpty) return Padding(padding: const EdgeInsets.all(8), child: Text(t('No class exists for this year yet.')));
           sel ??= widget.initial != null && l.any((x) => x['id'] == widget.initial) ? widget.initial : l.first['id'] as int;
