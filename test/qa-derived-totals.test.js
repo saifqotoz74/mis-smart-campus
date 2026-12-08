@@ -108,3 +108,30 @@ test('repair never touches a copy marked lost, even with an open loan, and says 
   await reboot(w);
   assert.equal((await w.db.query('SELECT status FROM book_copies WHERE id = ?', [copy.id])).rows[0].status, 'lost');
 });
+
+test('boot repair: an invoice with a stored total and no payment rows (imported data) is reported and left alone; a repair is written to the audit log', async () => {
+  const w = await world();
+  const inv = await invoice(w);
+  await w.db.query('UPDATE invoices SET paid_cents = 5000 WHERE id = ?', [inv.id]);
+  await reboot(w);
+  assert.equal(await paid(w, inv.id), 5000, 'an imported balance was zeroed');
+  await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 100, method: 'cash' }, w.F);
+  await w.db.query('UPDATE invoices SET paid_cents = 0 WHERE id = ?', [inv.id]);
+  await reboot(w);
+  assert.equal(await paid(w, inv.id), 10000);
+  const a = (await w.db.query("SELECT entity, entity_id, detail FROM audit WHERE action = 'repair'")).rows;
+  assert.equal(a.length, 1);
+  assert.equal(a[0].entity_id, inv.id);
+});
+
+test('the duplicate-open-loans check query finds two open loans on one copy and nothing otherwise', async () => {
+  const fs = require('node:fs');
+  const sql = fs.readFileSync(require('node:path').join(__dirname, '..', 'docs', 'check-duplicate-open-loans.sql'), 'utf8').split('\n').filter((l) => !l.startsWith('--')).join('\n').trim().replace(/;$/, '');
+  const { DatabaseSync } = require('node:sqlite');
+  const d = new DatabaseSync(':memory:');
+  d.exec('CREATE TABLE loans (id INTEGER PRIMARY KEY, copy_id INT, student_id INT, returned_on TEXT)');
+  d.exec("INSERT INTO loans VALUES (1,7,1,NULL),(2,7,2,NULL),(3,8,1,NULL),(4,9,1,'2026-01-01'),(5,9,2,NULL)");
+  const rows = d.prepare(sql).all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].copy_id, 7);
+});
