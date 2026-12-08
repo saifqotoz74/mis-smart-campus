@@ -205,6 +205,9 @@ void main() {
   testWidgets('grades list loads assessments for the class', (t) async {
     await boot(t, GradesScreen(api: fake([])), ar: false);
     expect(find.text('Quiz 1'), findsOneWidget);
+    // A bare 8/8 beside the maximum score reads as a score: the pill says what it counts.
+    expect(find.textContaining('entered'), findsWidgets);
+    expect(find.text('8/8'), findsNothing);
   });
 
   testWidgets('student detail: profile, fees, report, in Arabic', (t) async {

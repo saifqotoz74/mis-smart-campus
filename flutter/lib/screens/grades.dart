@@ -89,7 +89,7 @@ class _GradesScreenState extends State<GradesScreen> {
                                         PhraseLine(['${a['subject_name']}', t(_cap('${a['kind']}')), niceDay('${a['held_on']}')], style: const TextStyle(fontSize: 12, color: ink2)),
                                         const SizedBox(height: 6),
                                         Row(children: [
-                                          Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
+                                          Pill('${tf('{n} of {m}', {'n': '${a['scored'] ?? 0}', 'm': '${cls!['enrolled']}'})} ${t('entered')}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: PhraseLine(['${t('Max')} ${a['max_score']}', '${t('Weight')} ${a['weight']}'], style: const TextStyle(fontSize: 12, color: ink2)),
