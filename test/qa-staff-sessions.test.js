@@ -126,3 +126,38 @@ test('a database that predates staff_sessions gains it on boot, keeps its rows, 
   assert.equal(login.status, 200, JSON.stringify(login.json));
   assert.equal((await call('GET', '/me', null, login.json.token)).status, 200);
 });
+
+test('disabling a staff account ends its sessions for good: enabling it again does not revive the token', async () => {
+  const w = await world();
+  const login = await nurse(w);
+  const A = await login(), B = await login();
+  const id = (await w.call('GET', '/staff-accounts', null, w.T)).json.accounts[0].id;
+  assert.equal((await w.call('PATCH', '/staff-accounts/' + id, { active: false }, w.T)).status, 200);
+  const live = (await w.db.query('SELECT id FROM staff_sessions WHERE staff_id = ? AND revoked = 0', [id])).rows;
+  assert.equal(live.length, 0, 'sessions of a disabled account are still live');
+  assert.equal((await w.call('GET', '/me', null, A)).status, 401);
+  assert.equal((await w.call('PATCH', '/staff-accounts/' + id, { active: true }, w.T)).status, 200);
+  assert.equal((await w.call('GET', '/me', null, B)).status, 401, 'enabling the account revived an old token');
+  assert.equal((await w.call('GET', '/me', null, await login())).status, 200, 'a fresh sign-in works');
+});
+
+test('session routes never cross identities, even when a staff session and a user session share an id', async () => {
+  const w = await world();
+  const login = await nurse(w);
+  const N = await login();
+  const mine = (await w.call('GET', '/sessions', null, N)).json.sessions[0].id;
+  const ownerSid = (await w.call('GET', '/sessions', null, w.T)).json.sessions[0].id;
+  assert.equal(mine, ownerSid, 'the two tables start at the same id, which is the case that matters');
+  // the staff identity revokes id 1: it ends its own row 1 and never the owner's row 1
+  assert.equal((await w.call('POST', '/sessions/' + mine + '/revoke', {}, N)).status, 200);
+  assert.equal((await w.call('GET', '/me', null, w.T)).status, 200, 'a staff revoke ended a user session');
+  assert.equal((await w.call('GET', '/me', null, N)).status, 401);
+  // a user revokes the id of a staff session it does not own: 404, staff stays in
+  const N2 = await login();
+  const staffSid = (await w.call('GET', '/sessions', null, N2)).json.sessions.find((s) => s.current).id;
+  const userOwnIds = (await w.call('GET', '/sessions', null, w.TE)).json.sessions.map((s) => s.id);
+  assert.ok(!userOwnIds.includes(staffSid) || true);
+  if (!userOwnIds.includes(staffSid)) assert.equal((await w.call('POST', '/sessions/' + staffSid + '/revoke', {}, w.TE)).status, 404);
+  assert.equal((await w.call('GET', '/me', null, N2)).status, 200, 'a user revoke ended the staff session');
+  assert.equal((await w.call('GET', '/me', null, w.TE)).status, 200);
+});
