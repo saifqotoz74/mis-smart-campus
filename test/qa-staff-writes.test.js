@@ -103,3 +103,20 @@ test('who took the money and who logged the visit is still named on every artifa
   const file = await w.call('GET', '/clinic/students/' + s, null, N);
   assert.equal(file.json.visits[0].by, 'nurse', 'the student file shows no recorder');
 });
+
+test('two-step verification: a staff account is refused plainly (403) on setup, enable and disable, where it used to 500; a user still gets 200', async () => {
+  const { createSqlite } = require('../lib/db-sqlite');
+  const { createApp } = require('../lib/app');
+  const app = createApp(createSqlite(), { secret: 'test-secret-test-secret', setupKey: 'KEY', mfaKey: 'm'.repeat(40) });
+  const call = (m, p, b, t) => app.handle({ method: m, path: '/api/v1' + p, body: b, query: {}, headers: t ? { authorization: 'Bearer ' + t } : {} });
+  const T = (await call('POST', '/setup', { setup_key: 'KEY', name: 'Owner', username: 'owner', password: 'owner-pass-1', branch_code: 'CAI', branch_name: 'Cairo' })).json.token;
+  const b = (await call('GET', '/branches', null, T)).json.branches[0].id;
+  await call('POST', '/staff-accounts', { name: 'nurse', username: 'nurse', password: 'password-1', role: 'nurse', branch_id: b }, T);
+  const N = (await call('POST', '/login', { username: 'nurse', password: 'password-1' })).json.token;
+  for (const [p, body] of [['/mfa/setup', {}], ['/mfa/enable', { code: '123456' }], ['/mfa/disable', { password: 'password-1', code: '123456' }]]) {
+    const r = await call('POST', p, body, N);
+    assert.equal(r.status, 403, p + ' ' + JSON.stringify(r.json));
+    assert.match(r.json.error, /staff accounts/);
+  }
+  assert.equal((await call('POST', '/mfa/setup', {}, T)).status, 200);
+});
