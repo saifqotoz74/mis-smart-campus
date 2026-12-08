@@ -70,3 +70,12 @@ test('the librarian lends a book and takes it back', async () => {
   assert.equal(out.status, 200, JSON.stringify(out.json));
   assert.equal((await w.call('POST', '/loans/return', { barcode }, L)).status, 200);
 });
+
+test('a staff account registering its phone gets a plain answer, not a 500', async () => {
+  const w = await world();
+  const N = await staff(w, 'nurse');
+  const r = await w.call('POST', '/devices', { token: 'abcdefghij1234567890', platform: 'android' }, N);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.registered, false);
+  assert.equal((await rows(w, 'SELECT id FROM device_tokens')).length, 0);
+});
