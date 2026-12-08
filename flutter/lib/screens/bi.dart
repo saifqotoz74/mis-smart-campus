@@ -6,7 +6,7 @@ import '../ui.dart';
 /// Which dashboard endpoint a role opens first.
 String biPath(String role) => switch (role) {
       'teacher' => '/bi/teacher',
-      'finance' => '/bi/finance',
+      'finance' || 'accounts' => '/bi/finance',
       'branch_admin' || 'principal' => '/bi/principal',
       _ => '/bi/executive',
     };

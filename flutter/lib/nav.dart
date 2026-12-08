@@ -7,7 +7,7 @@
 // Who sees a destination comes from the permission list GET /me returns (`perms`),
 // so a permission change on the server moves the menu with it. The server has no
 // permission key for a few screens (Office, Teaching, Courses, Question bank,
-// Dashboards, Homework, Academics, System admin, Home, Account, My family,
+// Homework, Academics, System admin, Home, Account, My family,
 // My exams, My homework, My library), and for those the shipped role list decides.
 // Both live in one table below; `flutter/test/nav_test.dart` checks that the result
 // is exactly the menu that ships today.
@@ -53,6 +53,10 @@ class DomainView {
 }
 
 const _all = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'nurse', 'librarian', 'accounts'];
+/// Who opens Dashboards and Office when the server has sent no permission list. The nurse and the librarian
+/// have neither; accounts has the finance dashboard only.
+const _dash = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'accounts'];
+const _office = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
 const _staff = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher'];
 const _leaders = ['super_admin', 'executive', 'branch_admin', 'principal'];
 const _everyone = [..._all, 'parent', 'student'];
@@ -60,7 +64,7 @@ const _everyone = [..._all, 'parent', 'student'];
 const dests = <Dest>[
   Dest('', 'Home', '', roles: _all),
   Dest('portal', 'My family', 'The student, the bills and the bus', roles: ['parent', 'student']),
-  Dest('bi', 'Dashboards', 'The numbers for your school', short: 'Insights', roles: _all),
+  Dest('bi', 'Dashboards', 'The numbers for your school', perm: 'bi:teacher,bi:branch,bi:executive,finance:read', short: 'Insights', roles: _dash),
   Dest('students', 'Students', 'Profiles and lists', perm: 'students:read', roles: _all),
   Dest('admissions', 'Admissions', 'Applications and interviews', perm: 'admissions:read', roles: _leaders),
   Dest('attendance', 'Attendance', 'Mark and review the day', perm: 'attendance:read', short: 'Roll call', roles: _staff),
@@ -85,7 +89,7 @@ const dests = <Dest>[
   Dest('teacher', 'Teaching', 'Lesson plans', roles: ['super_admin', 'branch_admin', 'principal', 'teacher']),
   Dest('timetable', 'Timetable', 'The week of lessons', perm: 'timetable:read', roles: _staff),
   Dest('hr', 'Staff & pay', 'People, pay and leave', perm: 'hr:read', roles: ['super_admin', 'executive', 'branch_admin']),
-  Dest('office', 'Office', 'Requests and visitors', roles: _all),
+  Dest('office', 'Office', 'Requests and visitors', perm: 'approvals:read', roles: _office),
   Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance', 'accounts']),
   Dest('academics', 'Academics', 'Years, classes and subjects', roles: ['super_admin', 'branch_admin', 'principal', 'executive']),
   Dest('admin', 'System admin', 'Users and branches', short: 'Admin', roles: ['super_admin', 'branch_admin', 'executive', 'principal']),
