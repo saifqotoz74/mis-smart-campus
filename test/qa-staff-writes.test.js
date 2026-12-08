@@ -120,3 +120,18 @@ test('two-step verification: a staff account is refused plainly (403) on setup, 
   }
   assert.equal((await call('POST', '/mfa/setup', {}, T)).status, 200);
 });
+
+test('the accounts clerk is the one who takes the money, and is refused a refund request with a plain 403 (a request needs a users row), not a 500', async () => {
+  const w = await world();
+  await w.student('Sara');
+  const plan = await w.call('POST', '/fee-plans', { name: 'Tuition', amount: 1000, due_on: '2026-10-01', grade_id: w.grade, year_id: w.year, branch_id: w.b }, w.A);
+  await w.call('POST', '/fee-plans/' + plan.json.id + '/generate', {}, w.A);
+  const AC = await staff(w, 'accounts');
+  const inv = (await w.call('GET', '/invoices', null, AC)).json.invoices[0];
+  assert.equal((await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 100, method: 'cash' }, AC)).status, 200);
+  const r = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 20, reason: 'Overpaid' }, AC);
+  assert.equal(r.status, 403, JSON.stringify(r.json));
+  assert.match(r.json.error, /staff account/);
+  const t = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 20, reason: 'x' }, w.TE);
+  assert.equal(t.status, 403, 'a teacher must still be refused');
+});
