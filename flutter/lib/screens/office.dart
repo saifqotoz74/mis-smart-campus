@@ -10,6 +10,11 @@ import 'forms.dart';
 /// guards those routes with. The role list is only for a session that has no permission list yet.
 bool isAdmin(String? role, [List<String> perms = const []]) =>
     perms.isNotEmpty ? perms.contains('*') || perms.contains('office:manage') : role == 'super_admin' || role == 'branch_admin';
+/// The refund request follows finance:write, the key the server guards the money routes with, and is never
+/// offered to a staff account: a request is stored against a users row and a staff account has none, so the
+/// server refuses it. The role list is only for a session that has no permission list yet.
+bool canAskRefund(String? role, List<String> perms, {bool staff = false}) =>
+    !staff && (perms.isNotEmpty ? perms.contains('*') || perms.contains('finance:write') : role == 'finance' || role == 'super_admin' || role == 'branch_admin');
 /// The visitors and alumni tabs follow visitors:read, the key the server guards both routes with. The role
 /// list is only for a session that has no permission list yet.
 bool seesOrg(String? role, [List<String> perms = const []]) =>
@@ -107,11 +112,11 @@ class _ApprovalsState extends State<_Approvals> {
         // that can ask for neither sees no action at all rather than two grey buttons with no rule
         // between them.
         final canAskGrade = role == 'teacher' || adm;
-        final canAskRefund = role == 'finance' || adm;
-        final primaryAsk = canAskGrade ? 'grade_change' : (canAskRefund ? 'refund' : null);
+        final askRefund = canAskRefund(role, widget.api.perms, staff: widget.api.user?['staff'] == true);
+        final primaryAsk = canAskGrade ? 'grade_change' : (askRefund ? 'refund' : null);
         final primaryLabel = primaryAsk == 'refund' ? t('Ask for refund') : t('Ask for grade change');
         final primaryIcon = primaryAsk == 'refund' ? Icons.payments_outlined : Icons.edit_note;
-        final otherAsks = <String>[if (canAskGrade && primaryAsk != 'grade_change') 'grade_change', if (canAskRefund && primaryAsk != 'refund') 'refund'];
+        final otherAsks = <String>[if (canAskGrade && primaryAsk != 'grade_change') 'grade_change', if (askRefund && primaryAsk != 'refund') 'refund'];
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [

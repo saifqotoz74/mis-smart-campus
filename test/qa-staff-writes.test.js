@@ -131,7 +131,10 @@ test('the accounts clerk is the one who takes the money, and is refused a refund
   assert.equal((await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 100, method: 'cash' }, AC)).status, 200);
   const r = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 20, reason: 'Overpaid' }, AC);
   assert.equal(r.status, 403, JSON.stringify(r.json));
-  assert.match(r.json.error, /staff account/);
+  assert.equal(r.json.error, 'Refund requests are filed by a finance user or an administrator. Ask one of them to file it for you.');
+  const g = await w.call('POST', '/approvals', { kind: 'grade_change', amount: 1 }, AC);
+  assert.equal(g.status, 403);
+  assert.equal(g.json.error, 'Score changes are asked for by a teacher or an administrator. Ask one of them to ask for it.');
   const t = await w.call('POST', '/approvals', { kind: 'refund', invoice_id: inv.id, amount: 20, reason: 'x' }, w.TE);
   assert.equal(t.status, 403, 'a teacher must still be refused');
 });

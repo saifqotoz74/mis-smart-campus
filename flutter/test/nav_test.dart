@@ -209,4 +209,19 @@ void main() {
     final all = barPlan('branch_admin', screenWidth: 360, width: (_) => 10, tr: (s) => s);
     expect(all.dests.length, barFor('branch_admin').length);
   });
+
+  test('the refund request is offered to exactly the roles the money route lets in, and never to a staff account', () {
+    for (final e in perms.entries) {
+      final routeLetsIn = e.value.contains('*') || e.value.contains('finance:write');
+      expect(canAskRefund(e.key, e.value), routeLetsIn, reason: e.key);
+      expect(canAskRefund(e.key, e.value, staff: true), false, reason: 'staff ${e.key}');
+    }
+    final shown = {for (final e in perms.entries) if (canAskRefund(e.key, e.value)) e.key};
+    // accounts holds finance:write but is only ever a staff account, which the next line removes.
+    expect(shown, {'super_admin', 'branch_admin', 'finance', 'accounts'});
+    for (final r in ['teacher', 'librarian', 'parent', 'student', 'nurse']) {
+      expect(canAskRefund(r, perms[r] ?? const []), false, reason: r);
+    }
+    expect(canAskRefund('accounts', perms['accounts']!, staff: true), false);
+  });
 }
