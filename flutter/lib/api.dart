@@ -87,7 +87,9 @@ class Api {
       j = {};
     }
     if (res.statusCode == 401 && auth != null && !path.startsWith('/login') && !path.startsWith('/driver/')) {
-      token = null;
+      // The [token] parameter shadows the field, so the session token has to be cleared by name or
+      // a 401 left the app holding a dead token.
+      this.token = null;
       user = null;
       await _save();
       onSignedOut?.call();
