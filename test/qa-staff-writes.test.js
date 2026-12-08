@@ -79,3 +79,27 @@ test('a staff account registering its phone gets a plain answer, not a 500', asy
   assert.equal(r.json.registered, false);
   assert.equal((await rows(w, 'SELECT id FROM device_tokens')).length, 0);
 });
+
+test('who took the money and who logged the visit is still named on every artifact that shows it, for staff and users', async () => {
+  const w = await world();
+  const s = await w.student('Sara');
+  const plan = await w.call('POST', '/fee-plans', { name: 'Tuition', amount: 1000, due_on: '2026-10-01', grade_id: w.grade, year_id: w.year, branch_id: w.b }, w.A);
+  await w.call('POST', '/fee-plans/' + plan.json.id + '/generate', {}, w.A);
+  const AC = await staff(w, 'accounts');
+  const inv = (await w.call('GET', '/invoices', null, AC)).json.invoices[0];
+  const staffPay = (await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 100, method: 'cash' }, AC)).json.payment_id;
+  const userPay = (await w.call('POST', '/invoices/' + inv.id + '/payments', { amount: 50, method: 'cash' }, w.F)).json.payment_id;
+  const list = (await w.call('GET', '/invoices/' + inv.id, null, AC)).json.payments;
+  assert.equal(list.find((p) => p.id === staffPay).received_by_name, 'accounts', 'invoice page: the staff payment has no name');
+  assert.equal(list.find((p) => p.id === userPay).received_by_name, 'finance1', 'invoice page: a user payment lost its name');
+  for (const [id, name] of [[staffPay, 'accounts'], [userPay, 'finance1']]) {
+    const r = await w.call('GET', '/payments/' + id + '/receipt', null, AC);
+    assert.equal(r.status, 200);
+    const csv = r.text || r.json.csv || '';
+    assert.match(csv, new RegExp('Received by,' + name), 'the receipt for payment ' + id + ' has no receiver');
+  }
+  const N = await staff(w, 'nurse');
+  assert.equal((await w.call('POST', '/clinic/visits', { student_id: s, complaint: 'x', action: 'rest', outcome: 'sent_home' }, N)).status, 200);
+  const file = await w.call('GET', '/clinic/students/' + s, null, N);
+  assert.equal(file.json.visits[0].by, 'nurse', 'the student file shows no recorder');
+});
