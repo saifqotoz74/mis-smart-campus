@@ -5,8 +5,8 @@ const Map<String, String> arErrors = {
   "Session ended. Please sign in again.": "انتهت الجلسة. سجّل الدخول من جديد.",
   // The shared answers a parent can reach from any screen: the 404 for another family's record or an unknown path, the 500, and the role refusal.
   "Not found": "غير موجود",
-  "Refund requests are filed by a finance user or an administrator. Ask one of them to file it for you.": "طلبات الاسترداد يقدمها مستخدم من المالية أو مدير الفرع. اطلب من أحدهما تقديم الطلب.",
-  "Score changes are asked for by a teacher or an administrator. Ask one of them to ask for it.": "طلبات تعديل الدرجات يقدمها معلم أو مدير الفرع. اطلب من أحدهما تقديم الطلب.",
+  "Refund requests are filed by a finance user or an administrator. Ask one of them to file it for you.": "طلبات الاسترداد يقدمها مستخدم من المالية أو مدير الفرع أو المدير العام. اطلب من أحدهم تقديم الطلب.",
+  "Score changes are asked for by a teacher or an administrator. Ask one of them to ask for it.": "طلبات تعديل الدرجات يقدمها معلم أو مدير الفرع أو المدير العام. اطلب من أحدهم تقديم الطلب.",
   "Server error": "حدث خطأ في الخادم",
   "Your role cannot do this": "دورك لا يسمح بهذا الإجراء",
   "Alert not found": "لم يتم العثور على التنبيه",
