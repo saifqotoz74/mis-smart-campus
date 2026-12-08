@@ -72,6 +72,13 @@ void main() {
     }
   });
 
+  test('Office offers check-in and decisions to exactly the roles whose list holds office:manage', () {
+    for (final e in perms.entries) {
+      final holds = e.value.contains('*') || e.value.contains('office:manage');
+      expect(isAdmin(e.key, e.value), holds, reason: e.key);
+    }
+  });
+
   test('every destination sits in exactly one domain, and home and account in none', () {
     final seen = <String, int>{};
     for (final d in domains) {

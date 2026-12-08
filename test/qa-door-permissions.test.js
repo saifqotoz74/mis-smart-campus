@@ -58,3 +58,24 @@ test('GET /visitors and /alumni answer 200 to exactly the roles whose list holds
     }
   }
 });
+
+test('the office write routes answer 403 to exactly the roles whose list lacks office:manage', async () => {
+  const w = await world();
+  const tokens = { super_admin: w.T, branch_admin: w.A, teacher: w.TE, finance: w.F };
+  for (const role of ['executive', 'principal']) {
+    await w.call('POST', '/users', { name: role, username: role, password: 'password-1', role, branch_id: w.b }, w.T);
+    tokens[role] = (await w.call('POST', '/login', { username: role, password: 'password-1' })).json.token;
+  }
+  for (const role of ['nurse', 'librarian', 'accounts']) {
+    await w.call('POST', '/staff-accounts', { name: role, username: role, password: 'password-1', role, branch_id: w.b }, w.T);
+    tokens[role] = (await w.call('POST', '/login', { username: role, password: 'password-1' })).json.token;
+  }
+  const writes = [['POST', '/visitors'], ['POST', '/visitors/1/out'], ['PUT', '/alumni/1'], ['POST', '/students/import'], ['POST', '/approvals/1/decide']];
+  for (const [role, tok] of Object.entries(tokens)) {
+    const holds = PERMS[role].includes('*') || PERMS[role].includes('office:manage');
+    for (const [m, p] of writes) {
+      const r = await w.call(m, p, {}, tok);
+      assert.equal(r.status === 403, !holds, role + ' ' + m + ' ' + p + ' answered ' + r.status + ' ' + JSON.stringify(r.json));
+    }
+  }
+});

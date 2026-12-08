@@ -6,7 +6,10 @@ import 'forms.dart';
 
 /// Office: approvals (a second person must approve a score change or refund), visitors, alumni.
 /// Importing students from a CSV is not in the app yet.
-bool isAdmin(String? role) => role == 'super_admin' || role == 'branch_admin';
+/// Checking visitors in, editing alumni and deciding an approval follow office:manage, the key the server
+/// guards those routes with. The role list is only for a session that has no permission list yet.
+bool isAdmin(String? role, [List<String> perms = const []]) =>
+    perms.isNotEmpty ? perms.contains('*') || perms.contains('office:manage') : role == 'super_admin' || role == 'branch_admin';
 /// The visitors and alumni tabs follow visitors:read, the key the server guards both routes with. The role
 /// list is only for a session that has no permission list yet.
 bool seesOrg(String? role, [List<String> perms = const []]) =>
@@ -92,7 +95,7 @@ class _ApprovalsState extends State<_Approvals> {
   @override
   Widget build(BuildContext context) {
     final role = widget.api.user?['role'] as String?;
-    final adm = isAdmin(role);
+    final adm = isAdmin(role, widget.api.perms);
     return Loader<Map>(
       reloadKey: v,
       load: () async => (await widget.api.call('GET', '/approvals')) as Map,
@@ -276,7 +279,7 @@ class _VisitorsState extends State<_Visitors> {
 
   @override
   Widget build(BuildContext context) {
-    final adm = isAdmin(widget.api.user?['role'] as String?);
+    final adm = isAdmin(widget.api.user?['role'] as String?, widget.api.perms);
     return Loader<Map>(
       reloadKey: v,
       load: () async => (await widget.api.call('GET', '/visitors')) as Map,
