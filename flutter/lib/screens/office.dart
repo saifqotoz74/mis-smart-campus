@@ -134,11 +134,14 @@ class _ApprovalsState extends State<_Approvals> {
                 onAction: primaryAsk == null ? null : () => ask(primaryAsk),
               )
             else ...[
-              ActionBar(
-                primary: PrimaryAction(primaryLabel, onPressed: () => ask(primaryAsk!), icon: Icon(primaryIcon)),
-                secondaries: [for (final k in otherAsks) SecondaryAction(k == 'refund' ? t('Ask for refund') : t('Ask for grade change'), onPressed: () => ask(k), icon: Icon(k == 'refund' ? Icons.payments_outlined : Icons.edit_note))],
-              ),
-              const SizedBox(height: gapSection),
+              // A role that can ask for neither has no action bar at all.
+              if (primaryAsk != null) ...[
+                ActionBar(
+                  primary: PrimaryAction(primaryLabel, onPressed: () => ask(primaryAsk), icon: Icon(primaryIcon)),
+                  secondaries: [for (final k in otherAsks) SecondaryAction(k == 'refund' ? t('Ask for refund') : t('Ask for grade change'), onPressed: () => ask(k), icon: Icon(k == 'refund' ? Icons.payments_outlined : Icons.edit_note))],
+                ),
+                const SizedBox(height: gapSection),
+              ],
             ],
             for (final r in l)
               Padding(
