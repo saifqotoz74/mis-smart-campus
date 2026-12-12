@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'export_screen.dart';
 
 (String, Color, IconData) invState(String s) => switch (s) {
       'paid' => ('Paid', okColor, Icons.check_circle),
@@ -92,28 +93,38 @@ class _FeesScreenState extends State<FeesScreen> {
                             constraints: const BoxConstraints(minHeight: 72),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(borderRadius: BorderRadius.circular(rCard), border: Border.all(color: lineColor)),
-                            child: LayoutBuilder(builder: (c, box) => Row(children: [
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  FitLabel('${x['student_name']}', maxLines: 2, minScale: 0.8, textAlign: TextAlign.start, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                  PhraseLine(invoiceParts('${x['description']}'), style: const TextStyle(color: ink2, fontSize: 13.5)),
-                                  const SizedBox(height: 2),
-                                  MetaLine(t('Due'), niceDay('${x['due_on']}'), icon: Icons.calendar_today_outlined, valueStyle: const TextStyle(fontSize: 13.5)),
-                                ]),
-                              ),
-                              const SizedBox(width: 12),
-                              // The money and the state keep their words, but they may not take more
-                              // than their share: the state reads longer in Arabic, and it used to
-                              // squeeze the name into a column narrow enough to cut it.
-                              ConstrainedBox(
-                                constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                  Text(money(x['balance_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, fontFeatures: [FontFeature.tabularFigures()])),
-                                  const SizedBox(height: 4),
-                                  Pill(t(st.$1), color: st.$2, icon: st.$3),
-                                ]),
-                              ),
-                            ])),
+                            child: LayoutBuilder(builder: (c, box) {
+                              final name = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                FitLabel('${x['student_name']}', maxLines: 2, minScale: 0.8, textAlign: TextAlign.start, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                                PhraseLine(invoiceParts('${x['description']}'), style: const TextStyle(color: ink2, fontSize: 13.5)),
+                                const SizedBox(height: 2),
+                                MetaLine(t('Due'), niceDay('${x['due_on']}'), icon: Icons.calendar_today_outlined, valueStyle: const TextStyle(fontSize: 13.5)),
+                              ]);
+                              final state = Pill(t(st.$1), color: st.$2, icon: st.$3);
+                              Widget amount(AlignmentGeometry a) => MoneyText(x['balance_cents'] as num?, alignment: a, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, fontFeatures: [FontFeature.tabularFigures()]));
+                              // The money and the state keep their words, but they may not take more than
+                              // their share: the state reads longer in Arabic, and it used to squeeze the
+                              // name into a column narrow enough to cut it. Past 1.25 there is no share to
+                              // divide - the name takes 147px of a 360 phone - so the amount and the state
+                              // move below it and each gets the width of the card.
+                              if (MediaQuery.textScalerOf(c).scale(1) > 1.25) {
+                                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  name,
+                                  const SizedBox(height: 12),
+                                  amount(AlignmentDirectional.centerStart),
+                                  const SizedBox(height: 8),
+                                  state,
+                                ]);
+                              }
+                              return Row(children: [
+                                Expanded(child: name),
+                                const SizedBox(width: 12),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [amount(AlignmentDirectional.centerEnd), const SizedBox(height: 4), state]),
+                                ),
+                              ]);
+                            }),
                           ),
                         ),
                       ),
@@ -147,7 +158,13 @@ class InvoiceScreen extends StatefulWidget {
 
 class _InvoiceScreenState extends State<InvoiceScreen> {
   int version = 0;
-  bool get canPay => const ['super_admin', 'branch_admin', 'finance'].contains(widget.api.user?['role']);
+  /// Recording a payment is what the server asks finance:write for. Until the permission list has
+  /// arrived nobody is offered it: the button shows up a moment later, never to someone the server
+  /// would refuse.
+  bool get canPay {
+    final p = widget.api.perms;
+    return p.contains('*') || p.contains('finance:write');
+  }
 
   Future<void> pay(Map inv) async {
     final ok = await showModalBottomSheet<bool>(
@@ -177,7 +194,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
                 Rise(child: FitLabel('${i['student_name']}', maxLines: 3, minScale: 0.8, textAlign: TextAlign.start, style: Theme.of(c).textTheme.headlineSmall)),
                 Rise(child: Padding(padding: const EdgeInsets.only(top: 2, bottom: 12), child: PhraseLine(['${i['student_no']}', ...invoiceParts('${i['description']}')], style: const TextStyle(color: ink2)))),
-                Rise(index: 1, child: HeroCard(eyebrow: t('Balance'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
+                Rise(index: 1, child: HeroCard(eyebrow: t('Balance due'), figure: money(i['balance_cents'] as num?), line: '${t('Due')} ${niceDay('${i['due_on']}')}')),
                 const SizedBox(height: 8),
                 Align(alignment: AlignmentDirectional.centerStart, child: Pill(t(st.$1), color: st.$2, icon: st.$3)),
                 const SizedBox(height: gapCard),
@@ -204,6 +221,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                         const SizedBox(width: 10),
                         Expanded(child: PhraseLine([niceDay('${p['paid_on']}'), t(_cap('${p['method']}')), if (p['received_by_name'] != null) atomName('${p['received_by_name']}')])),
                         Text(money(p['amount_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        // A family that pays wants the paper for it, so each recorded payment opens its receipt.
+                        IconButton(
+                          icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                          tooltip: t('Receipt'),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: widget.api, path: '/payments/${p['id']}/receipt', title: 'Receipt'))),
+                        ),
                       ]),
                     ),
                 ]),
@@ -256,7 +279,7 @@ class _PaySheetState extends State<_PaySheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text(t('Record a payment'), style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
           const SizedBox(height: gapCard),
-          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance')}: ${money(widget.inv['balance_cents'] as num?)}')),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontFamily: displayFont, fontSize: 30, fontWeight: FontWeight.w600), decoration: InputDecoration(labelText: t('Amount'), helperText: '${t('Balance due')}: ${money(widget.inv['balance_cents'] as num?)}')),
           const SizedBox(height: gapCard),
           SegmentedButton<String>(
             segments: [for (final m in const ['cash', 'card', 'transfer']) ButtonSegment(value: m, label: Text(t(_cap(m))))],

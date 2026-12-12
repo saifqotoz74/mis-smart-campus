@@ -64,10 +64,13 @@ class Api {
     }
   }
 
-  Future<dynamic> call(String method, String path, {Map<String, dynamic>? body}) async {
+  /// [token] is for a surface that signs in on its own, such as a bus driver: that token is used
+  /// for this call only and the school session stays as it is.
+  Future<dynamic> call(String method, String path, {Map<String, dynamic>? body, String? token}) async {
     final req = http.Request(method, Uri.parse('$baseUrl/api/v1$path'));
     req.headers['content-type'] = 'application/json';
-    if (token != null) req.headers['authorization'] = 'Bearer $token';
+    final auth = token ?? this.token;
+    if (auth != null) req.headers['authorization'] = 'Bearer $auth';
     if (body != null) req.body = jsonEncode(body);
     final http.Response res;
     try {
@@ -83,14 +86,26 @@ class Api {
     } catch (_) {
       j = {};
     }
-    if (res.statusCode == 401 && token != null && !path.startsWith('/login')) {
-      token = null;
+    if (res.statusCode == 401 && auth != null && !path.startsWith('/login') && !path.startsWith('/driver/')) {
+      // The [token] parameter shadows the field, so the session token has to be cleared by name or
+      // a 401 left the app holding a dead token.
+      this.token = null;
       user = null;
+      // The next person on this phone must not see the last one's buttons while their own list loads.
+      perms = const [];
       await _save();
       onSignedOut?.call();
       throw ApiError('Session ended. Please sign in again.', 401);
     }
     if (res.statusCode >= 400) throw ApiError((j is Map ? j['error'] : null)?.toString() ?? 'Request failed (${res.statusCode})', res.statusCode);
+    // A CSV document arrives as text/csv, so it does not parse as JSON and the body was dropped:
+    // every export and every report card reached the screen as an empty map and said there was
+    // nothing to export. Hand it over as the csv field the export screens read.
+    if ('${res.headers['content-type'] ?? ''}'.contains('text/csv')) {
+      // utf8.decode drops the byte-order mark the server writes so Excel reads Arabic, so put it back.
+      final body = utf8.decode(res.bodyBytes);
+      return {'csv': body.startsWith('\ufeff') ? body : '\ufeff' + body};
+    }
     return j;
   }
 

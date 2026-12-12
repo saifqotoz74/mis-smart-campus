@@ -29,6 +29,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Map? run;
   Map? result;
   String? err;
+  bool denied = false;
   bool busy = false, starting = true;
   final answers = <int, dynamic>{};
   final written = <int, TextEditingController>{};
@@ -81,6 +82,7 @@ class _QuizScreenState extends State<QuizScreen> {
       if (mounted) setState(() {
         starting = false;
         err = niceError(e);
+        denied = isForbidden(e);
       });
     }
   }
@@ -121,7 +123,7 @@ class _QuizScreenState extends State<QuizScreen> {
         body: starting
             ? const Skeleton()
             : run == null
-                ? ErrorBox(message: err ?? '', onRetry: start)
+                ? ErrorBox(denied: denied, message: err ?? '', onRetry: start)
                 : result != null
                     ? _result(result!)
                     : _form(),

@@ -36,6 +36,7 @@ import 'package:mis_campus/screens/login.dart';
 import 'package:mis_campus/screens/hr_plus.dart';
 import 'package:mis_campus/screens/payroll_edit.dart';
 import 'package:mis_campus/screens/export_screen.dart';
+import 'package:mis_campus/screens/driver.dart';
 import 'package:mis_campus/screens/grading.dart';
 import 'package:mis_campus/screens/courses.dart';
 import 'package:mis_campus/screens/academics.dart';
@@ -204,6 +205,9 @@ void main() {
   testWidgets('grades list loads assessments for the class', (t) async {
     await boot(t, GradesScreen(api: fake([])), ar: false);
     expect(find.text('Quiz 1'), findsOneWidget);
+    // A bare 8/8 beside the maximum score reads as a score: the pill says what it counts.
+    expect(find.textContaining('entered'), findsWidgets);
+    expect(find.text('8/8'), findsNothing);
   });
 
   testWidgets('student detail: profile, fees, report, in Arabic', (t) async {
@@ -295,8 +299,10 @@ Api fake3(String role, List<String> log) {
     log.add('${r.method} $p${r.url.hasQuery ? '?${r.url.query}' : ''} ${r.body}');
     if (p == '/finance/summary') return j({'billed_cents': 100000, 'collected_cents': 40000, 'outstanding_cents': 60000, 'overdue_cents': 10000});
     if (p == '/invoices') return j({'invoices': [{'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 60000, 'state': 'partial'}]});
-    if (p == '/invoices/8' && r.method == 'GET') return j({'invoice': {'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'amount_cents': 100000, 'discount_cents': 0, 'paid_cents': 40000, 'balance_cents': 60000, 'state': 'partial'}, 'payments': []});
+    if (p == '/invoices/8' && r.method == 'GET') return j({'invoice': {'id': 8, 'student_name': 'Sara', 'student_no': 'S5', 'description': 'Term 1', 'due_on': '2026-12-01', 'amount_cents': 100000, 'discount_cents': 0, 'paid_cents': 40000, 'balance_cents': 60000, 'state': 'partial'}, 'payments': [{'id': 3, 'amount_cents': 40000, 'method': 'cash', 'paid_on': '2026-11-20', 'received_by_name': 'Mona'}]});
     if (p == '/invoices/8/payments') return j({'payment_id': 1, 'balance_cents': 10000});
+    // The receipt is a CSV document, the same text/csv the server sends.
+    if (p == '/payments/3/receipt') return http.Response('\ufeffField,Value\r\nReceipt no,R-000003\r\nAmount paid,400.00\r\nBalance after this payment,600.00\r\n', 200, headers: {'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="receipt-R-000003.csv"'});
     if (p == '/chat/threads' && r.method == 'GET') return j({'threads': [{'id': 2, 'student': 'Sara', 'other': 'Mr Omar', 'last': 'Hello'}]});
     if (p == '/chat/unread') return j({'total': 1, 'threads': [{'thread_id': 2, 'unread': 1}]});
     if (p == '/chat/threads/2' && r.method == 'GET') return j({'thread': {'id': 2}, 'messages': [{'id': 1, 'sender_id': 9, 'sender': 'Mr Omar', 'body': 'Hello', 'status': 'approved'}], 'me': 5});
@@ -308,6 +314,110 @@ Api fake3(String role, List<String> log) {
   }));
   api.token = 'x';
   api.user = {'role': role, 'name': 'U'};
+  // A signed-in session has its permission list: finance can record payments, the principal can only read fees.
+  api.perms = role == 'finance' ? ['finance:read', 'finance:write'] : role == 'principal' ? ['finance:read'] : const [];
+  return api;
+}
+
+/// A bus driver signs in on their own door and sees their own route. The token they get is theirs
+/// alone, so the school session is never involved.
+Api fakeDriver(List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.headers['authorization'] ?? ''} ${r.body}');
+    if (p == '/driver/login' && r.method == 'POST') return j({'token': 'drv-token', 'name': 'Omar'});
+    if (p == '/driver/route') {
+      return j({
+        'driver': 'Omar',
+        'route': {'id': 1, 'name': 'Route A', 'plate': 'ABC 123'},
+        'stops': [{'id': 1, 'name': 'Gate', 'seq': 1, 'pickup_time': '07:00'}],
+        'riders': [
+          {'id': 7, 'full_name': 'Sara', 'stop': 'Gate', 'seq': 1, 'today': ''},
+          {'id': 8, 'full_name': 'Omar Hassan', 'stop': 'Gate', 'seq': 1, 'today': 'boarded'},
+        ],
+      });
+    }
+    if (p == '/driver/log') return j({'ok': true});
+    return j({'error': 'Not found'}, 404);
+  }));
+  return api;
+}
+
+/// The home dashboard. The figures are the ones the server sends, and each has a list behind it.
+Api fakeHome(String role, List<String> perms) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    if (p == '/dashboard') {
+      return j({
+        'day': '2026-12-07',
+        'students': 120,
+        'attendance_today': {'present': 100, 'absent': 4, 'late': 2},
+        // The server only sends the applications figure to a role that may read admissions.
+        if (perms.contains('admissions:read')) 'open_applications': 7,
+        'fees_outstanding_cents': 250000,
+        'fees_overdue_cents': 100000,
+      });
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': role, 'name': 'U'};
+  api.perms = perms;
+  return api;
+}
+
+/// The admin screen with one staff account in it: the office has to be able to create one and stop it.
+Api fakeAdminStaff(List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p ${r.body}');
+    if (r.method == 'PATCH') return j({'ok': true, 'active': false});
+    if (p == '/branches') return j({'branches': []});
+    if (p == '/users') return j({'users': []});
+    if (p == '/staff-accounts') {
+      return j({'accounts': [
+        {'id': 4, 'name': 'Hana Nurse', 'username': 'nurse1', 'role': 'nurse', 'branch_id': 1, 'active': 1},
+      ]});
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': 'branch_admin', 'name': 'U', 'id': 1};
+  return api;
+}
+
+/// A family with one paid invoice. The payment carries the receipt the office prints.
+Api fakePortalReceipt(List<String> log) {
+  final api = Api(client: MockClient((r) async {
+    final p = r.url.path.replaceFirst('/api/v1', '');
+    log.add('${r.method} $p');
+    if (p == '/portal') {
+      return j({'children': [
+        {
+          'id': 7,
+          'full_name': 'Sara',
+          'student_no': 'SHO-00001',
+          'class_id': 3,
+          'class_name': '1A',
+          'grade_name': 'Grade 1',
+          'attendance_30d': {'present': 18, 'absent': 2},
+          'recent_attendance': [],
+          'balance_cents': 550000,
+          'invoices': [
+            {'id': 9, 'description': 'Term 1 tuition', 'amount_cents': 600000, 'discount_cents': 0, 'paid_cents': 50000, 'balance_cents': 550000, 'due_on': '2026-12-01', 'state': 'partial', 'installments': [], 'payments': [
+              {'id': 5, 'amount_cents': 50000, 'method': 'cash', 'paid_on': '2026-11-20'},
+            ]},
+          ],
+        }
+      ]});
+    }
+    if (p == '/my/receipts/5') {
+      return http.Response('\ufeffField,Value\r\nReceipt no,R-000005\r\nAmount paid,500.00\r\nBalance after this payment,5500.00\r\n', 200, headers: {'content-type': 'text/csv; charset=utf-8'});
+    }
+    return j({'error': 'Not found'}, 404);
+  }));
+  api.token = 'x';
+  api.user = {'role': 'parent', 'name': 'U', 'id': 1};
   return api;
 }
 
@@ -348,6 +458,102 @@ void batch3() {
     await t.tap(find.text('Sara'));
     await t.pumpAndSettle();
     expect(find.text('Record a payment'), findsNothing);
+  });
+
+  test('a nurse gets a menu with the clinic in it', () {
+    final perms = ['health:read', 'health:write', 'students:read'];
+    final routes = destsFor('nurse', perms: perms).map((x) => x.route).toList();
+    expect(routes, contains('clinic'));
+    expect(routes, contains(''));
+    expect(routes, isNot(contains('fees')));
+    expect(barFor('nurse', perms: perms).map((x) => x.route), contains('clinic'));
+    final lib = destsFor('librarian', perms: ['library:read', 'library:write', 'students:read']).map((x) => x.route).toList();
+    expect(lib, contains('library'));
+    expect(lib, isNot(contains('clinic')));
+    final acc = destsFor('accounts', perms: ['finance:read', 'finance:write', 'students:read', 'export']).map((x) => x.route).toList();
+    expect(acc, contains('fees'));
+    expect(acc, isNot(contains('clinic')));
+  });
+
+  testWidgets('admin: a staff account is listed, and stopping it asks first', (t) async {
+    final log = <String>[];
+    await boot(t, AdminScreen(api: fakeAdminStaff(log)), ar: false);
+    expect(find.text('Staff accounts'), findsOneWidget);
+    expect(find.text('Hana Nurse'), findsOneWidget);
+    expect(find.text('Nurse'), findsOneWidget);
+    await t.tap(find.text('Disable').last);
+    await t.pumpAndSettle();
+    expect(find.text('Stop this staff account?'), findsOneWidget);
+    expect(log.any((l) => l.startsWith('PATCH')), false, reason: 'nothing sent before the user confirms');
+    await t.tap(find.text('Disable').last);
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('PATCH /staff-accounts/4')), true);
+  });
+
+  testWidgets('my family: a paid invoice opens its receipt', (t) async {
+    final log = <String>[];
+    await boot(t, PortalScreen(api: fakePortalReceipt(log)), ar: false);
+    await t.scrollUntilVisible(find.text('Receipt'), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Receipt'));
+    await t.pumpAndSettle();
+    expect(log, contains('GET /my/receipts/5'));
+    expect(find.textContaining('Balance after this payment'), findsOneWidget);
+  });
+
+  testWidgets('home: each figure opens the list behind it', (t) async {
+    final opened = <String>[];
+    await boot(t, HomeScreen(api: fakeHome('branch_admin', ['students:read', 'admissions:read', 'finance:read', 'attendance:read']), onOpen: opened.add), ar: false);
+    await t.tap(find.text('Open applications'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Fees outstanding'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Present today (marked)'));
+    await t.pumpAndSettle();
+    expect(opened, ['admissions', 'fees', 'attendance']);
+  });
+
+  testWidgets('home: a place the role cannot open is not offered', (t) async {
+    final opened = <String>[];
+    // A finance user may open fees but not admissions, and the server sends no applications figure.
+    await boot(t, HomeScreen(api: fakeHome('finance', ['finance:read', 'students:read']), onOpen: opened.add), ar: false);
+    expect(find.text('Open applications'), findsNothing);
+    await t.tap(find.text('Fees outstanding'));
+    await t.pumpAndSettle();
+    expect(opened, ['fees']);
+  });
+
+  testWidgets('driver: signs in on his own door, then logs a rider', (t) async {
+    final log = <String>[];
+    await boot(t, DriverLoginScreen(api: fakeDriver(log)), ar: false);
+    await t.enterText(find.byType(TextField).first, 'omar');
+    await t.enterText(find.byType(TextField).last, 'bus-pass-1');
+    await t.tap(find.text('Sign in'));
+    await t.pumpAndSettle();
+    expect(find.text('Route A'), findsOneWidget);
+    expect(find.text('Sara'), findsOneWidget);
+    expect(find.text('Not logged yet'), findsOneWidget);
+    expect(find.text('Boarded'), findsOneWidget, reason: 'the rider already on the bus shows it');
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Boarded').last);
+    await t.pumpAndSettle();
+    final sent = log.firstWhere((l) => l.startsWith('POST /driver/log '));
+    expect(sent, contains('Bearer drv-token'), reason: 'the driver token, not a school session');
+    expect(sent, contains('"student_id":7'));
+    expect(sent, contains('"kind":"boarded"'));
+  });
+
+  testWidgets('fees: a recorded payment opens its receipt', (t) async {
+    final log = <String>[];
+    await boot(t, FeesScreen(api: fake3('finance', log)), ar: false);
+    await t.tap(find.text('Sara'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Mona'), findsOneWidget);
+    await t.tap(find.byIcon(Icons.receipt_long_outlined));
+    await t.pumpAndSettle();
+    expect(log.any((l) => l.startsWith('GET /payments/3/receipt')), true, reason: 'the receipt document is asked for');
+    expect(find.text('Receipt'), findsOneWidget);
+    expect(find.textContaining('Balance after this payment'), findsOneWidget);
   });
 
   testWidgets('chat: list with unread, open thread, send', (t) async {
@@ -517,7 +723,7 @@ void batch5() {
   testWidgets('cafeteria: sales total and hidden menu item', (t) async {
     await boot(t, CafeteriaScreen(api: fake5('finance', [])), ar: false);
     expect(find.text('Juice'), findsOneWidget);
-    expect(find.text('50.00'), findsWidgets);
+    expect(find.textContaining('50.00'), findsWidgets);
     await t.tap(find.text('Menu'));
     await t.pumpAndSettle();
     expect(find.text('Sandwich'), findsOneWidget);
@@ -611,13 +817,18 @@ Api fake7(String role) {
   final api = Api(client: MockClient((r) async {
     final p = r.url.path.replaceFirst('/api/v1', '');
     if (p == '/portal') return j({'children': [
-      {'id': 7, 'full_name': 'Sara', 'student_no': 'S5', 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000},
+      {'id': 7, 'full_name': 'Sara', 'student_no': 'S5', 'class_id': 11, 'class_name': '1A', 'grade_name': 'KG1', 'attendance_30d': {'present': 18, 'absent': 2}, 'recent_attendance': [{'day': '2026-11-29', 'status': 'absent'}], 'invoices': [{'id': 1, 'description': 'Term 1', 'due_on': '2026-12-01', 'balance_cents': 50000, 'state': 'open'}], 'balance_cents': 50000},
       {'id': 8, 'full_name': 'Omar', 'student_no': 'S6', 'class_name': '2B', 'grade_name': 'G1', 'attendance_30d': {}, 'recent_attendance': [], 'invoices': [], 'balance_cents': 0}]});
     if (p == '/my/wallet') return j({'children': [
       {'student': {'id': 7, 'full_name': 'Sara'}, 'wallet': {'balance_cents': 12000, 'daily_limit_cents': 0, 'spent_today_cents': 500}, 'transactions': [{'kind': 'purchase', 'amount_cents': -500, 'day': '2026-11-30', 'note': 'Juice'}]},
       {'student': {'id': 8, 'full_name': 'Omar'}, 'wallet': {'balance_cents': 99900, 'daily_limit_cents': 0, 'spent_today_cents': 0}, 'transactions': []}]});
     if (p == '/my/transport') return j({'children': [{'student': {'id': 7}, 'route': {'name': 'Route A', 'stop': 'Gate', 'pickup_time': '07:00'}, 'today': []}, {'student': {'id': 8}, 'route': null, 'today': []}]});
     if (p == '/my/health') return j({'children': [{'student': {'id': 7}, 'profile': {'allergies': 'Peanuts'}, 'overdue': 1}, {'student': {'id': 8}, 'profile': {}, 'overdue': 0}]});
+    if (p == '/students/7/report') {
+      return j({'term': {'id': 1, 'name': 'Term 1'}, 'report': {'overall': 88.5, 'letter': 'A', 'class_rank': 2, 'ranked_of': 24, 'subjects': [{'subject_name': 'Science', 'percent': 91.0, 'letter': 'A'}]}});
+    }
+    if (p == '/students/8/report') return j({'term': {}, 'report': null});
+    if (p == '/classes/11/timetable') return j({'slots': [{'weekday': 0, 'period': 1, 'subject_name': 'Science', 'teacher_name': 'Ms Nadia'}]});
     return j({'error': 'Not found'}, 404);
   }));
   api.token = 'x';
@@ -636,18 +847,28 @@ void batch7() {
     await boot(t, PortalScreen(api: fake7('parent')), ar: false);
     await t.pumpAndSettle();
     expect(find.text('Sara'), findsWidgets);
-    expect(find.text('5.00'), findsWidgets);
     // The bus section is below the fold at this height: the page scrolls, so the test scrolls.
+    // The marks are above the fees, and the week sits between the bus and the health notes.
+    await t.scrollUntilVisible(find.text('88.5%'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('2 of 24'), findsOneWidget);
+    expect(find.text('Science'), findsWidgets);
+    // The fees and the wallet sit below the marks: the invoice, and what the child spent today.
+    await t.scrollUntilVisible(find.text('Spent today'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('5.00'), findsWidgets);
     await t.scrollUntilVisible(find.text('Route A'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Route A'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('Peanuts'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsWidgets);
-    expect(find.text('999.00'), findsNothing);
-    // Back to the top, where the child picker is, before switching child.
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 900));
+    expect(find.textContaining('999.00'), findsNothing);
+    // Back up to the child picker before switching child. The page is longer than one drag, so
+    // scroll to the chip rather than assuming a fixed distance puts it back on screen.
+    await t.scrollUntilVisible(find.widgetWithText(ChoiceChip, 'Omar'), -200, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ChoiceChip, 'Omar'));
     await t.pumpAndSettle();
-    expect(find.text('999.00'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('999.00'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('999.00'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Not on a school bus.'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Not on a school bus.'), findsOneWidget);
     expect(find.textContaining('Peanuts', skipOffstage: false), findsNothing);
     expect(find.text('Route A', skipOffstage: false), findsNothing);
@@ -1159,7 +1380,7 @@ void batch13() {
     await t.tap(find.byIcon(Icons.add_circle_outline));
     await t.tap(find.byIcon(Icons.add_circle_outline));
     await t.pump();
-    await t.tap(find.widgetWithText(FilledButton, 'Charge 10.00'));
+    await t.tap(find.textContaining('Charge 10.00').last);
     await t.pumpAndSettle();
     expect(find.text('Charge the wallet?'), findsOneWidget);
     expect(log.any((l) => l.contains('/cafeteria/sale')), false);
@@ -1182,7 +1403,7 @@ void batch13() {
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.add_circle_outline));
     await t.pump();
-    await t.tap(find.widgetWithText(FilledButton, 'Charge 5.00'));
+    await t.tap(find.textContaining('Charge 5.00').last);
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilledButton, 'Charge').last);
     await t.pumpAndSettle();
@@ -1967,7 +2188,9 @@ Api fake18(String role, List<String> log, {String status = 'draft'}) {
     if (r.method != 'GET') return j({'ok': true});
     if (p == '/payroll') return j({'runs': [{'id': 2, 'month': '2026-10', 'status': status, 'slips': 1, 'total_net_cents': 800000}]});
     if (p == '/payroll/2') return j({'run': {'id': 2, 'month': '2026-10', 'status': status}, 'payslips': [{'id': 5, 'full_name': 'Hana', 'base_cents': 900000, 'allowances_cents': 0, 'deductions_cents': 100000, 'unpaid_days': 0, 'net_cents': 800000}]});
-    if (p == '/export/students') return j({'csv': 'a,b\n1,2\n3,4\n', 'filename': 'students.csv'});
+    // The server sends a CSV document as text/csv, not JSON. The fake has to do the same or the
+    // screen is only tested against a shape the server never produces.
+    if (p == '/export/students') return http.Response('\ufeffa,b\r\n1,2\r\n3,4\r\n', 200, headers: {'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="students.csv"'});
     if (p == '/export/invoices') return j({'error': 'Your role cannot export this'}, 403);
     if (p == '/lms/quizzes/3/grading') return j({'quiz': {'id': 3, 'title': 'Q1'}, 'pending': 1, 'answers': [
       {'attempt_id': 8, 'question_id': 21, 'answer': 'Because of gravity', 'score': null, 'feedback': '', 'text': 'Why do things fall?', 'points': 5, 'model_answer': 'Gravity', 'full_name': 'Omar'},
@@ -2051,7 +2274,7 @@ void batch18() {
     await t.tap(find.text('Copy'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
-    expect(copied, 'a,b\n1,2\n3,4\n');
+    expect(copied, '\ufeffa,b\r\n1,2\r\n3,4\r\n');
     expect(find.text('Copied.'), findsOneWidget);
   });
 
@@ -2181,9 +2404,9 @@ void restyle1() {
     await bootApp(t, Scaffold(body: HomeScreen(api: fakeR('branch_admin'))));
     expect(find.text('312'), findsOneWidget);
     expect(find.text('Active students'), findsOneWidget);
-    expect(find.text('284 of 292'), findsOneWidget);
+    expect(find.text('284 of 312'), findsOneWidget, reason: 'the denominator is the students expected, not the ones marked');
     expect(find.text('Open applications'), findsOneWidget);
-    expect(find.text('25800.00'), findsOneWidget);
+    expect(find.textContaining('25800.00'), findsOneWidget);
   });
 
   testWidgets('shell: four places in the bar, domains under More, a one-place domain opens straight away', (t) async {
@@ -2535,7 +2758,7 @@ void restyle7() {
     expect(find.byType(HeroCard), findsOneWidget);
     expect(tester.widgetList<PhraseLine>(find.byType(PhraseLine)).any((w) => w.parts.join('|') == 'Teacher|Math'), isTrue,
         reason: 'the staff row shows the job title and the department, joined by a middot');
-    expect(find.text('9000.00'), findsOneWidget);
+    expect(find.textContaining('9000.00'), findsOneWidget);
   });
   testWidgets('R7 library book availability wraps under the title', (tester) async {
     await bootApp(tester, Scaffold(body: LibraryScreen(api: fake4('branch_admin', []))));
@@ -2555,7 +2778,7 @@ void restyle8() {
   testWidgets('R8 payroll list shows month, net and payslip count', (tester) async {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
     expect(find.text(niceMonth('2026-10')), findsOneWidget);
-    expect(find.text('8000.00'), findsOneWidget);
+    expect(find.textContaining('8000.00'), findsOneWidget);
   });
   testWidgets('R8 payslip lists base, allowances and deductions apart', (tester) async {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
@@ -2644,7 +2867,7 @@ void restyle12() {
     await bootApp(tester, Scaffold(body: ProcureScreen(api: fake9('branch_admin', []))));
     expect(find.text('Markers'), findsOneWidget);
     expect(find.text('Mona'), findsOneWidget);
-    expect(find.text('250.00'), findsOneWidget);
+    expect(find.textContaining('250.00'), findsOneWidget);
   });
 }
 

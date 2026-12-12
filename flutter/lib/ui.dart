@@ -235,6 +235,9 @@ String deviceLabel(String raw) {
   return raw.isEmpty ? t('Device') : raw;
 }
 
+/// A 403 is permanent for this session: tapping Retry cannot change what the role may do.
+bool isForbidden(Object? e) => e is ApiError && e.status == 403;
+
 String niceError(Object e) {
   if (e is ApiError) return serverText(e.message);
   return t('Could not reach the server. Check your connection and try again.');
@@ -350,7 +353,26 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 /// in an Arabic paragraph moved to the right of the digits and the wallet read «15.00-»; the
 /// isolate keeps the whole figure left-to-right, sign first, with the separator and the decimal
 /// point where they were.
-String money(num? cents) => cents == null ? '-' : isoLtr((cents / 100).toStringAsFixed(2));
+/// Money in the school's own currency. The unit is added here, once, so no screen can show a bare
+/// number and a figure can never be read as a count of something else.
+// The amount and its unit are one figure, so the space between them does not break: an amount that
+// ends a line and leaves "EGP" alone on the next one reads as two separate things.
+String money(num? cents) => cents == null ? '-' : '${isoLtr((cents / 100).toStringAsFixed(2))}\u00A0${I18n.i.ar ? 'ج.م' : 'EGP'}';
+
+/// A money figure on one line. It shrinks to the width it is given rather than wrapping, so a card
+/// that runs out of room sets the amount smaller instead of printing "12345678." over "90 EGP".
+class MoneyText extends StatelessWidget {
+  const MoneyText(this.cents, {super.key, this.style, this.alignment = AlignmentDirectional.centerEnd});
+  final num? cents;
+  final TextStyle? style;
+  final AlignmentGeometry alignment;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: alignment,
+        child: Text(money(cents), maxLines: 1, softWrap: false, style: style),
+      );
+}
 
 /// A count and its noun, in the form the number needs. Every form is its own dictionary entry, so
 /// nothing here adds an "s" to a word: English supplies one and many, and Arabic also supplies a
@@ -381,7 +403,9 @@ DateTime? parseYmd(String? s) => s == null ? null : DateTime.tryParse(s);
 
 /// Loads data, shows progress, a plain error with Retry, and pull to refresh.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder, this.reloadKey});
+  const Loader({super.key, required this.load, required this.builder, this.reloadKey, this.deniedMessage});
+  /// What a person who is refused sees instead of the server's generic answer: who can do it.
+  final String? deniedMessage;
   final Future<T> Function() load;
   final Widget Function(BuildContext, T, Future<void> Function() reload) builder;
   final Object? reloadKey;
@@ -418,16 +442,19 @@ class _LoaderState<T> extends State<Loader<T>> {
           if (s.connectionState != ConnectionState.done) {
             return const Skeleton();
           }
-          if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: reload);
+          if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: reload, denied: isForbidden(s.error), deniedMessage: widget.deniedMessage);
           return widget.builder(c, s.data as T, reload);
         },
       );
 }
 
 class ErrorBox extends StatelessWidget {
-  const ErrorBox({super.key, required this.message, this.onRetry});
+  const ErrorBox({super.key, required this.message, this.onRetry, this.denied = false, this.deniedMessage});
   final String message;
   final VoidCallback? onRetry;
+  /// The server answered 403: no Retry, and the message says who can do it when the screen knows.
+  final bool denied;
+  final String? deniedMessage;
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
@@ -438,8 +465,8 @@ class ErrorBox extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: badTint, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_off_outlined, size: 26, color: badColor)),
               const SizedBox(height: gapCard),
-              Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
-              if (onRetry != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
+              Text(denied && deniedMessage != null ? serverText(deniedMessage!) : message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+              if (onRetry != null && !denied) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('Retry')))],
             ]),
           ),
         ),
@@ -963,8 +990,11 @@ class HeroCard extends StatelessWidget {
 /// pill is what the app uses for a chip you can press, and a state that looks pressable is a lie.
 /// The colour is in the text and in a hairline outline.
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.color = infoColor, this.icon});
+  const Pill(this.text, {super.key, this.color = infoColor, this.icon, this.maxLines = 1});
   final String text;
+
+  /// A pill that carries a sentence and a figure wraps to this many lines instead of cutting the figure.
+  final int maxLines;
   final Color color;
   final IconData? icon;
   @override
@@ -978,7 +1008,7 @@ class Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
-          Flexible(child: FitLabel(text, maxLines: 1, textAlign: TextAlign.start, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
+          Flexible(child: FitLabel(text, maxLines: maxLines, textAlign: TextAlign.start, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
       );
 }

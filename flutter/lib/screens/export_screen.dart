@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../ui.dart';
+import 'class_picker.dart';
 
 /// CSV export. The server checks the role. The file is shown as text and copied to the clipboard (saving a file needs a plugin that is not in the app).
 const exportKinds = <(String, String, String)>[
@@ -32,6 +33,8 @@ class ExportScreen extends StatelessWidget {
           Padding(padding: const EdgeInsets.all(8), child: Text(t('Pick a list. You can copy it and paste it into a spreadsheet.'), style: const TextStyle(color: ink2))),
           for (final k in exportKinds)
             Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.table_chart_outlined, tint: infoTint, iconColor: infoColor, title: t(k.$2), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: api, path: k.$3, title: k.$2))))),
+          // A report card belongs to a class and a term, so this one asks which class first.
+          Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.assignment_outlined, tint: infoTint, iconColor: infoColor, title: t('Report cards'), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReportCardsPicker(api: api))))),
         ]),
       );
 }
@@ -70,5 +73,31 @@ class ExportView extends StatelessWidget {
             ]);
           },
         ),
+      );
+}
+
+/// Picks a class, then shows that class's report cards for its latest term as CSV, ready to print
+/// or paste into a spreadsheet. Before this the office opened every child in turn.
+class ReportCardsPicker extends StatefulWidget {
+  const ReportCardsPicker({super.key, required this.api});
+  final Api api;
+  @override
+  State<ReportCardsPicker> createState() => _ReportCardsPickerState();
+}
+
+class _ReportCardsPickerState extends State<ReportCardsPicker> {
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('Report cards'))),
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.all(gutter),
+            child: Text(t('Pick a class. The report cards come out for that class and its latest term.'), style: const TextStyle(color: ink2)),
+          ),
+          ClassPicker(
+            api: widget.api,
+            onPicked: (c) => Navigator.push(context, MaterialPageRoute(builder: (_) => ExportView(api: widget.api, path: '/classes/${c['id']}/report-cards', title: 'Report cards'))),
+          ),
+        ]),
       );
 }

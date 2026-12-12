@@ -36,7 +36,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
             future: widget.api.call('GET', '/students?q=${Uri.encodeQueryComponent(q)}'),
             builder: (c, s) {
               if (s.connectionState != ConnectionState.done) return const Skeleton();
-              if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => q = '$q '.trimRight()));
+              if (s.hasError) return ErrorBox(denied: isForbidden(s.error), message: niceError(s.error!), onRetry: () => setState(() => q = '$q '.trimRight()));
               final l = (s.data as Map)['students'] as List;
               if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No student is enrolled yet.') : t('No student matches this search.'), detail: q.trim().isEmpty ? t('Students appear here once they are enrolled or imported.') : t('Clear the search to see every student.'));
               return ListView.separated(

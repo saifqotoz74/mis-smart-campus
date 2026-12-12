@@ -1,5 +1,6 @@
 // Arabic for the texts that only the app uses. The web dictionary is assets/ar.json.
 const Map<String, String> arExtra = {
+  "My students": "طلابي",
   // Text the screens showed in English: dialog titles and buttons that go through confirm(), snackbars
   // that go through run()/showMsg(), status values rendered as chips, and one label printed without t().
   // The last entry is different: "Check out" already had Arabic, but it means lending a book, and the
@@ -102,6 +103,12 @@ const Map<String, String> arExtra = {
   "No lesson plan has been submitted yet.": "لم تُقدم أي خطة درس بعد.",
   "Nothing is waiting to be marked.": "لا شيء بانتظار التصحيح.",
   "No timetable has been set for this week.": "لم يُضبط جدول لهذا الأسبوع بعد.",
+  "Period": "الحصة",
+  "Report cards": "بطاقات التقرير",
+  "Pick a class. The report cards come out for that class and its latest term.": "اختر فصلاً. تخرج بطاقات التقرير لهذا الفصل ولآخر فصل دراسي فيه.",
+  "No marks yet for this term.": "لا درجات لهذا الفصل الدراسي بعد.",
+  "The report card appears here once the teachers enter marks.": "تظهر بطاقة التقرير هنا بعد أن يدخل المعلمون الدرجات.",
+  "The timetable appears here once the school puts the child in a class.": "يظهر الجدول هنا بعد أن تضع المدرسة الطالب في فصل.",
   "No bus route has been added yet.": "لم يُضف أي خط سير بعد.",
   "Nothing was recorded in this period.": "لم يُسجل شيء في هذه الفترة.",
   "No student is flagged right now.": "لا يوجد طالب مثير للانتباه الآن.",
@@ -570,7 +577,9 @@ const Map<String, String> arExtra = {
   "Type": "النوع",
   "Points": "النقاط",
   "Details": "التفاصيل",
-  "Balance": "المتبقي",
+  "Balance": "الرصيد",
+  // What is still owed on an invoice is a remainder, not a balance in hand.
+  "Balance due": "المتبقي",
   "New assessment": "تقييم جديد",
   "Discard changes?": "تجاهل التغييرات؟",
   "Discard": "تجاهل",
@@ -1051,4 +1060,21 @@ const Map<String, String> arExtra = {
   "The table and range you pick above have no rows.": "لا توجد صفوف في الجدول والنطاق المحددين أعلاه.",
   "A visitor you check in appears here with who they came to see.": "الزائر الذي تسجله يظهر هنا مع من جاء لزيارته.",
   "Graduated students appear here once a class graduates.": "يظهر الخريجون هنا بعد تخرج صفهم.",
+  "Receipt": "إيصال",
+  "Bus driver sign in": "دخول سائق الحافلة",
+  "Your bus session ended. Sign in again.": "انتهت جلسة الحافلة. سجّل الدخول من جديد.",
+  "Staff accounts": "حسابات الموظفين",
+  "New staff account": "حساب موظف جديد",
+  "Staff account saved.": "تم حفظ حساب الموظف.",
+  "Stop this staff account?": "إيقاف حساب هذا الموظف؟",
+  "Nurse": "ممرضة",
+  "Librarian": "أمين المكتبة",
+  "Accounts": "الحسابات",
+  "Your bus": "حافلتك",
+  "Boarded": "صعد",
+  "Dropped off": "نزل",
+  "Did not take the bus": "لم يستقل الحافلة",
+  "Not logged yet": "لم يُسجَّل بعد",
+  "Nobody is on this bus yet.": "لا يوجد طلاب على هذه الحافلة بعد.",
+  "The office adds riders to a route in Transport.": "يضيف المكتب الركاب إلى المسار من صفحة النقل.",
 };

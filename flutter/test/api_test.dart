@@ -37,6 +37,15 @@ void main() {
     expect(api.token, null);
     expect(out, true);
   });
+  test('a 401 leaves no permissions behind, in memory or on disk', () async {
+    SharedPreferences.setMockInitialValues({'token': 't1', 'user': jsonEncode({'role': 'nurse'}), 'perms': jsonEncode(['health:read'])});
+    final api = Api(client: MockClient((r) async => http.Response(jsonEncode({'error': 'Session ended'}), 401)));
+    await api.load();
+    expect(api.perms, ['health:read']);
+    await expectLater(api.call('GET', '/clinic/visits'), throwsA(isA<ApiError>()));
+    expect(api.perms, isEmpty, reason: 'the next person sees the last one\'s buttons');
+    expect((await SharedPreferences.getInstance()).getString('perms'), isNull);
+  });
   test('logout runs the push hook once, before the token is cleared', () async {
     final calls = <String>[];
     late Api api;

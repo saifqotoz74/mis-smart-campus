@@ -89,9 +89,12 @@ class _GradesScreenState extends State<GradesScreen> {
                                         PhraseLine(['${a['subject_name']}', t(_cap('${a['kind']}')), niceDay('${a['held_on']}')], style: const TextStyle(fontSize: 12, color: ink2)),
                                         const SizedBox(height: 6),
                                         Row(children: [
-                                          Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
+                                          // The pill now carries its words, so it needs a share of
+                                          // the row rather than its full width: at 1.6 the bare count
+                                          // plus "entered" overflowed the row by 96 pixels.
+                                          Flexible(flex: 3, child: Pill('${tf('{n} of {m}', {'n': '${a['scored'] ?? 0}', 'm': '${cls!['enrolled']}'})} ${t('entered')}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note)),
                                           const SizedBox(width: 8),
-                                          Expanded(
+                                          Expanded(flex: 2,
                                             child: PhraseLine(['${t('Max')} ${a['max_score']}', '${t('Weight')} ${a['weight']}'], style: const TextStyle(fontSize: 12, color: ink2)),
                                           ),
                                         ]),
@@ -217,7 +220,7 @@ class _ScoresScreenState extends State<ScoresScreen> {
           body: loading
               ? const Skeleton()
               : err != null
-                  ? ErrorBox(message: niceError(err!), onRetry: load)
+                  ? ErrorBox(denied: isForbidden(err), message: niceError(err!), onRetry: load)
                   : Column(children: [
                       Padding(
                         padding: const EdgeInsets.all(12),

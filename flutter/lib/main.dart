@@ -6,23 +6,31 @@ import 'theme.dart';
 import 'screens/login.dart';
 import 'screens/shell.dart';
 
-final api = Api();
+/// The app's own client. [MisApp] takes another one when a test mounts the app itself.
+final appApi = Api();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await api.load();
+  await appApi.load();
   await I18n.i.load();
   await Push.i.init();
   runApp(const MisApp());
 }
 
 class MisApp extends StatefulWidget {
-  const MisApp({super.key});
+  const MisApp({super.key, this.api});
+
+  /// The client the app runs on. A test hands in its own so it can drive a session ending inside
+  /// the real widget tree; the app passes nothing and gets [appApi].
+  final Api? api;
+
   @override
   State<MisApp> createState() => _MisAppState();
 }
 
 class _MisAppState extends State<MisApp> {
+  Api get api => widget.api ?? appApi;
+
   @override
   void initState() {
     super.initState();

@@ -6,7 +6,7 @@ import '../ui.dart';
 /// Which dashboard endpoint a role opens first.
 String biPath(String role) => switch (role) {
       'teacher' => '/bi/teacher',
-      'finance' => '/bi/finance',
+      'finance' || 'accounts' => '/bi/finance',
       'branch_admin' || 'principal' => '/bi/principal',
       _ => '/bi/executive',
     };
@@ -36,6 +36,12 @@ class RateRow extends StatelessWidget {
 }
 
 Color rateColor(num? v) => v == null ? ink3 : (v >= 90 ? okColor : (v >= 75 ? warnColor : badColor));
+
+/// A section's rows, or the sentence that says why it has none. A heading over a blank card, or over
+/// nothing at all, leaves the reader wondering whether the school has no data or the screen is broken.
+Widget _rowsPanel(List<Widget> rows) => rows.isEmpty
+    ? Panel(children: [Text(t('Nothing was recorded in this period.'), style: const TextStyle(color: ink2))])
+    : Panel(children: rows);
 
 /// Read-only dashboards, one per role. Numbers come from the server as they are.
 class BiScreen extends StatelessWidget {
@@ -87,7 +93,7 @@ List<Widget> _executive(Map d) {
       ]),
     SectionTitle(t('Collections by month')),
     if (coll.isEmpty) Panel(children: [Text(t('Nothing was recorded in this period.'), style: const TextStyle(color: ink2))]),
-    Panel(children: [for (final m in coll) RateRow('${m['month']}', ((m['cents'] as num?) ?? 0) * 100 / maxC, trailing: money(m['cents'] as num?), color: infoColor)]),
+    if (coll.isNotEmpty) _rowsPanel([for (final m in coll) RateRow('${m['month']}', ((m['cents'] as num?) ?? 0) * 100 / maxC, trailing: money(m['cents'] as num?), color: infoColor)]),
     SectionTitle(t('Forecast')),
     Panel(children: [
       Text('${t('Students next year')}: ${fc['enrollment_next_year'] ?? '-'}'),
@@ -104,10 +110,11 @@ List<Widget> _principal(Map d) {
   final work = ((d['teacher_workload'] as List?) ?? []).cast<Map>();
   return [
     SectionTitle(t('Attendance by class, 30 days')),
-    Panel(children: [for (final c in classes) RateRow('${gradeLabel('${c['grade_name']}')} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
+    _rowsPanel([for (final c in classes) RateRow('${gradeLabel('${c['grade_name']}')} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
     SectionTitle(t('Average score by subject')),
-    Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
+    _rowsPanel([for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),
+    if (work.isEmpty) _rowsPanel(const []),
     for (final w in work) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.insights_outlined, title: '${w['name']}', lines: [tf('{p} periods, {c} classes', {'p': '${w['periods_per_week']}', 'c': '${w['classes']}'})])),
   ];
 }
@@ -119,6 +126,7 @@ List<Widget> _teacher(Map d) {
   final maxN = dist.fold<num>(1, (a, x) => ((x['students'] as num?) ?? 0) > a ? x['students'] as num : a);
   return [
     SectionTitle(t('My classes')),
+    if (classes.isEmpty) _rowsPanel(const []),
     for (final c in classes)
       Panel(children: [
         Text('${gradeLabel('${c['grade_name']}')} ${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -126,7 +134,7 @@ List<Widget> _teacher(Map d) {
         RateRow(t('Homework done'), c['homework_completion'] as num?, color: rateColor(c['homework_completion'] as num?)),
       ]),
     SectionTitle(t('Grade spread')),
-    Panel(children: [for (final b in dist) RateRow('${b['band']}', ((b['students'] as num?) ?? 0) * 100 / maxN, trailing: '${b['students']}', color: infoColor)]),
+    _rowsPanel([for (final b in dist) RateRow('${b['band']}', ((b['students'] as num?) ?? 0) * 100 / maxN, trailing: '${b['students']}', color: infoColor)]),
     SectionTitle(t('Students to check on')),
     if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No student is flagged right now.'))),
     for (final r in risk)
@@ -149,6 +157,7 @@ List<Widget> _finance(Map d) {
   final maxA = aging.fold<num>(1, (a, x) => ((x['cents'] as num?) ?? 0) > a ? x['cents'] as num : a);
   return [
     SectionTitle(t('Billed and collected')),
+    if (months.isEmpty) _rowsPanel(const []),
     for (final m in months)
       Panel(children: [
         Text('${m['month']}', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -156,7 +165,7 @@ List<Widget> _finance(Map d) {
         RateRow(t('Collected'), ((m['collected_cents'] as num?) ?? 0) * 100 / maxB, trailing: money(m['collected_cents'] as num?)),
       ]),
     SectionTitle(t('Unpaid by age')),
-    Panel(children: [for (final a in aging) RateRow('${a['bucket']}', ((a['cents'] as num?) ?? 0) * 100 / maxA, trailing: money(a['cents'] as num?), color: warnColor)]),
+    _rowsPanel([for (final a in aging) RateRow('${a['bucket']}', ((a['cents'] as num?) ?? 0) * 100 / maxA, trailing: money(a['cents'] as num?), color: warnColor)]),
     SectionTitle(t('Forecast')),
     Panel(children: [Text('${t('Collections next month')}: ${money(((d['forecast'] as Map?) ?? {})['next_month_collections_cents'] as num?)}')]),
   ];

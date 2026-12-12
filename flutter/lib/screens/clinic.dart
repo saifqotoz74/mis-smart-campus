@@ -13,6 +13,14 @@ String outcomeText(String o) => switch (o) {
 bool canLogVisit(String? role) => role == 'super_admin' || role == 'branch_admin';
 
 /// Error text for a new visit, or null when fine.
+/// When a visit happened: the time alone for today, the day and the time before that.
+String visitWhen(String ts) {
+  final d = DateTime.tryParse(ts)?.toLocal();
+  if (d == null) return '';
+  final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  return ymd(d) == ymd(DateTime.now()) ? hm : '${niceDay(ymd(d))} · $hm';
+}
+
 String? visitProblem(int? studentId, String complaint) {
   if (studentId == null) return t('Pick a student.');
   if (complaint.trim().isEmpty) return t('Write the complaint.');
@@ -70,7 +78,10 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
-                              PhraseLine(['${v['student_no']}', niceDay('${v['ts']}')], style: const TextStyle(color: ink2)),
+                              // A nurse sending a child back needs the class, and a visit list is read by
+                              // time, so both are on the card.
+                              PhraseLine([if ('${v['grade_name'] ?? ''}'.isNotEmpty) '${v['grade_name']}', if ('${v['class_name'] ?? ''}'.isNotEmpty) '${v['class_name']}', '${v['student_no']}'], style: const TextStyle(color: ink2)),
+                              PhraseLine([visitWhen('${v['ts']}')], style: const TextStyle(color: ink2)),
                               const Divider(height: 28),
                               Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),
@@ -178,7 +189,13 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
     }
   }
 
-  InputDecoration deco(String l) => InputDecoration(labelText: t(l), filled: true, fillColor: paper);
+  // A field label does not wrap and cannot shrink by itself: at a large text size it is cut at the
+  // field edge ("Medica..."). FitLabel measures the label and scales it to the width it is given.
+  InputDecoration deco(String l) => InputDecoration(
+        label: FitLabel(t(l), maxLines: 1, style: Theme.of(context).textTheme.bodyLarge),
+        filled: true,
+        fillColor: paper,
+      );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -192,7 +209,7 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
             ]),
             const SizedBox(height: 14),
             if (student == null) ...[
-              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
+              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(label: FitLabel(t('Name or number'), maxLines: 1, style: Theme.of(context).textTheme.bodyLarge), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
               for (final x in found) Padding(padding: const EdgeInsets.only(top: 8), child: RowCard(leading: const Icon(Icons.person_outline), margin: EdgeInsets.zero, title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x))),
             ] else
               Container(

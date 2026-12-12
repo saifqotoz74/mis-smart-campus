@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mis_campus/nav.dart';
+import 'package:mis_campus/screens/office.dart';
 
 /// The menu the app shipped before the restructure (lib/nav.dart at c43bc36): the
 /// contract the new menu must not change.
@@ -15,17 +17,13 @@ const legacy = <String, List<String>>{
   "student": ["portal", "mylib", "myexams", "lms", "myhw", "account"],
 };
 
-/// The permission list GET /me returns for each role (lib/app.js PERMS).
-const perms = <String, List<String>>{
-  'super_admin': ['*'],
-  'executive': ['bi:executive', 'bi:branch', 'insights', 'events:read', 'comms:read', 'cafeteria:read', 'transport:read', 'hr:read', 'library:read', 'inventory:read', 'procure:read', 'academics:read', 'grades:read', 'timetable:read', 'students:read', 'admissions:read', 'attendance:read', 'finance:read', 'audit:read', 'export'],
-  'branch_admin': ['bi:branch', 'insights', 'events:read', 'events:write', 'smartid:read', 'smartid:write', 'comms:read', 'comms:write', 'chat', 'chat:moderate', 'health:read', 'health:write', 'cafeteria:read', 'cafeteria:write', 'transport:read', 'transport:write', 'hr:read', 'hr:write', 'library:read', 'library:write', 'inventory:read', 'inventory:write', 'procure:read', 'procure:request', 'procure:approve', 'users:manage', 'grades:read', 'grades:write', 'homework:write', 'timetable:read', 'timetable:write', 'academics:read', 'academics:write', 'students:read', 'students:write', 'admissions:read', 'admissions:write', 'admissions:decide', 'attendance:read', 'attendance:write', 'finance:read', 'finance:write', 'audit:read', 'export'],
-  'principal': ['bi:branch', 'insights', 'events:read', 'comms:read', 'cafeteria:read', 'transport:read', 'library:read', 'inventory:read', 'procure:read', 'academics:read', 'grades:read', 'timetable:read', 'students:read', 'admissions:read', 'admissions:decide', 'attendance:read', 'finance:read', 'audit:read', 'export'],
-  'teacher': ['bi:teacher', 'insights', 'chat', 'events:read', 'library:read', 'procure:request', 'academics:read', 'students:read', 'attendance:read', 'attendance:write', 'grades:read', 'grades:write', 'homework:write', 'timetable:read'],
-  'finance': ['events:read', 'cafeteria:read', 'procure:read', 'procure:request', 'inventory:read', 'academics:read', 'students:read', 'finance:read', 'finance:write', 'export'],
-  'parent': ['portal', 'chat'],
-  'student': ['portal'],
-};
+/// The permission list GET /me returns for each role: read from the server's own table (lib/app.js
+/// PERMS), so a change there reaches this test and nothing here restates it.
+final Map<String, List<String>> perms = () {
+  final r = Process.runSync('node', ['-e', "process.stdout.write(JSON.stringify(require('../lib/app.js').PERMS))"]);
+  if (r.exitCode != 0) throw StateError('could not read PERMS from the server: ${r.stderr}');
+  return {for (final e in (jsonDecode(r.stdout as String) as Map).entries) '${e.key}': (e.value as List).map((x) => '$x').toList()};
+}();
 
 void main() {
   test('every role still sees exactly the destinations it shipped with', () {
@@ -37,6 +35,47 @@ void main() {
   test('the server permission list alone gives the same menu', () {
     for (final e in legacy.entries) {
       expect(destsFor(e.key, perms: perms[e.key]!).map((d) => d.route).toList(), e.value, reason: e.key);
+    }
+  });
+
+  test('a door the server has a permission for is open to exactly the roles that hold it, staff jobs included', () {
+    for (final e in perms.entries) {
+      final role = e.key;
+      final shown = destsFor(role, perms: e.value).map((d) => d.route).toSet();
+      for (final d in dests) {
+        final p = d.perm;
+        if (p == null) continue;
+        final holds = e.value.contains('*') || p.split(',').any(e.value.contains);
+        expect(shown.contains(d.route), holds, reason: '$role and ${d.route}: permission $p, held: $holds');
+      }
+    }
+  });
+
+  test('nurse, librarian and accounts are not offered a door they hold no permission for', () {
+    for (final role in ['nurse', 'librarian', 'accounts']) {
+      final held = perms[role]!;
+      for (final d in destsFor(role, perms: held)) {
+        final p = d.perm;
+        if (p == null) {
+          expect(['', 'account'], contains(d.route), reason: '$role is offered ${d.route}, which the server gives no permission for');
+        } else {
+          expect(p.split(',').any(held.contains), true, reason: '$role is offered ${d.route} without $p');
+        }
+      }
+    }
+  });
+
+  test('Office shows the visitors and alumni tabs to exactly the roles whose list holds visitors:read', () {
+    for (final e in perms.entries) {
+      final holds = e.value.contains('*') || e.value.contains('visitors:read');
+      expect(seesOrg(e.key, e.value), holds, reason: e.key);
+    }
+  });
+
+  test('Office offers check-in and decisions to exactly the roles whose list holds office:manage', () {
+    for (final e in perms.entries) {
+      final holds = e.value.contains('*') || e.value.contains('office:manage');
+      expect(isAdmin(e.key, e.value), holds, reason: e.key);
     }
   });
 
@@ -169,5 +208,25 @@ void main() {
     expect(none.dests.length, 1, reason: 'the fallback put back the places it had measured as too wide');
     final all = barPlan('branch_admin', screenWidth: 360, width: (_) => 10, tr: (s) => s);
     expect(all.dests.length, barFor('branch_admin').length);
+  });
+
+  test('the refund request is offered to exactly the roles the money route lets in, and never to a staff account', () {
+    for (final e in perms.entries) {
+      final routeLetsIn = e.value.contains('*') || e.value.contains('finance:write');
+      expect(canAskRefund(e.key, e.value), routeLetsIn, reason: e.key);
+      expect(canAskRefund(e.key, e.value, staff: true), false, reason: 'staff ${e.key}');
+    }
+    final shown = {for (final e in perms.entries) if (canAskRefund(e.key, e.value)) e.key};
+    // accounts holds finance:write but is only ever a staff account, which the next line removes.
+    expect(shown, {'super_admin', 'branch_admin', 'finance', 'accounts'});
+    for (final r in ['teacher', 'librarian', 'parent', 'student', 'nurse']) {
+      expect(canAskRefund(r, perms[r] ?? const []), false, reason: r);
+    }
+    expect(canAskRefund('accounts', perms['accounts']!, staff: true), false);
+  });
+
+  test('the accounts clerk never has the Office destination, so the approvals list is not a screen the clerk can land on', () {
+    final dests = destsFor('accounts', perms: perms['accounts']!).map((d) => d.route).toList();
+    expect(dests.contains('office'), false, reason: dests.join(','));
   });
 }

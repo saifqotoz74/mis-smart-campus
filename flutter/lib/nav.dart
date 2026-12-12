@@ -7,7 +7,7 @@
 // Who sees a destination comes from the permission list GET /me returns (`perms`),
 // so a permission change on the server moves the menu with it. The server has no
 // permission key for a few screens (Office, Teaching, Courses, Question bank,
-// Dashboards, Homework, Academics, System admin, Home, Account, My family,
+// Homework, Academics, System admin, Home, Account, My family,
 // My exams, My homework, My library), and for those the shipped role list decides.
 // Both live in one table below; `flutter/test/nav_test.dart` checks that the result
 // is exactly the menu that ships today.
@@ -52,7 +52,11 @@ class DomainView {
   bool get single => dests.length == 1;
 }
 
-const _all = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
+const _all = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'nurse', 'librarian', 'accounts'];
+/// Who opens Dashboards and Office when the server has sent no permission list. The nurse and the librarian
+/// have neither; accounts has the finance dashboard only.
+const _dash = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance', 'accounts'];
+const _office = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher', 'finance'];
 const _staff = ['super_admin', 'executive', 'branch_admin', 'principal', 'teacher'];
 const _leaders = ['super_admin', 'executive', 'branch_admin', 'principal'];
 const _everyone = [..._all, 'parent', 'student'];
@@ -60,18 +64,18 @@ const _everyone = [..._all, 'parent', 'student'];
 const dests = <Dest>[
   Dest('', 'Home', '', roles: _all),
   Dest('portal', 'My family', 'The student, the bills and the bus', roles: ['parent', 'student']),
-  Dest('bi', 'Dashboards', 'The numbers for your school', short: 'Insights', roles: _all),
+  Dest('bi', 'Dashboards', 'The numbers for your school', perm: 'bi:teacher,bi:branch,bi:executive,finance:read', short: 'Insights', roles: _dash),
   Dest('students', 'Students', 'Profiles and lists', perm: 'students:read', roles: _all),
   Dest('admissions', 'Admissions', 'Applications and interviews', perm: 'admissions:read', roles: _leaders),
   Dest('attendance', 'Attendance', 'Mark and review the day', perm: 'attendance:read', short: 'Roll call', roles: _staff),
   Dest('grades', 'Grades', 'Enter and review marks', perm: 'grades:read', roles: _staff),
-  Dest('library', 'Library', 'Books and loans', perm: 'library:read', roles: _staff),
+  Dest('library', 'Library', 'Books and loans', perm: 'library:read', roles: [..._staff, 'librarian']),
   Dest('mylib', 'My library', 'My books and loans', roles: ['student']),
   Dest('events', 'Events', 'What is on and who signed up', perm: 'events:read', roles: _all),
   Dest('smartid', 'Smart ID', 'Issue student cards', perm: 'smartid:read', roles: ['super_admin', 'branch_admin']),
   Dest('comms', 'Announcements', 'Send a message to the school', perm: 'comms:read', roles: _leaders),
   Dest('chat', 'Messages', 'Talk to teachers and parents', perm: 'chat', roles: ['super_admin', 'branch_admin', 'teacher', 'parent']),
-  Dest('clinic', 'Clinic', 'Visits and vaccinations', perm: 'health:read', roles: ['super_admin', 'branch_admin']),
+  Dest('clinic', 'Clinic', 'Visits and vaccinations', perm: 'health:read', roles: ['super_admin', 'branch_admin', 'nurse']),
   Dest('cafeteria', 'Cafeteria', 'Wallets and sales', perm: 'cafeteria:read', roles: [..._leaders, 'finance']),
   Dest('transport', 'Transport', 'Buses and routes', perm: 'transport:read', roles: _leaders),
   Dest('inventory', 'Inventory', 'Stock and items', perm: 'inventory:read', roles: [..._leaders, 'finance']),
@@ -85,8 +89,8 @@ const dests = <Dest>[
   Dest('teacher', 'Teaching', 'Lesson plans', roles: ['super_admin', 'branch_admin', 'principal', 'teacher']),
   Dest('timetable', 'Timetable', 'The week of lessons', perm: 'timetable:read', roles: _staff),
   Dest('hr', 'Staff & pay', 'People, pay and leave', perm: 'hr:read', roles: ['super_admin', 'executive', 'branch_admin']),
-  Dest('office', 'Office', 'Requests and visitors', roles: _all),
-  Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance']),
+  Dest('office', 'Office', 'Requests and visitors', perm: 'approvals:read', roles: _office),
+  Dest('fees', 'Fees', 'Invoices and payments', perm: 'finance:read', roles: [..._leaders, 'finance', 'accounts']),
   Dest('academics', 'Academics', 'Years, classes and subjects', roles: ['super_admin', 'branch_admin', 'principal', 'executive']),
   Dest('admin', 'System admin', 'Users and branches', short: 'Admin', roles: ['super_admin', 'branch_admin', 'executive', 'principal']),
   Dest('account', 'Account', 'Settings and language', roles: _everyone),
@@ -117,6 +121,10 @@ const bar = <String, List<String>>{
   'principal': ['', 'attendance', 'students', 'grades'],
   'teacher': ['', 'students', 'attendance', 'grades'],
   'finance': ['', 'fees', 'cafeteria', 'office'],
+  // The three staff jobs: home, the one place their work lives, and the student list they need.
+  'nurse': ['', 'clinic', 'students'],
+  'librarian': ['', 'library', 'students'],
+  'accounts': ['', 'fees', 'students'],
   'parent': ['portal', 'chat', 'lms'],
   'student': ['portal', 'myhw', 'myexams', 'lms'],
 };

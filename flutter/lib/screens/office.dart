@@ -6,8 +6,19 @@ import 'forms.dart';
 
 /// Office: approvals (a second person must approve a score change or refund), visitors, alumni.
 /// Importing students from a CSV is not in the app yet.
-bool isAdmin(String? role) => role == 'super_admin' || role == 'branch_admin';
-bool seesOrg(String? role) => const ['super_admin', 'branch_admin', 'principal', 'executive'].contains(role);
+/// Checking visitors in, editing alumni and deciding an approval follow office:manage, the key the server
+/// guards those routes with. The role list is only for a session that has no permission list yet.
+bool isAdmin(String? role, [List<String> perms = const []]) =>
+    perms.isNotEmpty ? perms.contains('*') || perms.contains('office:manage') : role == 'super_admin' || role == 'branch_admin';
+/// The refund request follows finance:write, the key the server guards the money routes with, and is never
+/// offered to a staff account: a request is stored against a users row and a staff account has none, so the
+/// server refuses it. The role list is only for a session that has no permission list yet.
+bool canAskRefund(String? role, List<String> perms, {bool staff = false}) =>
+    !staff && (perms.isNotEmpty ? perms.contains('*') || perms.contains('finance:write') : role == 'finance' || role == 'super_admin' || role == 'branch_admin');
+/// The visitors and alumni tabs follow visitors:read, the key the server guards both routes with. The role
+/// list is only for a session that has no permission list yet.
+bool seesOrg(String? role, [List<String> perms = const []]) =>
+    perms.isNotEmpty ? perms.contains('*') || perms.contains('visitors:read') : const ['super_admin', 'branch_admin', 'principal', 'executive'].contains(role);
 
 /// Error text for a refund or grade change request, or null when fine.
 String? approvalProblem(String kind, String a, String b, String reason) {
@@ -27,7 +38,7 @@ class OfficeScreen extends StatelessWidget {
   final Api api;
   @override
   Widget build(BuildContext context) {
-    final org = seesOrg(api.user?['role'] as String?);
+    final org = seesOrg(api.user?['role'] as String?, api.perms);
     return DefaultTabController(
       length: org ? 3 : 1,
       child: Column(children: [
@@ -89,9 +100,10 @@ class _ApprovalsState extends State<_Approvals> {
   @override
   Widget build(BuildContext context) {
     final role = widget.api.user?['role'] as String?;
-    final adm = isAdmin(role);
+    final adm = isAdmin(role, widget.api.perms);
     return Loader<Map>(
       reloadKey: v,
+      deniedMessage: 'Refund requests are filed by a finance user or an administrator. Ask one of them to file it for you.',
       load: () async => (await widget.api.call('GET', '/approvals')) as Map,
       builder: (c, d, reload) {
         final l = ((d['requests'] as List?) ?? []).cast<Map>();
@@ -101,11 +113,11 @@ class _ApprovalsState extends State<_Approvals> {
         // that can ask for neither sees no action at all rather than two grey buttons with no rule
         // between them.
         final canAskGrade = role == 'teacher' || adm;
-        final canAskRefund = role == 'finance' || adm;
-        final primaryAsk = canAskGrade ? 'grade_change' : (canAskRefund ? 'refund' : null);
+        final askRefund = canAskRefund(role, widget.api.perms, staff: widget.api.user?['staff'] == true);
+        final primaryAsk = canAskGrade ? 'grade_change' : (askRefund ? 'refund' : null);
         final primaryLabel = primaryAsk == 'refund' ? t('Ask for refund') : t('Ask for grade change');
         final primaryIcon = primaryAsk == 'refund' ? Icons.payments_outlined : Icons.edit_note;
-        final otherAsks = <String>[if (canAskGrade && primaryAsk != 'grade_change') 'grade_change', if (canAskRefund && primaryAsk != 'refund') 'refund'];
+        final otherAsks = <String>[if (canAskGrade && primaryAsk != 'grade_change') 'grade_change', if (askRefund && primaryAsk != 'refund') 'refund'];
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
@@ -123,11 +135,14 @@ class _ApprovalsState extends State<_Approvals> {
                 onAction: primaryAsk == null ? null : () => ask(primaryAsk),
               )
             else ...[
-              ActionBar(
-                primary: PrimaryAction(primaryLabel, onPressed: () => ask(primaryAsk!), icon: Icon(primaryIcon)),
-                secondaries: [for (final k in otherAsks) SecondaryAction(k == 'refund' ? t('Ask for refund') : t('Ask for grade change'), onPressed: () => ask(k), icon: Icon(k == 'refund' ? Icons.payments_outlined : Icons.edit_note))],
-              ),
-              const SizedBox(height: gapSection),
+              // A role that can ask for neither has no action bar at all.
+              if (primaryAsk != null) ...[
+                ActionBar(
+                  primary: PrimaryAction(primaryLabel, onPressed: () => ask(primaryAsk), icon: Icon(primaryIcon)),
+                  secondaries: [for (final k in otherAsks) SecondaryAction(k == 'refund' ? t('Ask for refund') : t('Ask for grade change'), onPressed: () => ask(k), icon: Icon(k == 'refund' ? Icons.payments_outlined : Icons.edit_note))],
+                ),
+                const SizedBox(height: gapSection),
+              ],
             ],
             for (final r in l)
               Padding(
@@ -273,7 +288,7 @@ class _VisitorsState extends State<_Visitors> {
 
   @override
   Widget build(BuildContext context) {
-    final adm = isAdmin(widget.api.user?['role'] as String?);
+    final adm = isAdmin(widget.api.user?['role'] as String?, widget.api.perms);
     return Loader<Map>(
       reloadKey: v,
       load: () async => (await widget.api.call('GET', '/visitors')) as Map,
