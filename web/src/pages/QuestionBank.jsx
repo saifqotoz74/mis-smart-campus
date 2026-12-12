@@ -17,7 +17,7 @@ export default function QuestionBank({ query }) {
               <option value="">{t('All subjects')}</option>
               {sd.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></div>
-            <button className="btn" type="submit">{t('Show')}</button>
+            <button className="btn alt" type="submit">{t('Show')}</button>
           </form>
           {msg && <p className="muted" role="status">{msg}</p>}
           <Screen state={qs}>{(d) => (
@@ -31,7 +31,7 @@ export default function QuestionBank({ query }) {
                   if (!window.confirm(t('Delete this question?'))) return;
                   try { const r = await api('DELETE', '/questions/' + q.id); setMsg(r.archived ? t('Used in an exam, so it was archived.') : t('Deleted.')); setN(n + 1); } catch (e) { setMsg(e.message); }
                 }}>{t('Delete')}</button></div>
-            )) : <p className="muted">{t('No questions yet.')}</p>}</Card>
+            )) : <p className="muted">{t('No questions yet. Add the first one with the form below.')}</p>}</Card>
           )}</Screen>
           <h2>{t('Add question')}</h2>
           <Card>

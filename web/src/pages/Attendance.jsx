@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, useLoad, Screen, Card, Err, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Err, t, useClassLabel } from '../ui.jsx';
 
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -23,7 +23,7 @@ function Roster({ cls, day }) {
             <select aria-label={r.full_name} value={marks[r.student_id] || r.status || 'present'} onChange={(e) => setMarks({ ...marks, [r.student_id]: e.target.value })}>
               {STATUSES.map((s) => <option key={s} value={s}>{t(s[0].toUpperCase() + s.slice(1))}</option>)}
             </select></div>
-        )) : <p className="muted">{t('No students in this class.')}</p>}
+        )) : <p className="muted">{t('No students in this class. Pick another class above, or add students on the Students screen.')}</p>}
         <Err>{err}</Err>{msg && <p role="status">{msg}</p>}
         {d.roster.length > 0 && <button className="btn" onClick={() => save(d.roster)}>{t('Save')}</button>}
       </Card>
@@ -32,6 +32,7 @@ function Roster({ cls, day }) {
 }
 
 export default function Attendance() {
+  const classLabel = useClassLabel();
   const cl = useLoad(() => api('GET', '/classes?current=1'), []);
   const [cls, setCls] = useState('');
   const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
@@ -41,7 +42,7 @@ export default function Attendance() {
         <div className="row">
           <div className="field"><select aria-label={t('Class')} value={cls} onChange={(e) => setCls(e.target.value)}>
             <option value="">{t('Choose a class')}</option>
-            {d.classes.map((c) => <option key={c.id} value={c.id}>{(c.grade_name || '') + ' ' + c.name}</option>)}</select></div>
+            {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</select></div>
           <div className="field"><input type="date" aria-label={t('Day')} value={day} onChange={(e) => setDay(e.target.value)} /></div>
         </div>
       )}</Screen>

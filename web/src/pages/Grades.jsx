@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, useLoad, Screen, Card, Err, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Err, t, useClassLabel, fmtDate, Phrase } from '../ui.jsx';
 
 function Scores({ id }) {
   const st = useLoad(() => api('GET', '/assessments/' + id), [id]);
@@ -36,6 +36,7 @@ function Scores({ id }) {
 }
 
 function List({ cls, setCls }) {
+  const classLabel = useClassLabel();
   const cl = useLoad(() => api('GET', '/classes?current=1'), []);
   const as = useLoad(() => (cls ? api('GET', '/classes/' + cls + '/assessments') : Promise.resolve({ assessments: [] })), [cls]);
   return (
@@ -43,13 +44,13 @@ function List({ cls, setCls }) {
       <Screen state={cl}>{(d) => (
         <div className="field"><select aria-label={t('Class')} value={cls} onChange={(e) => setCls(e.target.value)}>
           <option value="">{t('Choose a class')}</option>
-          {d.classes.map((c) => <option key={c.id} value={c.id}>{(c.grade_name || '') + ' ' + c.name}</option>)}</select></div>
+          {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</select></div>
       )}</Screen>
       {cls && <Screen state={as}>{(d) => (
         <Card>{d.assessments.length ? d.assessments.map((a) => (
           <div className="item" key={a.id}><div className="main"><a className="t" href={'#/grades/' + a.id}>{a.title}</a>
-            <div className="muted small">{[a.subject_name, a.held_on, '/' + a.max_score].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No assessments yet.')}</p>}</Card>
+            <div className="muted small">{<Phrase p={[a.subject_name, fmtDate(a.held_on), '/' + a.max_score]} />}</div></div></div>
+        )) : <p className="muted">{t('No assessments yet. An assessment appears here once a mark is recorded for it.')}</p>}</Card>
       )}</Screen>}
     </div>
   );

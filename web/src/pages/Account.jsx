@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Card, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Form, Field, t, fmtDate, fmtRange, Phrase } from '../ui.jsx';
 import { setSession } from '../lib/api.js';
 
 export function Account({ user }) {
@@ -7,7 +7,7 @@ export function Account({ user }) {
   const signOut = async () => { try { await api('POST', '/logout', {}); } catch { /* already ended */ } setSession(null); };
   return (
     <div><h1>{t('Account')}</h1>
-      <Card><p><b>{user.name}</b></p><p className="muted">{[user.username, t(user.role)].filter(Boolean).join(' · ')}</p></Card>
+      <Card><p><b>{user.name}</b></p><p className="muted">{<Phrase p={[user.username, t(user.role)]} />}</p></Card>
       <h2>{t('Change password')}</h2>
       <Card>
         <Form label="Change password" onSubmit={async (v) => {
@@ -35,21 +35,21 @@ export function Academics() {
       <Screen state={yr}>{(d) => (
         <Card>{d.years.length ? d.years.map((y) => (
           <div className="item" key={y.id}><div className="main"><span className="t">{y.name}</span>
-            <div className="muted small">{[y.starts_on + ' to ' + y.ends_on, (y.terms || []).map((x) => x.name).join(', ')].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No years yet.')}</p>}</Card>
+            <div className="muted small">{<Phrase p={[fmtRange(y.starts_on, y.ends_on), (y.terms || []).map((x) => x.name).join(', ')]} />}</div></div></div>
+        )) : <p className="muted">{t('No academic years yet. A year holds the terms, classes and subjects below.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Classes')}</h2>
       <Screen state={cl}>{(d) => (
         <Card>{d.classes.length ? d.classes.map((c) => (
           <div className="item" key={c.id}><div className="main"><span className="t">{(c.grade_name || '') + ' ' + c.name}</span>
-            <div className="muted small">{[c.year_name, c.capacity && t('Capacity') + ': ' + c.capacity].filter(Boolean).join(' · ')}</div></div></div>
-        )) : <p className="muted">{t('No classes yet.')}</p>}</Card>
+            <div className="muted small">{<Phrase p={[c.year_name, c.capacity && t('Capacity') + ': ' + c.capacity]} />}</div></div></div>
+        )) : <p className="muted">{t('No classes yet. A class belongs to a year, so add the year first.')}</p>}</Card>
       )}</Screen>
       <h2>{t('Subjects')}</h2>
       <Screen state={sb}>{(d) => (
         <Card>{d.subjects.length ? d.subjects.map((s) => (
           <div className="item" key={s.id}><div className="main"><span className="t">{s.name}</span></div></div>
-        )) : <p className="muted">{t('No subjects yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No subjects yet. Subjects are shared by every class in the school.')}</p>}</Card>
       )}</Screen>
       <p><a className="btn alt" href="/#/academics">{t('Edit in classic version')}</a></p>
     </div>

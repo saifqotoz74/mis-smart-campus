@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api, useLoad, Screen, Form, Field, Card, Badge, t } from '../ui.jsx';
+import { api, useLoad, Screen, Form, Field, Card, Badge, t, fmtDate, Phrase } from '../ui.jsx';
 import { money } from '../lib/nav.js';
 
 // One invoice with its payments, and a form to record a payment (POST /invoices/:id/payments).
@@ -14,7 +14,7 @@ export default function InvoiceDetail({ id }) {
         return (
           <div>
             <h1>{i.description || t('Invoice') + ' ' + i.id}</h1>
-            <p className="muted">{[i.student_name, t('Due') + ' ' + i.due_on].filter(Boolean).join(' · ')} <Badge>{i.state}</Badge></p>
+            <p className="muted">{<Phrase p={[i.student_name, fmtDate(i.due_on)]} />} <Badge>{t(i.state ? i.state[0].toUpperCase() + i.state.slice(1) : '')}</Badge></p>
             <Card>
               <p>{t('Amount') + ': ' + money(i.amount_cents)}</p>
               {i.discount_cents > 0 && <p>{t('Discount') + ': ' + money(i.discount_cents)}</p>}
@@ -24,8 +24,8 @@ export default function InvoiceDetail({ id }) {
             <h2>{t('Payments')}</h2>
             <Card>{d.payments.length ? d.payments.map((p) => (
               <div className="item" key={p.id}><div className="main"><span className="t">{money(p.amount_cents)}</span>
-                <div className="muted small">{[p.paid_on, p.method, p.received_by_name].filter(Boolean).join(' · ')}</div></div></div>
-            )) : <p className="muted">{t('No payments yet.')}</p>}</Card>
+                <div className="muted small">{<Phrase p={[fmtDate(p.paid_on), p.method, p.received_by_name]} />}</div></div></div>
+            )) : <p className="muted">{t('No payments recorded yet. Record one with the form below.')}</p>}</Card>
             {i.balance_cents > 0 && (<>
               <h2>{t('Record payment')}</h2>
               <Card>
@@ -35,7 +35,7 @@ export default function InvoiceDetail({ id }) {
                 }}>
                   <Field label="Amount" name="amount" type="number" step="0.01" min="0" required defaultValue={(i.balance_cents / 100).toFixed(2)} />
                   <Field label="Method" name="method" options={[['cash', t('Cash')], ['card', t('Card')], ['transfer', t('Transfer')]]} />
-                  <Field label="Paid on" name="paid_on" type="date" />
+                  <Field label="Paid on" name="paid_on" type="date" hint="Order: month / day / year" />
                 </Form>
               </Card>
             </>)}

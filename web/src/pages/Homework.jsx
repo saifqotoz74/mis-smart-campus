@@ -1,19 +1,19 @@
 import React from 'react';
-import { api, useLoad, Screen, Card, Badge, Form, Field, t } from '../ui.jsx';
+import { api, useLoad, Screen, Card, Badge, Form, Field, t, useClassLabel, fmtDate, fmtDateTime } from '../ui.jsx';
 
 function Handins({ id }) {
   const [n, setN] = React.useState(0), [msg, setMsg] = React.useState('');
   const st = useLoad(() => api('GET', '/homework/' + id + '/submissions'), [id, n]);
   return (
-    <div><p><a href="#/homework">&larr; {t('Homework')}</a></p>
+    <div><p><a className="backlink" href="#/homework">{t('Homework')}</a></p>
       <Screen state={st}>{(d) => (
         <div><h1>{d.homework.title}</h1>
-          <p className="muted">{t('Due') + ' ' + d.homework.due_on + ' · ' + t('Out of') + ' ' + d.homework.max_score}</p>
+          <p className="muted">{t('Due') + ' ' + fmtDate(d.homework.due_on) + ' · ' + t('Out of') + ' ' + d.homework.max_score}</p>
           {d.homework.rubric && <p className="small">{d.homework.rubric}</p>}
           {msg && <p className="muted" role="status">{msg}</p>}
           <Card>{d.submissions.map((s) => (
             <div className="item" key={s.student_id}><div className="main"><span className="t">{s.full_name}</span>
-              {s.submitted_at ? <div className="muted small">{t('Handed in') + ' ' + s.submitted_at.slice(0, 16).replace('T', ' ')}{s.late ? ' · ' + t('Late') : ''}{s.file_name ? ' · ' + s.file_name : ''}</div> : <div className="muted small">{t('Not handed in')}</div>}
+              {s.submitted_at ? <div className="muted small">{t('Handed in') + ' ' + fmtDateTime(s.submitted_at)}{s.late ? ' · ' + t('Late') : ''}{s.file_name ? ' · ' + s.file_name : ''}</div> : <div className="muted small">{t('Not handed in')}</div>}
               {s.body && <p className="small">{s.body}</p>}
               {s.submitted_at && d.homework.can_grade && (
                 <Form label={s.graded_at ? 'Update grade' : 'Save grade'} onSubmit={async (v) => { await api('PUT', '/homework/' + id + '/submissions/' + s.student_id, { score: v.score, feedback: v.feedback }); setMsg(s.full_name + ': ' + t('graded')); setN((x) => x + 1); }}>
@@ -37,15 +37,15 @@ function ClassHw({ cid }) {
       <div>
         <Card>{d.h.length ? d.h.map((x) => (
           <div className="item" key={x.id}><div className="main"><span className="t">{x.title}</span>
-            <div className="muted small">{x.subject_name + ' · ' + t('Due') + ' ' + x.due_on}</div>
+            <div className="muted small">{x.subject_name + ' · ' + t('Due') + ' ' + fmtDate(x.due_on)}</div>
             {x.details && <div className="small">{x.details}</div>}
             <p><a className="btn alt" href={'#/homework/sub/' + x.id}>{t('Hand-ins')}</a></p></div></div>
-        )) : <p className="muted">{t('No homework yet.')}</p>}</Card>
+        )) : <p className="muted">{t('No homework yet. Set the first one with the form below.')}</p>}</Card>
         <h2>{t('Set homework')}</h2>
         <Card><Form key={k} label="Set homework" onSubmit={async (v) => { await api('POST', '/classes/' + cid + '/homework', { title: v.title, subject_id: Number(v.subject_id), due_on: v.due_on, details: v.details }); setK(k + 1); setN(n + 1); }}>
           <Field label="Title" name="title" required />
           <Field label="Subject" name="subject_id" options={d.c.subjects.map((x) => [x.subject_id, x.name])} />
-          <Field label="Due date" name="due_on" type="date" required />
+          <Field label="Due date" name="due_on" type="date" hint="Order: month / day / year" required />
           <Field label="Details" name="details" area />
         </Form></Card>
       </div>
@@ -54,6 +54,7 @@ function ClassHw({ cid }) {
 }
 
 export default function Homework({ parts }) {
+  const classLabel = useClassLabel();
   if (parts && parts[1] === 'sub' && parts[2]) return <Handins id={parts[2]} />;
   const cid = parts && parts[1];
   const st = useLoad(() => api('GET', '/classes'), []);
@@ -63,7 +64,7 @@ export default function Homework({ parts }) {
         <div className="field"><label htmlFor="f-cls">{t('Class')}</label>
           <select id="f-cls" value={cid || ''} onChange={(e) => { location.hash = '#/homework' + (e.target.value ? '/' + e.target.value : ''); }}>
             <option value="">{t('Choose a class')}</option>
-            {d.classes.map((c) => <option key={c.id} value={c.id}>{[c.grade_name, c.name].filter(Boolean).join(' ')}</option>)}
+            {d.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
           </select></div>
       )}</Screen>
       {cid && <ClassHw cid={cid} />}
