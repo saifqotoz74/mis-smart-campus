@@ -16,11 +16,11 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: v
 
 /* layout */
 .shell { display: grid; grid-template-columns: 210px 1fr; min-height: 100vh; }
-.nav { background: var(--card); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; }
+.nav { background: var(--card); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
 .brand { font-weight: 700; padding: 4px 10px 16px; font-size: 16px; }
 .nav a { display: block; padding: 9px 10px; border-radius: var(--r); color: var(--ink); text-decoration: none; }
 .nav a.on { background: var(--soft); color: var(--brand); font-weight: 600; }
-.nav .who { margin-top: auto; padding: 10px; font-size: 13px; color: var(--mute); border-top: 1px solid var(--line); }
+.nav .who { margin-top: auto; padding: 10px; font-size: 13px; color: var(--mute); border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--card); }
 main { padding: 22px 26px 60px; max-width: 980px; width: 100%; }
 
 /* controls */
