@@ -23,6 +23,31 @@ const infoTint = Color(0xFFDCE8F6);
 /// Spacing scale and page gutter.
 const sp4 = 4.0, sp8 = 8.0, sp12 = 12.0, sp16 = 16.0, sp24 = 24.0, sp32 = 32.0, gutter = 18.0;
 
+/// The scale as one function, so a call site names a step instead of a number: 1 is 4, 2 is 8, 3 is
+/// 12, 4 is 16, 6 is 24 and 8 is 32. Every step is a multiple of 4, and the six constants above are
+/// its whole vocabulary. gutter (18) is not a step: it is the page gutter and the one value in the
+/// scale that is off the 4 grid, so it is named rather than numbered.
+double space(int step) => switch (step) {
+      1 => sp4,
+      2 => sp8,
+      3 => sp12,
+      4 => sp16,
+      6 => sp24,
+      8 => sp32,
+      _ => throw ArgumentError('$step is not a spacing step: use 1, 2, 3, 4, 6 or 8'),
+    };
+
+/// How far spacing follows the text scale. The type may grow to 1.6; spacing stops at 1.25, so a
+/// card breathes more at a large scale without its padding doubling: at 1.6 a 16 padding becomes 20
+/// rather than 25.6, which is 8px of extra height on a card instead of 19, and the 1.6 layout sweeps
+/// (one scroll, nothing cut short) still fit.
+const spaceScaleCap = 1.25;
+
+/// A step, grown with the system text up to [spaceScaleCap]. Shared components use this so their
+/// insets are not fixed while the words inside them grow by 60%.
+double spaceFor(BuildContext context, int step) =>
+    space(step) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, spaceScaleCap);
+
 /// Vertical rhythm: a card sits 16 from the next card, a section 32 from the one before it, and a
 /// section header keeps 8 more above itself than that gap.
 const gapCard = sp16, gapSection = sp32, gapHeader = sp8;
@@ -93,7 +118,7 @@ ThemeData buildTheme(bool ar) {
     primaryTextTheme: text,
     splashFactory: InkRipple.splashFactory,
     appBarTheme: AppBarTheme(backgroundColor: cardColor, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: false, shape: const Border(bottom: BorderSide(color: lineColor)), titleTextStyle: s(19, w: FontWeight.w600, display: true, h: ar ? 1.5 : 1.3)),
-    cardTheme: CardThemeData(color: cardColor, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 5), surfaceTintColor: Colors.transparent, shadowColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rCard), side: const BorderSide(color: lineColor))),
+    cardTheme: CardThemeData(color: cardColor, elevation: 0, margin: const EdgeInsets.symmetric(vertical: sp4), surfaceTintColor: Colors.transparent, shadowColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rCard), side: const BorderSide(color: lineColor))),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16), minVerticalPadding: 10, iconColor: ink2, textColor: ink),
     dividerTheme: const DividerThemeData(color: lineColor, thickness: 1, space: 1),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: brand, foregroundColor: Colors.white, minimumSize: const Size(0, 52), shape: shape, textStyle: text.labelLarge, padding: const EdgeInsets.symmetric(horizontal: 22))),

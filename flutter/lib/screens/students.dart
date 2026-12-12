@@ -24,12 +24,12 @@ class _StudentsScreenState extends State<StudentsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: import, icon: const Icon(Icons.upload_file), label: Text(t('Import students'))) : null,
+        floatingActionButton: canImportStudents(widget.api.user?['role'] as String?) ? primaryFab(t('Import students'), icon: const Icon(Icons.upload_file), onPressed: import) : null,
         body: _body(),
       );
 
   Widget _body() => Column(children: [
-        Padding(padding: const EdgeInsets.all(gutter), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), onSubmitted: (v) => setState(() => q = v))),
+        PinnedStrip(child: Padding(padding: const EdgeInsets.all(gutter), child: TextField(decoration: InputDecoration(labelText: t('Search name, number or national ID'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor), onSubmitted: (v) => setState(() => q = v)))),
         Expanded(
           child: FutureBuilder(
             key: ValueKey('$q-$rev'),
@@ -38,9 +38,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
               if (s.connectionState != ConnectionState.done) return const Skeleton();
               if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => q = '$q '.trimRight()));
               final l = (s.data as Map)['students'] as List;
-              if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No students yet.') : t('Nothing matches.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.search_off, text: q.trim().isEmpty ? t('No student is enrolled yet.') : t('No student matches this search.'), detail: q.trim().isEmpty ? t('Students appear here once they are enrolled or imported.') : t('Clear the search to see every student.'));
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
+                padding: EdgeInsets.fromLTRB(gutter, bandGap, gutter, fabClearance(c)),
                 itemCount: l.length,
                 separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                 itemBuilder: (c, i) {
@@ -64,7 +64,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                                Text('${x['student_no']} · ${x['grade_name'] != null ? '${x['grade_name']} ${x['class_name']}' : t('no class')}', style: const TextStyle(color: ink2, fontSize: 13)),
+                                PhraseLine(['${x['student_no']}', x['grade_name'] != null ? '${gradeLabel('${x['grade_name']}')} ${x['class_name']}' : t('no class')], style: const TextStyle(color: ink2, fontSize: 13)),
                               ]),
                             ),
                             const Icon(forwardChevron, color: ink3),

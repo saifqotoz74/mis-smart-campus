@@ -228,7 +228,10 @@ String destName(Dest d, String role, {required LabelWidth width, required String
     labels[d.route] = name;
     held.add(d);
   }
-  final out = held.isEmpty ? candidates.take(4).toList() : held;
+  // The fallback is only there so the bar is never empty. It used to hold four, which put back
+  // every place the loop had just measured as too wide: in Arabic at 360 that showed four places
+  // where English showed one, on the same screen at the same scale.
+  final out = held.isEmpty ? candidates.take(1).toList() : held;
   bool fits(Dest d) => !candidates.any((c) => c.route == d.route) || labels.containsKey(d.route);
   return (dests: out, labels: labels, fits: fits);
 }

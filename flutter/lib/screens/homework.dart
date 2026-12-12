@@ -28,11 +28,11 @@ class _MyHomeworkScreenState extends State<MyHomeworkScreen> {
         load: () async => (await widget.api.call('GET', '/my/homework')) as Map,
         builder: (c, d, reload) {
           final l = (d['homework'] as List?) ?? [];
-          if (l.isEmpty) return EmptyBox(icon: Icons.assignment_turned_in_outlined, text: t('No homework. Enjoy.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.assignment_turned_in_outlined, text: t('No homework is set for you.'), detail: t('Homework your teachers set appears here with its due date.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+              padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
@@ -138,9 +138,9 @@ class _HandInState extends State<_HandIn> {
         if (!graded) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: busy ? null : attach, icon: const Icon(Icons.attach_file), label: Text(file == null ? t('Attach a file') : '${file!['file_name']}')),
-          if (file != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => setState(() => file = null), child: Text(t('Remove the file')))),
+          if (file != null) Align(alignment: AlignmentDirectional.centerStart, child: DestructiveAction(t('Remove the file'), icon: Icons.close, onPressed: () => setState(() => file = null))),
           const SizedBox(height: 8),
-          SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const DirectionalIcon(Icons.send), label: Text(h['submitted_at'] != null ? t('Hand in again') : t('Hand in')))),
+          PrimaryAction(h['submitted_at'] != null ? t('Hand in again') : t('Hand in'), onPressed: busy ? null : send, icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const DirectionalIcon(Icons.send), expand: true),
           const SizedBox(height: 8),
           Text(t('JPG, PNG, PDF or text, up to 300 KB.'), style: const TextStyle(fontSize: 12, color: ink2)),
         ],
@@ -177,7 +177,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: cls != null ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: create, icon: const Icon(Icons.add), label: Text(t('New homework'))) : null,
+        floatingActionButton: cls != null ? primaryFab(t('New homework'), icon: const Icon(Icons.add), onPressed: create) : null,
         body: Column(children: [
           Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
           Expanded(
@@ -188,11 +188,11 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                     load: () async => (await widget.api.call('GET', '/classes/${cls!['id']}/homework')) as Map,
                     builder: (c, d, reload) {
                       final l = (d['homework'] as List?) ?? [];
-                      if (l.isEmpty) return EmptyBox(icon: Icons.assignment_outlined, text: t('No homework for this class yet.'));
+                      if (l.isEmpty) return EmptyBox(icon: Icons.assignment_outlined, text: t('No homework is set for this class yet.'), detail: t('Set one and it appears here with who has handed in.'));
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
+                          padding: EdgeInsets.fromLTRB(gutter, bandGap, gutter, fabClearance(c)),
                           itemCount: l.length,
                           separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                           itemBuilder: (c, i) {
@@ -340,7 +340,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.all(gutter), children: [
-                Row(children: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
+                StatRow(tiles: [StatTile('$done / ${l.length}', t('Handed in')), StatTile('${l.where((x) => x['graded_at'] != null).length}', t('Graded'), color: okColor), StatTile('${l.where((x) => x['late'] == 1 || x['late'] == true).length}', t('Late'), color: warnColor)]),
                 const SizedBox(height: gapCard),
                 for (final x in l)
                   Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
@@ -348,7 +348,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                       tint: x['graded_at'] != null ? brandTint : const Color(0xFFEFEBE2),
                       iconColor: x['graded_at'] != null ? okColor : ink3,
                       title: '${x['full_name']}',
-                      lines: [x['submitted_at'] == null ? t('Not handed in') : '${t('Handed in')}${x['late'] == 1 || x['late'] == true ? ' · ${t('Late')}' : ''}${x['score'] != null ? ' · ${x['score']} / ${hw['max_score']}' : ''}'],
+                      lines: [x['submitted_at'] == null ? [t('Not handed in')] : [t('Handed in'), if (x['late'] == 1 || x['late'] == true) t('Late'), if (x['score'] != null) '${x['score']} / ${hw['max_score']}']],
                       onTap: x['submitted_at'] == null ? null : () => grade(hw, x as Map),
                     )),
               ]),

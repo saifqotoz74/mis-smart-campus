@@ -12,7 +12,7 @@ class TransportScreen extends StatelessWidget {
         load: () async => (await api.call('GET', '/transport/routes')) as Map,
         builder: (c, d, reload) {
           final l = ((d['routes'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.directions_bus_outlined, text: t('No routes yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.directions_bus_outlined, text: t('No bus route has been added yet.'), detail: t('Routes appear here once they are added, with their stops and riders.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
@@ -26,7 +26,7 @@ class TransportScreen extends StatelessWidget {
                   tint: infoTint,
                   iconColor: infoColor,
                   title: '${r['name']}',
-                  lines: ['${r['plate'] ?? ''}${'${r['driver_name'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_name']}'}'],
+                  lines: [['${r['plate'] ?? ''}', if ('${r['driver_name'] ?? ''}'.isNotEmpty) '${r['driver_name']}']],
                   trailing: Pill(countOf((r['riders'] as num?) ?? 0, one: '{n} rider', two: 'Two riders', many: '{n} riders'), icon: Icons.groups_outlined, color: infoColor),
                   onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => RouteScreen(api: api, id: r['id'] as int))),
                 ));
@@ -56,7 +56,7 @@ class RouteScreen extends StatelessWidget {
                 Panel(children: [
                   Text('${r['name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                   if ('${r['plate'] ?? ''}'.isNotEmpty) Text('${t('Plate')}: ${r['plate']}'),
-                  if ('${r['driver_name'] ?? ''}'.isNotEmpty) Text('${t('Driver')}: ${r['driver_name']}${'${r['driver_phone'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_phone']}'}'),
+                  if ('${r['driver_name'] ?? ''}'.isNotEmpty) PhraseLine(['${t('Driver')}: ${r['driver_name']}', if ('${r['driver_phone'] ?? ''}'.isNotEmpty) '${r['driver_phone']}']),
                 ]),
                 SectionTitle(t('Stops')),
                 if (stops.isEmpty) Text(t('No stops yet.')),
@@ -67,7 +67,7 @@ class RouteScreen extends StatelessWidget {
                   Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                       icon: Icons.person_outline,
                       title: '${x['full_name']}',
-                      lines: ['${x['student_no']} · ${x['stop']}'],
+                      lines: [['${x['student_no']}', '${x['stop']}']],
                       trailing: '${x['today'] ?? ''}'.isEmpty ? null : Pill(t('Boarded today'), color: okColor, icon: Icons.check_circle),
                     )),
               ]),

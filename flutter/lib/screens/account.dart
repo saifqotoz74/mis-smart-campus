@@ -85,7 +85,7 @@ class _AccountScreenState extends State<AccountScreen> {
         TextField(controller: neu2, obscureText: true, decoration: InputDecoration(labelText: t('New password again'))),
         if (pwErr != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(pwErr!)),
         const SizedBox(height: gapCard),
-        SizedBox(width: double.infinity, height: 52, child: FilledButton(onPressed: busy ? null : changePw, child: Text(t('Change password')))),
+        PrimaryAction(t('Change password'), onPressed: busy ? null : changePw, expand: true),
       ]),
       SectionTitle(t('Devices signed in')),
       Loader<Map>(
@@ -101,7 +101,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Row(children: [
                   Icon(s['current'] == true ? Icons.smartphone : Icons.devices_other, color: s['current'] == true ? okColor : ink3, semanticLabel: s['current'] == true ? t('This device') : null),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('${deviceLabel('${s['device'] ?? ''}')}${s['current'] == true ? ' · ${t('This device')}' : ''}\n${niceWhen('${s['created_at'] ?? ''}')}', style: const TextStyle(fontSize: 13))),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    PhraseLine([deviceLabel('${s['device'] ?? ''}'), if (s['current'] == true) t('This device')], style: const TextStyle(fontSize: 13)),
+                    Text(niceWhen('${s['created_at'] ?? ''}'), style: const TextStyle(fontSize: 13)),
+                  ])),
                 ]),
               ),
             if (l.length > 1) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: revokeOthers, icon: const DirectionalIcon(Icons.logout), label: Text(t('Sign out other devices')))),
@@ -109,14 +112,10 @@ class _AccountScreenState extends State<AccountScreen> {
         },
       ),
       const SizedBox(height: 16),
-      SizedBox(height: 52, child: OutlinedButton.icon(
-        onPressed: () async {
+      SecondaryAction(t('Sign out'), onPressed: () async {
           await widget.api.logout();
           widget.onSignedOut();
-        },
-        icon: const DirectionalIcon(Icons.logout),
-        label: Text(t('Sign out')),
-      )),
+        }, icon: const DirectionalIcon(Icons.logout), expand: true),
       const SizedBox(height: 24),
     ]);
   }

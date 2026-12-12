@@ -23,7 +23,7 @@ class TeachingScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))])),
+          TabStrip(tabs: [Tab(text: t('To mark')), Tab(text: t('Lesson plans'))]),
           Expanded(child: TabBarView(children: [_Queue(api: api), _Plans(api: api)])),
         ]),
       );
@@ -48,14 +48,14 @@ class _QueueState extends State<_Queue> {
           final total = (d['total'] as num?) ?? 0;
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
-              Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing waiting. All marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
+              Text(total > 0 ? tf('{n} waiting to be marked.', {'n': '$total'}) : t('Nothing is waiting to be marked.'), style: const TextStyle(fontWeight: FontWeight.w700)),
               SectionTitle(tf('Homework hand-ins ({n})', {'n': '${hw.length}'})),
               for (final x in hw)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.cast_for_education_outlined,
                     title: '${x['full_name']}',
-                    lines: [[x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')].where((e) => e != null && '$e'.isNotEmpty).join(' · ')],
+                    lines: [[for (final e in [x['title'], x['class_name'], x['subject_name'], if (x['late'] == 1 || x['late'] == true) t('late')]) if (e != null && '$e'.isNotEmpty) '$e']],
                     trailing: const Icon(forwardChevron, color: ink3),
                     onTap: () async {
                       await Navigator.push(c, MaterialPageRoute(builder: (_) => SubmissionsScreen(api: widget.api, id: x['homework_id'] as int, title: '${x['title']}')));
@@ -64,7 +64,7 @@ class _QueueState extends State<_Queue> {
                   )),
               SectionTitle(tf('Written quiz answers ({n})', {'n': '${wr.length}'})),
               if (wr.isNotEmpty) Text(t('Mark these on the website.'), style: const TextStyle(color: ink2, fontSize: 13)),
-              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[x['title'], x['course_title'], x['class_name']].where((e) => e != null && '$e'.isNotEmpty).join(' · ')])),
+              for (final x in wr) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.edit_note, tint: infoTint, iconColor: infoColor, title: '${x['full_name']}', lines: [[for (final e in [x['title'], x['course_title'], x['class_name']]) if (e != null && '$e'.isNotEmpty) '$e']])),
             ]),
           );
         },
@@ -139,7 +139,7 @@ class _PlansState extends State<_Plans> {
     final teacher = role == 'teacher', rev = isReviewer(role);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: teacher ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('New lesson plan'))) : null,
+      floatingActionButton: teacher ? primaryFab(t('New lesson plan'), icon: const Icon(Icons.add), onPressed: () => edit()) : null,
       body: Loader<Map>(
         reloadKey: v,
         load: () async => (await widget.api.call('GET', '/lesson-plans')) as Map,
@@ -147,9 +147,9 @@ class _PlansState extends State<_Plans> {
           final l = ((d['plans'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, fabClearance(c)), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plans yet.'))),
+              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.menu_book_outlined, text: t('No lesson plan has been submitted yet.'), detail: t('A plan you write appears here for the week it covers.'))),
               for (final p in l)
                 Card(
                   child: Padding(
@@ -159,7 +159,7 @@ class _PlansState extends State<_Plans> {
                         Expanded(child: Text('${p['topic']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                         Pill(t('${p['status']}'), color: p['status'] == 'approved' ? okColor : p['status'] == 'returned' ? badColor : p['status'] == 'submitted' ? warnColor : ink2),
                       ]),
-                      Text([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${p['grade_name']} ${p['class_name']}', p['subject_name'], if (rev) atomName('${p['teacher_name']}')].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
+                      PhraseLine([tf('Week of {d}', {'d': niceDate('${p['week_of']}')}), '${gradeLabel('${p['grade_name']}')} ${p['class_name']}', '${p['subject_name']}', if (rev) atomName('${p['teacher_name']}')], style: const TextStyle(color: ink2)),
                       if ('${p['objectives'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['objectives']}')),
                       if ('${p['review_note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('Reviewer')}: ${p['review_note']}', style: const TextStyle(color: warnColor))),
                       Padding(
@@ -256,7 +256,7 @@ class _PlanFormState extends State<PlanForm> {
                 if (!s.hasData) return s.hasError ? Text(niceError(s.error!), style: const TextStyle(color: badColor)) : const LinearProgressIndicator();
                 final cl = (s.data!['classes'] as List).cast<Map>(), su = (s.data!['subjects'] as List).cast<Map>();
                 return Column(children: [
-                  Pick<int>(label: t('Class'), value: cls, items: [for (final x in cl) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}'))], onChanged: (v) => setState(() => cls = v)),
+                  Pick<int>(label: t('Class'), value: cls, items: [for (final x in cl) DropdownMenuItem(value: x['id'] as int, child: Text('${gradeLabel('${x['grade_name']}')} ${x['name']}'))], onChanged: (v) => setState(() => cls = v)),
                   const SizedBox(height: gapCard),
                   Pick<int>(label: t('Subject'), value: subj, items: [for (final x in su) DropdownMenuItem(value: x['id'] as int, child: Text('${x['name']}'))], onChanged: (v) => setState(() => subj = v)),
                   const SizedBox(height: gapCard),
@@ -276,7 +276,7 @@ class _PlanFormState extends State<PlanForm> {
           TextField(controller: hw, decoration: deco('Homework')),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
+          PrimaryAction(t('Save'), onPressed: busy ? null : save, expand: true),
         ]),
       );
 }

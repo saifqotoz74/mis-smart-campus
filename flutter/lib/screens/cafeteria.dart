@@ -75,14 +75,14 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canSell(api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: sell, icon: const Icon(Icons.point_of_sale), label: Text(t('New sale'))) : null,
+        floatingActionButton: canSell(api.user?['role'] as String?) ? primaryFab(t('New sale'), icon: const Icon(Icons.point_of_sale), onPressed: sell) : null,
         body: _tabs(),
       );
 
   Widget _tabs() => DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('Sales')), Tab(text: t('Menu'))])),
+          TabStrip(tabs: [Tab(text: t('Sales')), Tab(text: t('Menu'))]),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(
@@ -95,14 +95,14 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                   final tx = daily.fold<num>(0, (a, x) => a + ((x['tx'] as num?) ?? 0));
                   return RefreshIndicator(
                     onRefresh: reload,
-                    child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
-                      Row(children: [
+                    child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
+                      StatRow(tiles: [
                         StatTile(money(total), t('Sales, 30 days'), color: okColor),
                         StatTile('$tx', t('Purchases')),
                         StatTile(money(d['wallet_liability_cents'] as num?), t('In wallets'), color: warnColor),
                       ]),
                       SectionTitle(t('Best sellers')),
-                      if (top.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No sales yet.'))),
+                      if (top.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No sale has been made today.'))),
                       for (final x in top) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.restaurant_outlined, tint: infoTint, iconColor: infoColor, title: '${x['name']}', lines: [money(x['revenue_cents'] as num?)], trailing: Pill('× ${x['qty']}', color: infoColor, icon: Icons.shopping_bag_outlined))),
                       SectionTitle(t('Days')),
                       for (final x in daily.reversed) RowCard(leading: const Icon(Icons.restaurant_outlined), dense: true, title: Text(niceDay('${x['day']}')), trailing: Text(money(x['sales_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -115,11 +115,11 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                 load: () async => (await api.call('GET', '/cafeteria/menu')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['items'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.restaurant_menu, text: t('The menu is empty.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.restaurant_menu, text: t('The menu has no item yet.'), detail: t('The cafeteria menu is set up on the school website.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+                      padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) {
@@ -134,10 +134,14 @@ class _CafeteriaScreenState extends State<CafeteriaScreen> {
                               Text('${x['name']}', style: Theme.of(c).textTheme.titleMedium),
                               if ('${x['category'] ?? ''}'.isNotEmpty) Text('${x['category']}', style: const TextStyle(color: ink2)),
                             ])),
-                            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              Text(money(x['price_cents'] as num?), style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
-                              if (!on) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Hidden'), icon: Icons.visibility_off_outlined, color: warnColor)),
-                            ]),
+                            const SizedBox(width: sp12),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 120),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                FigureText(money(x['price_cents'] as num?), alignment: AlignmentDirectional.centerEnd, style: const TextStyle(fontFamily: displayFont, fontSize: 20, fontWeight: FontWeight.w600)),
+                                if (!on) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Hidden'), icon: Icons.visibility_off_outlined, color: warnColor)),
+                              ]),
+                            ),
                           ]),
                           if (al.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [const Icon(Icons.warning_amber_rounded, size: 16, color: warnColor), const SizedBox(width: 6), Expanded(child: Text('${t('Allergens')}: $al', style: const TextStyle(color: ink2)))])),
                         ]));
@@ -250,18 +254,18 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                 qty.clear();
               }), child: Text(t('Change')))),
           if (wallet != null) ...[
-            Row(children: [
+            StatRow(tiles: [
               StatTile(money(wallet!['balance_cents'] as num?), t('Balance')),
               StatTile(money(wallet!['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
-              StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),
+              StatTile(limit > 0 ? money(limit) : t('No limit'), t('Daily limit')),
             ]),
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: busy ? null : setLimit, icon: const Icon(Icons.speed), label: Text(t('Set daily limit')))),
             SectionTitle(t('Menu')),
-            if (menu.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('The menu is empty.'))),
+            if (menu.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('The menu has no item yet.'))),
             for (final m in menu)
               RowCard(leading: const Icon(Icons.restaurant_outlined), 
                   title: Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${money(m['price_cents'] as num?)}${'${m['allergens'] ?? ''}'.isEmpty ? '' : ' · ${t('Allergens')}: ${m['allergens']}'}'),
+                  subtitle: PhraseLine([money(m['price_cents'] as num?), if ('${m['allergens'] ?? ''}'.isNotEmpty) '${t('Allergens')}: ${m['allergens']}']),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(tooltip: t('Less'), onPressed: (qty[m['id']] ?? 0) > 0 ? () => setState(() => qty[m['id'] as int] = qty[m['id']]! - 1) : null, icon: const Icon(Icons.remove_circle_outline)),
                     Text('${qty[m['id']] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -273,7 +277,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       ]),
       bottomNavigationBar: student != null && wallet != null
-          ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : charge, child: Text('${t('Charge')} ${money(total)}')))))
+          ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: PrimaryAction('${t('Charge')} ${money(total)}', onPressed: busy ? null : charge, expand: true)))
           : null,
     );
   }

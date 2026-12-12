@@ -46,9 +46,9 @@ class _ProcureScreenState extends State<ProcureScreen> {
       length: showMore ? 3 : 1,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canRequest(role) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: newRequest, icon: const Icon(Icons.add), label: Text(t('New request'))) : null,
+        floatingActionButton: canRequest(role) ? primaryFab(t('New request'), icon: const Icon(Icons.add), onPressed: newRequest) : null,
         body: Column(children: [
-          if (showMore) TabBand(child: TabBar(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))])),
+          if (showMore) TabStrip(tabs: [Tab(text: t('Requests')), Tab(text: t('Orders')), Tab(text: t('Suppliers'))]),
           Expanded(
             child: showMore
                 ? TabBarView(children: [_Requests(api: widget.api, version: version), _Orders(api: widget.api), _Suppliers(api: widget.api)])
@@ -78,10 +78,10 @@ class _RequestsState extends State<_Requests> {
           final l = ((d['requests'] as List?) ?? []).cast<Map>();
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, fabClearance(c)), children: [
               Text(tf('Requests above {n} need a second approval from a super admin. Nobody approves their own request.', {'n': '${d['level2_over'] ?? ''}'}), style: const TextStyle(color: ink2, fontSize: 13)),
               const SizedBox(height: 8),
-              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No requests yet.'))),
+              if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyBox(icon: Icons.shopping_cart_outlined, text: t('No purchase request has been made yet.'), detail: t('A request you raise appears here for approval.'))),
               for (final p in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.shopping_cart_outlined,
@@ -157,16 +157,15 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           const SizedBox(height: gapCard),
           TextField(controller: what, decoration: deco('What do you need?')),
           const SizedBox(height: gapCard),
-          Row(children: [
-            Expanded(child: TextField(controller: qty, keyboardType: TextInputType.number, decoration: deco('Quantity'))),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Cost of one unit'))),
-          ]),
+          FieldPair(
+            first: TextField(controller: qty, keyboardType: TextInputType.number, decoration: deco('Quantity')),
+            second: TextField(controller: cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Cost of one unit')),
+          ),
           const SizedBox(height: gapCard),
           TextField(controller: reason, decoration: deco('Reason')),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
           const SizedBox(height: 16),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : submit, child: Text(t('Send request')))),
+          PrimaryAction(t('Send request'), onPressed: busy ? null : submit, expand: true),
         ]),
       );
 }
@@ -268,15 +267,22 @@ class _RequestScreenState extends State<RequestScreen> {
             final st = '${p['status']}';
             return ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, 96), children: [
               Panel(children: [
-                Row(children: [Expanded(child: Text('${p['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))), Pill(t(st.replaceAll('_', ' ')), color: statusColor(st))]),
+                Row(children: [
+                  Expanded(child: Text('${p['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600))),
+                  const SizedBox(width: sp12),
+                  Pill(t(st.replaceAll('_', ' ')), color: statusColor(st)),
+                ]),
                 const SizedBox(height: 4),
-                Text('${p['requester']} · ${money(p['total_cents'] as num?)}', style: const TextStyle(color: ink2)),
+                PhraseLine(['${p['requester']}', money(p['total_cents'] as num?)], style: const TextStyle(color: ink2)),
                 if ('${p['reason'] ?? ''}'.isNotEmpty) Text('${p['reason']}'),
               ]),
               SectionTitle(t('Items')),
               for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.shopping_cart_outlined, title: '${l['description']}', lines: [isoLtr('${l['qty']} x ${money(l['unit_cost_cents'] as num?)}')], trailing: Text(money(((l['qty'] as num?) ?? 0) * ((l['unit_cost_cents'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)))),
               if (apps.isNotEmpty) SectionTitle(t('Decisions')),
-              for (final a in apps) Text('${t('Level')} ${a['level']}: ${t('${a['decision']}')} · ${a['by']}${'${a['note'] ?? ''}'.isEmpty ? '' : ' (${a['note']})'}'),
+              for (final a in apps) ...[
+                PhraseLine(['${t('Level')} ${a['level']}: ${t('${a['decision']}')}', '${a['by']}']),
+                if ('${a['note'] ?? ''}'.isNotEmpty) Text('(${a['note']})'),
+              ],
               if (o != null) ...[
                 SectionTitle(t('Order')),
                 Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -288,11 +294,11 @@ class _RequestScreenState extends State<RequestScreen> {
               if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
               if (adm && (st == 'pending' || st == 'pending_l2')) Row(children: [
-                Expanded(child: SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => approve(p), child: Text(t('Approve'))))),
+                Expanded(child: PrimaryAction(t('Approve'), onPressed: busy ? null : () => approve(p), expand: true)),
                 const SizedBox(width: 12),
-                Expanded(child: SizedBox(height: 52, child: OutlinedButton(onPressed: busy ? null : reject, child: Text(t('Reject'))))),
+                Expanded(child: SecondaryAction(t('Reject'), onPressed: busy ? null : reject, expand: true)),
               ]),
-              if (adm && st == 'approved') SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : order, child: Text(t('Create order')))),
+              if (adm && st == 'approved') PrimaryAction(t('Create order'), onPressed: busy ? null : order, expand: true),
             ]);
           },
         ),
@@ -330,10 +336,10 @@ class _OrdersState extends State<_Orders> {
         builder: (c, d, reload) {
           final l = ((d['orders'] as List?) ?? []).cast<Map>();
           final role = widget.api.user?['role'] as String?;
-          if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No orders yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.local_shipping_outlined, text: t('No purchase order has been placed yet.'), detail: t('An approved request becomes an order and appears here.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
               for (final o in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
@@ -381,18 +387,18 @@ class _SuppliersState extends State<_Suppliers> {
         load: () async => (await api.call('GET', '/suppliers')) as Map,
         builder: (c, d, reload) {
           final l = ((d['suppliers'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No suppliers yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.storefront_outlined, text: t('No supplier is recorded yet.'), detail: t('Suppliers appear here once they are added.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               for (final s in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.storefront_outlined,
                     tint: infoTint,
                     iconColor: infoColor,
                     title: '${s['name']}',
-                    lines: [[atomName('${s['contact'] ?? ''}'), s['phone'], s['email']].where((x) => x != null && '$x'.isNotEmpty).join(' · '), tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
-                    trailing: s['on_time_percent'] == null ? Text(t('No deliveries yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor, icon: ((s['on_time_percent'] as num) >= 80) ? Icons.check_circle : Icons.schedule),
+                    lines: [[for (final x in [atomName('${s['contact'] ?? ''}'), s['phone'], s['email']]) if (x != null && '$x'.isNotEmpty) '$x'], tf('{n} orders', {'n': '${s['orders'] ?? 0}'})],
+                    trailing: s['on_time_percent'] == null ? Text(t('No delivery has arrived yet.'), style: const TextStyle(fontSize: 12, color: ink2)) : Pill('${s['on_time_percent']}% ${t('on time')}', color: ((s['on_time_percent'] as num) >= 80) ? okColor : warnColor, icon: ((s['on_time_percent'] as num) >= 80) ? Icons.check_circle : Icons.schedule),
                   )),
             ]),
           );

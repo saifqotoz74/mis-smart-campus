@@ -55,7 +55,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     final w = const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: w ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+      floatingActionButton: w ? primaryFab(t('Add'), icon: const Icon(Icons.add), onPressed: add) : null,
       body: _body(w),
     );
   }
@@ -69,7 +69,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
         Widget none() => Padding(padding: const EdgeInsets.all(8), child: Text(t('None yet.')));
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+          child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
             if (err != null) InlineError(err!),
             SectionTitle(t('Academic years')),
             if (ls('years').isEmpty) none(),
@@ -94,8 +94,8 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
                 icon: Icons.groups_outlined,
                 tint: infoTint,
                 iconColor: infoColor,
-                title: '${k['grade_name']} ${k['name']}',
-                lines: ['${k['year_name']} · ${k['enrolled']}/${k['capacity']}${'${k['homeroom_name'] ?? ''}'.isEmpty ? '' : ' · ${k['homeroom_name']}'}'],
+                title: '${gradeLabel('${k['grade_name']}')} ${k['name']}',
+                lines: [['${k['year_name']}', '${k['enrolled']}/${k['capacity']}', if ('${k['homeroom_name'] ?? ''}'.isNotEmpty) '${k['homeroom_name']}']],
               )),
           ]),
         );

@@ -25,7 +25,7 @@ class _ClassPickerState extends State<ClassPicker> {
           if (s.connectionState != ConnectionState.done) return const LinearProgressIndicator();
           if (s.hasError) return ErrorBox(message: niceError(s.error!), onRetry: () => setState(() => f = widget.api.call('GET', '/classes?current=1').then((j) => (j['classes'] as List))));
           final l = s.data!;
-          if (l.isEmpty) return Padding(padding: const EdgeInsets.all(8), child: Text(t('No classes yet.')));
+          if (l.isEmpty) return Padding(padding: const EdgeInsets.all(8), child: Text(t('No class exists for this year yet.')));
           sel ??= widget.initial != null && l.any((x) => x['id'] == widget.initial) ? widget.initial : l.first['id'] as int;
           if (!announced) {
             announced = true;
@@ -34,7 +34,7 @@ class _ClassPickerState extends State<ClassPicker> {
           return Pick<int>(
             label: t('Class'),
             value: sel,
-            items: [for (final x in l) DropdownMenuItem(value: x['id'] as int, child: Text('${x['grade_name']} ${x['name']}  (${x['enrolled']})'))],
+            items: [for (final x in l) DropdownMenuItem(value: x['id'] as int, child: Text('${gradeLabel('${x['grade_name']}')} ${x['name']}  (${x['enrolled']})'))],
             onChanged: (v) {
               setState(() => sel = v);
               widget.onPicked(l.firstWhere((x) => x['id'] == v) as Map);

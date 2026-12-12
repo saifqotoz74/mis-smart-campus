@@ -155,7 +155,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       if (d != null)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: gutter - 4),
-          child: Row(children: [
+          child: StatRow(tiles: [
             StatTile('${d.count('present')}', t('Present'), color: okColor),
             StatTile('${d.count('absent')}', t('Absent'), color: badColor),
             StatTile('${d.count('late')}', t('Late'), color: warnColor),
@@ -175,7 +175,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 : d == null
                     ? const SizedBox()
                     : d.rows.isEmpty
-                        ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
+                        ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'), detail: t('Students appear here once they are enrolled in a class.'))
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
                             itemCount: d.rows.length,
@@ -188,14 +188,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton.icon(
-                onPressed: saving ? null : save,
-                icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
-                label: Text(tf('Save {n} changes', {'n': d.dirty.length})),
-              ),
+            child: PrimaryAction(
+              tf('Save {n} changes', {'n': d.dirty.length}),
+              onPressed: saving ? null : save,
+              expand: true,
+              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
             ),
           ),
         ),

@@ -188,7 +188,7 @@ class _FormScreenState extends State<FormScreen> {
         for (final f in widget.fields)
           if (f.visible == null || f.visible!(cur)) Padding(padding: const EdgeInsets.only(bottom: 12), child: field(f)),
         if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: InlineError(err!)),
-        SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t(widget.saveLabel)))),
+        PrimaryAction(t(widget.saveLabel), onPressed: busy ? null : save, expand: true),
       ]),
     );
   }

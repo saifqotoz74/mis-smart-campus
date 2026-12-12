@@ -24,18 +24,18 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New question'))) : null,
+        floatingActionButton: canAddQuestion(widget.api.user?['role'] as String?) ? primaryFab(t('New question'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _body(),
       );
 
   Widget _body() => Column(children: [
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search questions'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
           ),
-        ),
+        )),
         Expanded(
           child: Loader<Map>(
             key: ValueKey(rev),
@@ -43,11 +43,11 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
             builder: (c, d, reload) {
               var l = ((d['questions'] as List?) ?? []).cast<Map>();
               if (q.isNotEmpty) l = l.where((x) => '${x['text']}'.toLowerCase().contains(q)).toList();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.help_outline : Icons.search_off, text: q.isEmpty ? t('No questions yet.') : t('Nothing matches.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.help_outline : Icons.search_off, text: q.isEmpty ? t('No question is in the bank yet.') : t('No question matches this search.'), detail: q.isEmpty ? t('Questions you add appear here for use in assessments.') : t('Clear the search to see every question.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, bandGap, 12, navBarClearance),
+                  padding: EdgeInsets.fromLTRB(12, bandGap, 12, fabClearance(c)),
                   itemCount: l.length,
                   separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                   itemBuilder: (c, i) {

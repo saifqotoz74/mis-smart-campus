@@ -65,7 +65,7 @@ class _Week extends StatelessWidget {
   final Future<void> Function() onRefresh;
   @override
   Widget build(BuildContext context) {
-    if (slots.isEmpty) return EmptyBox(icon: Icons.calendar_month_outlined, text: t('No timetable yet.'));
+    if (slots.isEmpty) return EmptyBox(icon: Icons.calendar_month_outlined, text: t('No timetable has been set for this week.'), detail: t('The timetable appears here once the school sets it for this week.'));
     final days = byDay(slots);
     final today = DateTime.now().weekday % 7;
     return RefreshIndicator(
@@ -83,7 +83,7 @@ class _Week extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${s['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
-                      Text([if (showClass) '${s['grade_name'] ?? ''} ${s['class_name'] ?? ''}'.trim(), if (!showClass && s['teacher_name'] != null) '${s['teacher_name']}', if ('${s['room'] ?? ''}'.isNotEmpty) '${t('Room')} ${s['room']}'].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 13, color: ink2)),
+                      PhraseLine([if (showClass) '${gradeLabel('${s['grade_name'] ?? ''}')} ${s['class_name'] ?? ''}'.trim(), if (!showClass && s['teacher_name'] != null) '${s['teacher_name']}', if ('${s['room'] ?? ''}'.isNotEmpty) '${t('Room')} ${s['room']}'], style: const TextStyle(fontSize: 13, color: ink2)),
                     ]),
                   ),
                 ]),

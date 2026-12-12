@@ -57,7 +57,7 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('Add'))) : null,
+        floatingActionButton: const ['super_admin', 'branch_admin'].contains(widget.api.user?['role']) ? primaryFab(t('Add'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _body(),
       );
 
@@ -68,10 +68,10 @@ class _AdminScreenState extends State<AdminScreen> {
           final b = ((d['branches'] as List?) ?? []).cast<Map>();
           final u = ((d['users'] as List?) ?? []).cast<Map>();
           final me = widget.api.user?['id'];
-          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('Nothing to show for your role.'));
+          if (b.isEmpty && u.isEmpty) return EmptyBox(icon: Icons.admin_panel_settings_outlined, text: t('No user or branch is listed for your role.'), detail: t('A user you add here can sign in once you give them a role and a branch.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               if (err != null) InlineError(err!),
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(icon: Icons.download_outlined, tint: infoTint, iconColor: infoColor, title: t('Export CSV'), trailing: const Icon(forwardChevron, color: ink3), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ExportScreen(api: widget.api))))),
               if (b.isNotEmpty) SectionTitle(t('Branches')),
@@ -81,7 +81,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.admin_panel_settings_outlined,
                     title: '${x['name']}',
-                    lines: ['${x['username']} · ${t('${x['role']}'.replaceAll('_', ' '))}${'${x['branch_code'] ?? ''}'.isEmpty ? '' : ' · ${x['branch_code']}'}'],
+                    lines: [['${x['username']}', t('${x['role']}'.replaceAll('_', ' ')), if ('${x['branch_code'] ?? ''}'.isNotEmpty) '${x['branch_code']}']],
                     trailing: x['id'] == me
                         ? null
                         : (x['active'] == 1 || x['active'] == true)

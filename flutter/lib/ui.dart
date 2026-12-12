@@ -31,6 +31,114 @@ Widget _ltrAware(String s, TextStyle? style) {
 }
 
 /// A sentence with Latin names in it. In Arabic each Latin name is its own left-to-right piece in a wrapping row, so the order holds.
+/// Two fields that share a line while each of them has room and stack when they do not. The rule is
+/// StatRow's: the same minimum width per field, widened by the text scale, so a label is never cut
+/// to "Medica…" to keep a pair on one line.
+class FieldPair extends StatelessWidget {
+  const FieldPair({super.key, required this.first, required this.second});
+  final Widget first;
+  final Widget second;
+
+  /// The narrowest a field may be before the pair stacks. A label of ordinary length fits this at
+  /// the scale it is drawn at.
+  static const double minFieldWidth = 150;
+
+  @override
+  Widget build(BuildContext context) {
+    final need = minFieldWidth * MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(builder: (c, box) {
+      if (box.maxWidth.isFinite && box.maxWidth > 0 && box.maxWidth < need * 2 + 12) {
+        return Column(children: [first, const SizedBox(height: gapCard), second]);
+      }
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: first),
+        const SizedBox(width: 12),
+        Expanded(child: second),
+      ]);
+    });
+  }
+}
+
+/// Phrases that can only wrap between them, at one size. Each phrase is one piece of text with
+/// non-breaking spaces inside, so it never splits in the middle. The phrases are one sentence, so
+/// when one of them has to shrink to fit its line they all shrink by the same factor: two lines of
+/// the same sentence at two sizes reads as a typo. The separator belongs to the phrase before it, so
+/// a break can leave a dot at the end of a line but never at the start of one. This is what an
+/// invoice body needs: "رسوم الفصل الأول" and "الصف الأول" stay whole at every text scale, at one
+/// size, and the line breaks between them.
+class PhraseLine extends StatelessWidget {
+  const PhraseLine(this.parts, {super.key, this.style});
+  final List<String> parts;
+  final TextStyle? style;
+
+  static String _solid(String s) => s.trim().replaceAll(RegExp(r'\s+'), '\u00A0');
+
+  static double _width(String s, TextStyle style, TextScaler scaler) {
+    final p = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+    return p.width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = parts.where((p) => p.trim().isNotEmpty).toList();
+    if (list.isEmpty) return const SizedBox.shrink();
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    final scaler = MediaQuery.textScalerOf(context);
+    const gap = 6.0;
+    final dot = _width('·', base, scaler);
+    return LayoutBuilder(builder: (c, box) {
+      // One scale for the whole line. The widest phrase is what decides it: if that one fits, the
+      // others do too, and if it does not, they all come down together.
+      var scale = 1.0;
+      if (box.maxWidth.isFinite && box.maxWidth > 0) {
+        for (final phrase in list) {
+          final w = _width(_solid(phrase), base, scaler);
+          if (w > box.maxWidth && w > 0) {
+            final f = box.maxWidth / w;
+            if (f < scale) scale = f;
+          }
+        }
+      }
+      final sized = base.copyWith(fontSize: (base.fontSize ?? 14) * scale);
+      // Where the separator goes is decided here, not by the wrap: a middot belongs between two
+      // phrases, so it is only emitted when both of them land on the same line. Left to the wrap, it
+      // trailed the last phrase of a line and hung there («رسوم الفصل الأول ·» with nothing after it).
+      final widths = [for (final phrase in list) _width(_solid(phrase), sized, scaler)];
+      final keepsDot = List<bool>.filled(list.length, false);
+      if (box.maxWidth.isFinite && box.maxWidth > 0) {
+        // Running the same packing the wrap will do: from the end of the previous phrase to the end
+        // of this one is gap + dot + gap + width when the dot is kept.
+        var x = widths[0];
+        for (var i = 1; i < list.length; i++) {
+          final need = gap + dot + gap + widths[i];
+          if (x + need <= box.maxWidth) {
+            keepsDot[i] = true;
+            x += need;
+          } else {
+            x = widths[i];
+          }
+        }
+      } else {
+        for (var i = 1; i < list.length; i++) {
+          keepsDot[i] = true;
+        }
+      }
+      final children = <Widget>[];
+      for (var i = 0; i < list.length; i++) {
+        if (keepsDot[i]) children.add(Text('·', style: sized));
+        // ScaleDown is only a guard against a measurement that came out a hair short; at the size
+        // computed above it never has anything to do.
+        children.add(FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(_solid(list[i]), maxLines: 1, softWrap: false, style: sized),
+        ));
+      }
+      return Wrap(spacing: gap, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: children);
+    });
+  }
+}
+
 class MixedText extends StatelessWidget {
   const MixedText(this.text, {super.key, this.style});
   final String text;
@@ -94,7 +202,10 @@ const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 /// cannot be read the other way round, and an ISO string cannot be reordered by the Arabic bidi pass
 /// ("2026-10-01" is shown as "01-10-2026" inside an RTL paragraph).
 String niceDate(String raw) {
-  final d = DateTime.tryParse(raw)?.toLocal();
+  // A value the server did not send must not reach the screen as the word "null".
+  final s = raw.trim();
+  if (s.isEmpty || s == 'null' || s == 'undefined') return '-';
+  final d = DateTime.tryParse(s)?.toLocal();
   if (d == null) return raw;
   final m = (I18n.i.ar ? _monthsAr : _monthsEn)[d.month - 1];
   return '${d.day}$_nbsp$m$_nbsp${d.year}';
@@ -107,7 +218,9 @@ String atomName(String s) => s.trim().replaceAll(' ', _nbsp);
 
 /// A day something happened or is due. "Today" is right here, and wrong for a period.
 String niceDay(String raw) {
-  final d = DateTime.tryParse(raw)?.toLocal();
+  final s = raw.trim();
+  if (s.isEmpty || s == 'null' || s == 'undefined') return '-';
+  final d = DateTime.tryParse(s)?.toLocal();
   if (d == null) return raw;
   final now = DateTime.now();
   if (d.year == now.year && d.month == now.month && d.day == now.day) return t('Today');
@@ -233,7 +346,11 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
       );
 }
 
-String money(num? cents) => cents == null ? '-' : (cents / 100).toStringAsFixed(2);
+/// An amount as printed everywhere. In Arabic the sign is a neutral character, so a leading minus
+/// in an Arabic paragraph moved to the right of the digits and the wallet read «15.00-»; the
+/// isolate keeps the whole figure left-to-right, sign first, with the separator and the decimal
+/// point where they were.
+String money(num? cents) => cents == null ? '-' : isoLtr((cents / 100).toStringAsFixed(2));
 
 /// A count and its noun, in the form the number needs. Every form is its own dictionary entry, so
 /// nothing here adds an "s" to a word: English supplies one and many, and Arabic also supplies a
@@ -329,25 +446,218 @@ class ErrorBox extends StatelessWidget {
       );
 }
 
-/// Nothing here yet. One next step at most ([actionLabel] and [onAction]).
+/// Nothing here yet: an icon, one sentence that says what is missing, and the one action that would
+/// fill it when the screen has one.
+///
+/// The sentence is a whole sentence about this list, not the word "None": «لا شيء بانتظار التصحيح.»
+/// alone leaves the reader without a next step, which is what this replaces. [actionLabel] is the
+/// screen's primary action for this region (see [PrimaryAction]); a list that is empty because the
+/// reader searched gets [onClear] instead, so "nothing matches" always has a way back.
+///
+/// It scrolls when the space is shorter than the words, so a 1.6 system text on a short tab wraps
+/// instead of overflowing.
 class EmptyBox extends StatelessWidget {
-  const EmptyBox({super.key, required this.icon, required this.text, this.actionLabel, this.onAction});
+  const EmptyBox({super.key, required this.icon, required this.text, this.detail, this.actionLabel, this.onAction, this.actionIcon, this.onClear, this.clearLabel});
   final IconData icon;
+
+  /// What is missing, in one sentence.
   final String text;
+
+  /// Where the thing comes from, or what the reader can do about it, when the screen has no action
+  /// to offer. An empty state that stops at "no notifications yet" leaves the reader with nothing.
+  final String? detail;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final IconData? actionIcon;
+
+  /// A search that found nothing: the way back to the whole list.
+  final VoidCallback? onClear;
+  final String? clearLabel;
+
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
-            const SizedBox(height: 16),
-            Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink2)),
-            if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), FilledButton(onPressed: onAction, child: Text(t(actionLabel!)))],
-          ]),
-        ),
+  Widget build(BuildContext context) {
+    final words = Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 64, height: 64, decoration: BoxDecoration(color: brandTint, borderRadius: BorderRadius.circular(20)), child: Icon(icon, size: 30, color: brand)),
+      const SizedBox(height: 16),
+      // A heading, the same style a section heading uses, not a body style: in Arabic bodyMedium is
+      // 16 like bodyLarge, so a headline set in bodyLarge and its detail in bodyMedium read as two
+      // headlines stacked, which is what made the empty states look oversized at 1.6.
+      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: ink2))),
+      if (detail != null) ...[
+        const SizedBox(height: 8),
+        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 340), child: Text(detail!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ink3))),
+      ],
+      if (onClear != null) ...[const SizedBox(height: 16), SecondaryAction(clearLabel ?? t('Show everything'), onPressed: onClear, icon: const Icon(Icons.close))],
+      if (actionLabel != null && onAction != null) ...[const SizedBox(height: 16), PrimaryAction(t(actionLabel!), onPressed: onAction, icon: actionIcon == null ? null : Icon(actionIcon))],
+    ]);
+    return LayoutBuilder(builder: (c, box) {
+      final centred = Center(child: Padding(padding: EdgeInsets.all(spaceFor(context, 8)), child: words));
+      // Inside a list the height is unbounded and the list already scrolls; inside a tab it is not,
+      // and a long sentence at a large text scale needs a scroll of its own.
+      if (!box.hasBoundedHeight) return centred;
+      return SingleChildScrollView(child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight), child: centred));
+    });
+  }
+}
+
+/// # One primary action per screen, or per region
+///
+/// A region is a screen body, a card, a sheet or a dialog. Each region has exactly one filled action:
+/// the thing that region is for. Every other action there is outlined ([SecondaryAction]), and a
+/// destructive one is outlined in the danger colour and sits on its own line ([DestructiveAction]),
+/// never beside the primary as an equal.
+///
+/// These three widgets are the only way the app draws those three weights, so the rule is decided
+/// once here instead of again on every screen. A screen whose one action floats above the bar uses
+/// [primaryFab]: same colour, same words, same radius, so it reads as the same kind of decision.
+///
+/// Two actions of equal weight side by side with nothing primary is what this replaces: the reader
+/// could not tell which one the screen was for, and a filled button plus outlined ones with no rule
+/// between them read as two competing invitations.
+class PrimaryAction extends StatelessWidget {
+  const PrimaryAction(this.label, {super.key, required this.onPressed, this.icon, this.expand = false});
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// An icon that belongs to this action. Pass a [DirectionalIcon] for anything that points.
+  final Widget? icon;
+
+  /// Fill the width: the single action at the end of a form or a page.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = icon == null
+        ? FilledButton(onPressed: onPressed, child: Text(label))
+        : FilledButton.icon(onPressed: onPressed, icon: icon!, label: Text(label));
+    return expand ? SizedBox(width: double.infinity, child: b) : b;
+  }
+}
+
+/// Any number of secondary actions in a region: outlined, never filled, never the same weight as the
+/// primary.
+class SecondaryAction extends StatelessWidget {
+  const SecondaryAction(this.label, {super.key, required this.onPressed, this.icon, this.expand = false});
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget? icon;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = icon == null
+        ? OutlinedButton(onPressed: onPressed, child: Text(label))
+        : OutlinedButton.icon(onPressed: onPressed, icon: icon!, label: Text(label));
+    return expand ? SizedBox(width: double.infinity, child: b) : b;
+  }
+}
+
+/// A destructive action: outlined in the danger colour, on its own line, with the consequence in
+/// words under it when there is one. It is never the filled button a thumb lands on out of habit, and
+/// it is never next to the primary as an equal.
+/// The ink of a destructive action: the overdue badge's pale red, with the text a step darker than
+/// [badColor] so it is readable on its own tint.
+const destructiveInk = Color(0xFF7A2A17);
+
+/// A destructive action: it takes something away.
+///
+/// The rule for this token is that a destructive action never shares weight or position with a
+/// routine one. It is never the filled action of a region, never the same style as the buttons on
+/// either side of it, and it never sits as a peer in a run of identical buttons; where it has to
+/// share a region, it goes under a divider ([ActionBar.destructive]). Its label says what it
+/// removes, not just "Remove". It wears the overdue badge's pale red with the text a step darker, so
+/// it is recognisable before it is read.
+///
+/// Nothing here confirms for you: a screen that removes something a person cannot put back asks
+/// first with confirm(); a screen where the action is undone by adding the thing again does not.
+class DestructiveAction extends StatelessWidget {
+  const DestructiveAction(this.label, {super.key, required this.onPressed, this.icon, this.hint, this.compact = false, this.expand = false});
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  /// What happens that cannot be taken back, in one short sentence.
+  final String? hint;
+
+  /// Icon size, for a row that already holds the field the action belongs to. The label becomes the
+  /// tooltip, so the words are still there for anyone who needs them.
+  final bool compact;
+
+  final bool expand;
+
+  static ButtonStyle get style => TextButton.styleFrom(
+        foregroundColor: destructiveInk,
+        backgroundColor: badTint,
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rButton), side: BorderSide(color: badColor.withValues(alpha: 0.35))),
       );
+
+  @override
+  Widget build(BuildContext context) {
+    if (compact) {
+      return IconButton(
+        tooltip: label,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(foregroundColor: destructiveInk, backgroundColor: badTint),
+        icon: DirectionalIcon(icon ?? Icons.delete_outline, size: 20),
+      );
+    }
+    final b = icon == null
+        ? TextButton(style: style, onPressed: onPressed, child: Text(label))
+        : TextButton.icon(style: style, onPressed: onPressed, icon: DirectionalIcon(icon!, size: 18), label: Text(label));
+    final row = expand ? SizedBox(width: double.infinity, child: b) : b;
+    if (hint == null) return row;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      row,
+      const SizedBox(height: 6),
+      Text(hint!, style: const TextStyle(fontSize: 12.5, color: ink3, height: 1.4)),
+    ]);
+  }
+}
+
+/// The primary action of a whole screen, floating above the bar. Same brand fill, same radius and the
+/// same label style as [PrimaryAction]: a screen whose action floats and a screen whose action sits in
+/// the body read as the same decision, which is the rule the floating buttons used to break.
+
+/// How much room a list needs at its foot so its last card can be scrolled clear of the floating
+/// primary. It is derived from the button's own label at the reader's text scale plus the bar under
+/// it, not from a fixed number: at 1.6 the pill is taller than the constant was and sat on top of
+/// the last card.
+double fabClearance(BuildContext context) {
+  final line = MediaQuery.textScalerOf(context).scale(14) * 1.25;
+  final fab = (line + 2 * 16).clamp(56.0, 128.0);
+  return navBarClearance + fab + sp8;
+}
+
+FloatingActionButton primaryFab(String label, {required Widget icon, required VoidCallback? onPressed, String? tooltip}) => FloatingActionButton.extended(
+      backgroundColor: brand,
+      foregroundColor: Colors.white,
+      onPressed: onPressed,
+      tooltip: tooltip ?? label,
+      icon: icon,
+      label: Text(label),
+    );
+
+/// The actions of one region in one place: the primary, then the secondary ones, wrapping onto as
+/// many lines as the width and the system text size need. A destructive action goes under a divider,
+/// apart from the rest, because it is not the same kind of decision.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.primary, this.secondaries = const [], this.destructive, this.spacing = sp8, this.alignment = WrapAlignment.start});
+  final Widget primary;
+  final List<Widget> secondaries;
+  final Widget? destructive;
+  final double spacing;
+  final WrapAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    assert(secondaries.every((w) => w is! FilledButton && w is! PrimaryAction), 'A region has one filled action: every other action in this bar is a SecondaryAction.');
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: spacing, runSpacing: spacing, alignment: alignment, crossAxisAlignment: WrapCrossAlignment.center, children: [primary, ...secondaries]),
+      if (destructive != null) ...[const SizedBox(height: sp16), const Divider(height: 1), const SizedBox(height: sp16), destructive!],
+    ]);
+  }
 }
 
 class SectionTitle extends StatelessWidget {
@@ -356,27 +666,184 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, gapSection + gapHeader, 4, sp8),
-        child: Row(children: [
-          Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium))),
-          if (trailing != null) trailing!,
-        ]),
+        padding: EdgeInsets.fromLTRB(spaceFor(context, 1), spaceFor(context, 8) + spaceFor(context, 2), spaceFor(context, 1), spaceFor(context, 2)),
+        child: LayoutBuilder(builder: (c, box) {
+          // A header action keeps its own words: at a large text size it may take at most most of
+          // the row, and its label wraps inside that, instead of running off the screen edge and
+          // squeezing the title to nothing. At a normal size it is narrower than the cap and
+          // nothing changes.
+          final cap = box.maxWidth.isFinite && box.maxWidth > 0 ? box.maxWidth * 0.6 : double.infinity;
+          return Row(children: [
+            Expanded(child: Semantics(header: true, child: Text(text, style: Theme.of(c).textTheme.titleMedium))),
+            if (trailing != null) ...[const SizedBox(width: sp8), ConstrainedBox(constraints: BoxConstraints(maxWidth: cap), child: trailing!)],
+          ]);
+        }),
       );
 }
 
 /// The tab strip under the app bar. It gets its own surface and a 1px divider, so it reads as a band
 /// of chrome and the content below starts on a clean edge instead of running into the tabs.
 class TabBand extends StatelessWidget {
-  const TabBand({super.key, required this.child});
+  const TabBand({super.key, required this.child, this.border = true});
   final Widget child;
+
+  /// A band inside a [PinnedStrip] leaves the rule to the strip, so the group draws one line.
+  final bool border;
   @override
   Widget build(BuildContext context) => Material(
         color: cardColor,
         child: DecoratedBox(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: lineColor))),
+          decoration: BoxDecoration(border: border ? const Border(bottom: BorderSide(color: lineColor)) : null),
           child: child,
         ),
       );
+}
+
+/// The strip that stays on screen above a list: a search field, a band of filter chips, or both.
+///
+/// It carries the page's own background and a hairline under it, so a card scrolling up goes under
+/// a bar instead of being cut flush against the chips. Without a surface of its own the cut text
+/// butts straight into the strip and reads as a layout bug rather than as content leaving.
+class PinnedStrip extends StatelessWidget {
+  const PinnedStrip({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: paper,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child,
+          // The one rule for the whole pinned group sits here, and a few pixels of page background
+          // follow it, so content scrolling up is clipped below the line instead of touching it.
+          Container(
+            height: 6,
+            decoration: const BoxDecoration(color: paper, border: Border(top: BorderSide(color: lineColor))),
+          ),
+        ]),
+      );
+}
+
+/// The tab strip a screen uses above its list. The tabs scroll sideways and size to their labels
+/// instead of sharing the width, so no tab ever shows a word with its tail cut off: "Approva" was
+/// what a fixed-width strip did to "Approvals" at 1.6.
+class TabStrip extends StatelessWidget {
+  const TabStrip({super.key, required this.tabs});
+  final List<Widget> tabs;
+  @override
+  Widget build(BuildContext context) => TabBand(child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: tabs));
+}
+
+/// A band of filter chips on the tab strip: it scrolls sideways when the labels do not fit and it
+/// grows downwards with the reader's system text size. A fixed 52-high box around a horizontal list
+/// clipped the chip label at 1.6, and a clipped filter is a filter the reader cannot use.
+class ChipBand extends StatefulWidget {
+  const ChipBand({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8), this.border = true});
+  final List<Widget> children;
+  final EdgeInsets padding;
+  final bool border;
+  @override
+  State<ChipBand> createState() => _ChipBandState();
+}
+
+/// The keys on the two edge cues. A test asks for them by name: a band with more chips past an edge
+/// has to say so, and a band that fits, or is scrolled to that end, has to stay quiet.
+const bandMoreKey = Key('chip-band-more');
+const bandStartKey = Key('chip-band-start');
+
+class _ChipBandState extends State<ChipBand> {
+  final _scroll = ScrollController();
+  bool _more = false, _before = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  @override
+  void didUpdateWidget(ChipBand old) {
+    super.didUpdateWidget(old);
+    // A new text size or a different set of chips changes the content width after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _measure() {
+    if (!mounted || !_scroll.hasClients) return;
+    final p = _scroll.position;
+    // Each edge speaks for itself: the trailing one while there is more past it, the leading one
+    // once the first chips have scrolled away. A band with a hard-clipped chip on one side and a cue
+    // on the other reads as if the clipped side were the beginning of the list.
+    final more = (p.maxScrollExtent - p.pixels) > 0.5;
+    final before = p.pixels > 0.5;
+    if (more != _more || before != _before) setState(() {
+      _more = more;
+      _before = before;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => TabBand(
+        border: widget.border,
+        child: Stack(children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: (_) {
+              _measure();
+              return false;
+            },
+            child: SingleChildScrollView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: widget.padding,
+              child: Row(children: [for (var i = 0; i < widget.children.length; i++) ...[if (i > 0) const SizedBox(width: 8), widget.children[i]]]),
+            ),
+          ),
+          if (_before) PositionedDirectional(start: 0, top: 0, bottom: 0, child: _BandEdge(key: bandStartKey, atStart: true, rtl: Directionality.of(context) == TextDirection.rtl)),
+          if (_more) PositionedDirectional(end: 0, top: 0, bottom: 0, child: _BandEdge(key: bandMoreKey, atStart: false, rtl: Directionality.of(context) == TextDirection.rtl)),
+        ]),
+      );
+}
+
+/// The edge of a band that has more chips past it: a fade into the band's own colour and a chevron,
+/// so the last chip cut at the screen edge reads as "there is more" instead of as a broken layout.
+/// It says nothing when everything fits, and it fades out once the band is scrolled to its end.
+class _BandEdge extends StatelessWidget {
+  const _BandEdge({super.key, required this.rtl, required this.atStart});
+  final bool rtl;
+
+  /// True for the reading-start edge, false for the far one. In Arabic the start is on the right.
+  final bool atStart;
+  @override
+  Widget build(BuildContext context) {
+    final outer = atStart == rtl ? Alignment.centerRight : Alignment.centerLeft;
+    final inner = atStart == rtl ? Alignment.centerLeft : Alignment.centerRight;
+    // Which way the chevron points is decided by the edge, not by the language: both go through
+    // DirectionalIcon, so the mirroring for Arabic is still ui.dart's to decide.
+    Widget glyph;
+    if (atStart) {
+      glyph = DirectionalIcon(backChevron, size: 16, color: ink3);
+    } else {
+      glyph = DirectionalIcon(forwardChevron, size: 16, color: ink3);
+    }
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: 1,
+        duration: const Duration(milliseconds: 120),
+        child: Container(
+          width: 34,
+          alignment: AlignmentDirectional.center,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: outer, end: inner, colors: [cardColor, cardColor.withValues(alpha: 0)]),
+          ),
+          child: glyph,
+        ),
+      ),
+    );
+  }
 }
 
 /// A label and the value that belongs to it: the label small and quiet, an explicit 8 gap, then the
@@ -452,6 +919,23 @@ class Panel extends StatelessWidget {
       );
 }
 
+/// A figure that never wraps and never splits. It renders on one line at whatever size fits the
+/// width it has, so a money value can never break at the decimal point and read as two numbers.
+/// The system text scale is capped for figures: a number that fills the page is not more readable,
+/// it just takes the page. Labels are not figures and keep their full scale.
+class FigureText extends StatelessWidget {
+  const FigureText(this.text, {super.key, required this.style, this.alignment = AlignmentDirectional.centerStart, this.maxScale = 1.15});
+  final String text;
+  final TextStyle style;
+  final AlignmentGeometry alignment;
+  final double maxScale;
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxScale)),
+        child: FittedBox(fit: BoxFit.scaleDown, alignment: alignment, child: Text(text, maxLines: 1, softWrap: false, style: style)),
+      );
+}
+
 /// Big green block with one number. Eyebrow above, the figure in the display face, a line below.
 class HeroCard extends StatelessWidget {
   const HeroCard({super.key, required this.eyebrow, required this.figure, this.line, this.unit});
@@ -460,13 +944,13 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+        padding: EdgeInsets.symmetric(horizontal: spaceFor(context, 6), vertical: spaceFor(context, 6)),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(rHero), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [brand, brandDark])),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.82))),
           const SizedBox(height: 8),
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Flexible(child: Text(figure, style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 44, fontWeight: FontWeight.w600, color: Colors.white, height: 1.1, fontFeatures: [FontFeature.liningFigures()]))),
+          Row(children: [
+            Flexible(child: FigureText(figure, alignment: AlignmentDirectional.centerStart, style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 44, fontWeight: FontWeight.w600, color: Colors.white, height: 1.1, fontFeatures: [FontFeature.liningFigures()]))),
             if (unit != null) ...[const SizedBox(width: 8), Text(unit!, style: TextStyle(fontSize: 17, color: Colors.white.withValues(alpha: 0.85)))],
           ]),
           if (line != null) ...[const SizedBox(height: 6), Text(line!, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.88)))],
@@ -475,6 +959,9 @@ class HeroCard extends StatelessWidget {
 }
 
 /// Status chip. A dot or icon plus a word, never colour alone.
+/// A state you read, not a control: "Paid", "Low", "Overdue". It carries no fill, because a filled
+/// pill is what the app uses for a chip you can press, and a state that looks pressable is a lie.
+/// The colour is in the text and in a hairline outline.
 class Pill extends StatelessWidget {
   const Pill(this.text, {super.key, this.color = infoColor, this.icon});
   final String text;
@@ -482,14 +969,71 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+          borderRadius: BorderRadius.circular(99),
+        ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) DirectionalIcon(icon!, size: 14, color: color) else Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
           Flexible(child: FitLabel(text, maxLines: 1, textAlign: TextAlign.start, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600, height: 1.3))),
         ]),
       );
+}
+
+
+
+/// A label and a figure side by side. The gap between them never goes below [minGap] at any scale:
+/// a figure sitting hard against the last letter of its label reads as part of the word.
+class LabelFigureRow extends StatelessWidget {
+  const LabelFigureRow({super.key, required this.label, required this.figure, required this.figureStyle, this.leading, this.leadingGap = 14, this.minGap = sp12, this.figureShare = 0.42});
+  final Widget label;
+  final String figure;
+  final TextStyle figureStyle;
+  final Widget? leading;
+  final double leadingGap, minGap;
+  final double figureShare;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (c, box) => Row(children: [
+        if (leading != null) ...[leading!, SizedBox(width: leadingGap)],
+        Expanded(child: label),
+        SizedBox(width: minGap),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * figureShare),
+          child: FigureText(figure, alignment: AlignmentDirectional.centerEnd, style: figureStyle),
+        ),
+      ]));
+}
+
+/// A row of stat tiles that lays itself out by the width each tile actually gets, not by the text
+/// scale. A tile narrower than [minTileWidth] is not readable, so the row drops to two per line and,
+/// if that is still too narrow, to one. The rule is width, so it holds on a narrow phone at 1.0 as
+/// well as on a wider one at 1.6, and it does not need a new threshold when a tile is added.
+class StatRow extends StatelessWidget {
+  const StatRow({super.key, required this.tiles, this.minTileWidth = 96, this.crossAxisAlignment = CrossAxisAlignment.center});
+  final List<Widget> tiles;
+  final double minTileWidth;
+  final CrossAxisAlignment crossAxisAlignment;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (c, box) {
+        final width = box.maxWidth;
+        var per = tiles.length;
+        while (per > 1 && width / per < minTileWidth) {
+          per = per > 2 ? 2 : 1;
+        }
+        if (per >= tiles.length) return Row(crossAxisAlignment: crossAxisAlignment, children: tiles);
+        final rows = <Widget>[];
+        for (var i = 0; i < tiles.length; i += per) {
+          final chunk = tiles.sublist(i, i + per > tiles.length ? tiles.length : i + per);
+          rows.add(Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : gapCard),
+            child: Row(crossAxisAlignment: crossAxisAlignment, children: chunk),
+          ));
+        }
+        return Column(children: rows);
+      });
 }
 
 /// A label that never breaks inside a word. Text wraps between words as usual; when one word is
@@ -520,10 +1064,36 @@ class FitLabel extends StatelessWidget {
     return LayoutBuilder(builder: (c, box) {
       var size = base.fontSize ?? 12.5;
       if (box.maxWidth.isFinite && box.maxWidth > 0) {
-        final widest = _widestWord(base.copyWith(fontSize: size), scaler);
-        if (widest > box.maxWidth) size = size * (box.maxWidth / widest).clamp(minScale, 1.0);
+        // A single word has no space to break at, so it keeps shrinking past the usual floor
+        // instead of being cut or split. Multi-word labels shrink to the floor and then wrap.
+        final floor = (base.fontSize ?? 12.5) * (text.trim().contains(' ') ? minScale : 0.3);
+        // Two things can go wrong and both lose words: a word wider than the column (split in half)
+        // and a block that needs more lines than it is given (cut with an ellipsis). Shrink until
+        // neither holds, down to the floor, so a long name is set smaller instead of being cut.
+        for (var i = 0; i < 24; i++) {
+          final s = base.copyWith(fontSize: size);
+          final widest = _widestWord(s, scaler);
+          if (widest > box.maxWidth + 0.5) {
+            final next = (size * (box.maxWidth / widest * 0.95)).clamp(floor, size);
+            if (next >= size - 0.01) break;
+            size = next;
+            continue;
+          }
+          final p = TextPainter(text: TextSpan(text: text, style: s), textDirection: Directionality.of(c), textScaler: scaler, maxLines: maxLines)..layout(maxWidth: box.maxWidth);
+          if (!p.didExceedMaxLines) break;
+          final next = size * 0.94;
+          if (next < floor) break;
+          size = next;
+        }
       }
-      return Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: textAlign, style: base.copyWith(fontSize: size));
+      // A word wider than the space it has is split by the text layoutter, which is how "Applicati"
+      // and "ons" ended up on two lines. Past the shrink floor the word is clipped with an ellipsis
+      // rather than broken in half.
+      final stillWide = box.maxWidth.isFinite && box.maxWidth > 0 && _widestWord(base.copyWith(fontSize: size), scaler) > box.maxWidth;
+      // One word cannot wrap between words, so it is never allowed to split: it shrinks, and past
+      // the floor it is ellipsized.
+      final singleWord = !text.trim().contains(' ');
+      return Text(text, maxLines: maxLines, softWrap: !(stillWide || singleWord), overflow: TextOverflow.ellipsis, textAlign: textAlign, style: base.copyWith(fontSize: size));
     });
   }
 }
@@ -544,14 +1114,11 @@ class StatTile extends StatelessWidget {
           decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(rCard), boxShadow: cardShadow),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             // A money figure such as 10000.00 is wider than the cell at 25 and used to wrap onto two lines.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value, maxLines: 1, softWrap: false, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
-            ),
+            FigureText(value, alignment: AlignmentDirectional.center, style: TextStyle(fontFamily: displayFont, fontFamilyFallback: const [arabicFont], fontSize: 25, fontWeight: FontWeight.w600, color: color ?? ink, height: 1.2)),
             const SizedBox(height: 6),
             // Two lines are reserved even when the label needs one, so the cards in a row are the
             // same height and the row cannot go ragged. The label itself never splits a word.
-            ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(12.5) * 1.25 * 2), child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
+            ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(12.5) * 1.25 * 2), child: Align(alignment: Alignment.topCenter, child: FitLabel(label, maxLines: 2, minScale: 0.45, style: const TextStyle(fontSize: 12.5, color: ink2, height: 1.25)))),
           ]),
         ),
       );
@@ -741,24 +1308,42 @@ class InfoCard extends StatelessWidget {
   const InfoCard({super.key, required this.icon, required this.title, this.lines = const [], this.trailing, this.footer, this.tint = brandTint, this.iconColor = brandDark, this.onTap, this.tileText, this.meta});
   final IconData icon;
   final String title;
-  final List<String> lines;
+  // A line is a string, or a list of parts joined by a middot that is only drawn between two parts
+  // that land on the same line (see PhraseLine).
+  final List<Object> lines;
   final Widget? trailing, footer, meta;
   final Color tint, iconColor;
   final VoidCallback? onTap;
   final String? tileText;
+  static bool _lineHasText(Object l) => l is List ? l.any((p) => '$p'.trim().isNotEmpty) : '$l'.trim().isNotEmpty;
+
+  static Widget _lineWidget(BuildContext c, Object l) => l is List
+      ? PhraseLine([for (final p in l) '$p'], style: const TextStyle(color: ink2))
+      : _ltrAware('$l', const TextStyle(color: ink2));
+
   @override
   Widget build(BuildContext context) {
+    // Past 1.25 the badge moves under the title instead of beside it. A status pill is secondary
+    // information and at a larger system text it was taking the width the description needed,
+    // leaving one word per line.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final head = <Widget>[
+      Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: tileText != null ? Center(child: Text(tileText!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: iconColor))) : Icon(icon, color: iconColor)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _ltrAware(title, Theme.of(context).textTheme.titleMedium),
+        for (final l in lines.where(_lineHasText)) Padding(padding: EdgeInsets.only(top: spaceFor(context, 1)), child: _lineWidget(context, l)),
+        if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
+      ])),
+    ];
     final card = Panel(children: [
-      Row(crossAxisAlignment: lines.every((e) => e.trim().isEmpty) ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)), child: tileText != null ? Center(child: Text(tileText!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: iconColor))) : Icon(icon, color: iconColor)),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _ltrAware(title, Theme.of(context).textTheme.titleMedium),
-          for (final l in lines.where((e) => e.trim().isNotEmpty)) Padding(padding: const EdgeInsets.only(top: 2), child: _ltrAware(l, const TextStyle(color: ink2))),
-          if (meta != null) Padding(padding: const EdgeInsets.only(top: 4), child: meta!),
-        ])),
-        if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: trailing),
-      ]),
+      if (stacked)
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: lines.any(_lineHasText) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: head),
+          if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: 56, top: 8), child: trailing),
+        ])
+      else
+        Row(crossAxisAlignment: lines.any(_lineHasText) ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [...head, if (trailing != null) Padding(padding: const EdgeInsetsDirectional.only(start: sp12), child: trailing)]),
       if (footer != null) ...[const Divider(height: 28), footer!],
     ]);
     if (onTap == null) return card;

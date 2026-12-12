@@ -97,13 +97,13 @@ class _HiringTabState extends State<HiringTab> {
     final admin = canDecideLeave(widget.api.user?['role'] as String?);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: admin ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: () => open(openingForm(widget.api)), icon: const Icon(Icons.add), label: Text(t('New opening'))) : null,
+      floatingActionButton: admin ? primaryFab(t('New opening'), icon: const Icon(Icons.add), onPressed: () => open(openingForm(widget.api))) : null,
       body: Loader<Map>(
         reloadKey: rev,
         load: () async => (await widget.api.call('GET', '/openings')) as Map,
         builder: (c, d, reload) {
           final l = ((d['openings'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.work_outline, text: t('No job openings yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.work_outline, text: t('No job opening has been posted yet.'), detail: t('An opening you post appears here with its candidates.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
@@ -210,7 +210,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (l.isEmpty) EmptyBox(icon: Icons.person_search_outlined, text: t('No candidates yet.')),
+              if (l.isEmpty) EmptyBox(icon: Icons.person_search_outlined, text: t('No candidate has applied yet.'), detail: t('Candidates appear here as they apply.')),
               for (final x in l)
                 Padding(
                   padding: const EdgeInsets.only(bottom: gapCard),
@@ -221,7 +221,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                     title: '${x['full_name']}',
                     trailing: Pill(t(stageLabels[x['stage']] ?? '${x['stage']}'), color: x['stage'] == 'hired' ? okColor : x['stage'] == 'rejected' ? badColor : infoColor),
                     lines: [
-                      [x['phone'], x['email']].where((e) => '${e ?? ''}'.isNotEmpty).join(' · '),
+                      [for (final e in [x['phone'], x['email']]) if ('${e ?? ''}'.isNotEmpty) '$e'],
                       '${x['note'] ?? ''}',
                     ],
                     footer: (admin && ((candidateNext['${x['stage']}'] ?? const <String>[]).isNotEmpty || x['stage'] == 'offer'))
@@ -254,19 +254,16 @@ class _TrainingTabState extends State<TrainingTab> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: admin
-          ? FloatingActionButton.extended(
-              onPressed: () async {
-                if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => trainingForm(widget.api)))) == true && mounted) setState(() => rev++);
-              },
-              icon: const Icon(Icons.add),
-              label: Text(t('New training')))
+          ? primaryFab(t('New training'), icon: const Icon(Icons.add), onPressed: () async {
+              if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => trainingForm(widget.api)))) == true && mounted) setState(() => rev++);
+            })
           : null,
       body: Loader<Map>(
         reloadKey: rev,
         load: () async => (await widget.api.call('GET', '/trainings')) as Map,
         builder: (c, d, reload) {
           final l = ((d['trainings'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No trainings yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.school_outlined, text: t('No training has been scheduled yet.'), detail: t('A training you schedule appears here with who signed up.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
@@ -337,7 +334,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             return ListView(padding: const EdgeInsets.all(gutter), children: [
               Panel(children: [
                 Text('${tr['title']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-                MixedText('${tr['provider'] ?? ''}${'${tr['provider'] ?? ''}'.isEmpty ? '' : ' · '}${niceDay('${tr['held_on']}')} · ${tf('{n} hours', {'n': '${tr['hours']}'})}'),
+                PhraseLine([if ('${tr['provider'] ?? ''}'.isNotEmpty) '${tr['provider']}', niceDay('${tr['held_on']}'), tf('{n} hours', {'n': '${tr['hours']}'})]),
                 if (admin)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -351,7 +348,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (l.isEmpty) EmptyBox(icon: Icons.people_outline, text: t('No attendees yet.')),
+              if (l.isEmpty) EmptyBox(icon: Icons.people_outline, text: t('Nobody has signed up yet.'), detail: t('Staff appear here once they are added to this training.')),
               for (final a in l)
                 Padding(
                   padding: const EdgeInsets.only(bottom: gapCard),
@@ -360,7 +357,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     tint: a['status'] == 'absent' ? const Color(0xFFF1E0DC) : brandTint,
                     iconColor: a['status'] == 'absent' ? badColor : (a['status'] == 'completed' ? okColor : brandDark),
                     title: '${a['full_name']}',
-                    trailing: Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Enrolled'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor),
+                    trailing: Pill(t(a['status'] == 'completed' ? 'Completed' : a['status'] == 'absent' ? 'Absent' : 'Registered'), color: a['status'] == 'completed' ? okColor : a['status'] == 'absent' ? badColor : infoColor),
                     footer: (admin && a['status'] != 'completed')
                         ? Wrap(spacing: 8, runSpacing: gapCard, children: [OutlinedButton(onPressed: () => setStatus(a, 'completed'), child: Text(t('Completed'))), if (a['status'] != 'absent') OutlinedButton(onPressed: () => setStatus(a, 'absent'), child: Text(t('Absent')))])
                         : null,
@@ -389,12 +386,9 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${widget.employee['full_name']}')),
       floatingActionButton: admin
-          ? FloatingActionButton.extended(
-              onPressed: () async {
-                if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => reviewForm(widget.api, id)))) == true && mounted) setState(() => rev++);
-              },
-              icon: const Icon(Icons.rate_review_outlined),
-              label: Text(t('New review')))
+          ? primaryFab(t('New review'), icon: const Icon(Icons.rate_review_outlined), onPressed: () async {
+              if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => reviewForm(widget.api, id)))) == true && mounted) setState(() => rev++);
+            })
           : null,
       body: Loader<List<Map>>(
         reloadKey: rev,
@@ -405,16 +399,16 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
           return ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
             Panel(children: [Text('${widget.employee['job_title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)), Text(tf('{n} training hours', {'n': '${d[1]['total_hours'] ?? 0}'}))]),
             SectionTitle(t('Reviews')),
-            if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No reviews yet.'))),
+            if (rv.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No review has been written yet.'))),
             for (final r in rv)
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                   icon: Icons.star_outline,
                   title: '${r['period']}',
-                  lines: ['${t('Quality')} ${r['quality']} · ${t('Teamwork')} ${r['teamwork']} · ${t('Punctuality')} ${r['punctuality']} · ${t('Initiative')} ${r['initiative']}', '${r['comments'] ?? ''}'],
+                  lines: [['${t('Quality')} ${r['quality']}', '${t('Teamwork')} ${r['teamwork']}', '${t('Punctuality')} ${r['punctuality']}', '${t('Initiative')} ${r['initiative']}'], '${r['comments'] ?? ''}'],
                   trailing: Text('${r['average']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 )),
             SectionTitle(t('Training')),
-            if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No trainings yet.'))),
+            if (tr.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No training has been scheduled yet.'))),
             for (final x in tr)
               Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                   icon: Icons.school_outlined,

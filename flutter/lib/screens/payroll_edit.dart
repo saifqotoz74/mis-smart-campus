@@ -50,19 +50,16 @@ class _PayrollTabState extends State<PayrollTab> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
         floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?)
-            ? FloatingActionButton.extended(
-                onPressed: () async {
-                  if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payrollRunForm(widget.api)))) == true && mounted) setState(() => rev++);
-                },
-                icon: const Icon(Icons.add),
-                label: Text(t('New run')))
+            ? primaryFab(t('New run'), icon: const Icon(Icons.add), onPressed: () async {
+                if ((await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => payrollRunForm(widget.api)))) == true && mounted) setState(() => rev++);
+              })
             : null,
         body: Loader<Map>(
           reloadKey: rev,
           load: () async => (await widget.api.call('GET', '/payroll')) as Map,
           builder: (c, d, reload) {
             final l = ((d['runs'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.payments_outlined, text: t('No payroll runs yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.payments_outlined, text: t('No payroll run has been made yet.'), detail: t('A run you make appears here with its payslips.'));
             return RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, 88), children: [
@@ -77,6 +74,7 @@ class _PayrollTabState extends State<PayrollTab> {
                     child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(child: Text(niceMonth('${r['month']}'), style: const TextStyle(fontFamily: displayFont, fontSize: 25, fontWeight: FontWeight.w600))),
+                        const SizedBox(width: sp12),
                         Pill(t('${r['status']}'), icon: r['status'] == 'final' ? Icons.lock_outline : Icons.edit_outlined, color: r['status'] == 'final' ? okColor : warnColor),
                       ]),
                       const SizedBox(height: 16),
@@ -130,13 +128,22 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
               HeroCard(eyebrow: '${niceMonth('${run['month']}')} · ${t('Net')}', figure: money(total), line: tf('{n} payslips', {'n': '${l.length}'})),
               const SizedBox(height: gapCard),
               Align(alignment: AlignmentDirectional.centerStart, child: Pill(t('${run['status']}'), icon: draft ? Icons.edit_outlined : Icons.lock_outline, color: draft ? warnColor : okColor)),
-              if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: SizedBox(height: 52, child: FilledButton.icon(onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), label: Text(t('Finalise'))))),
+              if (admin && draft) Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: PrimaryAction(t('Finalise'), onPressed: () => finalize(run, total), icon: const Icon(Icons.lock_outline), expand: true)),
               const SizedBox(height: 8),
               for (final p in l)
                 Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
                     icon: Icons.payments_outlined,
                     title: '${p['full_name']}',
-                    lines: ['${t('Base')}: ${money(p['base_cents'] as num?)}', '${t('Allowances')}: ${money(p['allowances_cents'] as num?)}', '${t('Deductions')}: ${money(p['deductions_cents'] as num?)}', if (((p['unpaid_days'] as num?) ?? 0) > 0) tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})],
+                    // Each figure is one part, so its label and its value are one run: the value can
+                    // never be pushed onto its own line away from the label it belongs to. Written as
+                    // a joined string it fitted by luck, and a longer label or a narrower screen
+                    // would have split the pair, which is the defect the fee card just lost.
+                    lines: [
+                      ['${t('Base')}: ${money(p['base_cents'] as num?)}'],
+                      ['${t('Allowances')}: ${money(p['allowances_cents'] as num?)}'],
+                      ['${t('Deductions')}: ${money(p['deductions_cents'] as num?)}'],
+                      if (((p['unpaid_days'] as num?) ?? 0) > 0) ['${tf('{n} unpaid days', {'n': '${p['unpaid_days']}'})}'],
+                    ],
                     trailing: Text(money(p['net_cents'] as num?), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                     onTap: admin && draft
                         ? () async {

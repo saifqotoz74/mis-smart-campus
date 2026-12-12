@@ -38,11 +38,11 @@ class _ClinicScreenState extends State<ClinicScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: logVisit, icon: const Icon(Icons.add), label: Text(t('Log a visit'))) : null,
+      floatingActionButton: canLogVisit(api.user?['role'] as String?) ? primaryFab(t('Log a visit'), icon: const Icon(Icons.add), onPressed: logVisit) : null,
       body: DefaultTabController(
         length: 2,
         child: Column(children: [
-          TabBand(child: TabBar(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))])),
+          TabStrip(tabs: [Tab(text: t('Visits')), Tab(text: t('Vaccines due'))]),
           Expanded(
             child: TabBarView(children: [
               Loader<Map>(
@@ -50,11 +50,11 @@ class _ClinicScreenState extends State<ClinicScreen> {
                 load: () async => (await api.call('GET', '/clinic/visits')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['visits'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.local_hospital_outlined, text: t('No clinic visits yet.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.local_hospital_outlined, text: t('No student has visited the clinic yet.'), detail: t('A visit you log appears here with what was given and who was told.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, 18, gutter, navBarClearance),
+                      padding: EdgeInsets.fromLTRB(gutter, 18, gutter, fabClearance(c)),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) {
@@ -70,7 +70,7 @@ class _ClinicScreenState extends State<ClinicScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('${v['full_name']}', style: Theme.of(c).textTheme.titleMedium)),
                               ]),
-                              Text('${v['student_no']} · ${niceDay('${v['ts']}')}', style: const TextStyle(color: ink2)),
+                              PhraseLine(['${v['student_no']}', niceDay('${v['ts']}')], style: const TextStyle(color: ink2)),
                               const Divider(height: 28),
                               Text(t('Complaint'), style: const TextStyle(fontSize: 12, color: ink3, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),
@@ -91,11 +91,11 @@ class _ClinicScreenState extends State<ClinicScreen> {
                 load: () async => (await api.call('GET', '/clinic/overdue')) as Map,
                 builder: (c, d, reload) {
                   final l = ((d['overdue'] as List?) ?? []).cast<Map>();
-                  if (l.isEmpty) return EmptyBox(icon: Icons.vaccines_outlined, text: t('No vaccines are overdue.'));
+                  if (l.isEmpty) return EmptyBox(icon: Icons.vaccines_outlined, text: t('No vaccine is overdue for any student.'));
                   return RefreshIndicator(
                     onRefresh: reload,
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance),
+                      padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                       itemBuilder: (c, i) => Rise(index: i < 6 ? i : 0, child: Panel(children: [
@@ -188,11 +188,11 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
             Row(children: [
               Container(width: 36, height: 36, decoration: BoxDecoration(color: infoTint, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.person_outline, color: infoColor, size: 20)),
               const SizedBox(width: 10),
-              Text(t('Search name or number'), style: Theme.of(context).textTheme.titleSmall),
+              Expanded(child: Text(t('Search name or number'), style: Theme.of(context).textTheme.titleSmall)),
             ]),
             const SizedBox(height: 14),
             if (student == null) ...[
-              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Search name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
+              TextField(controller: search, textInputAction: TextInputAction.search, onSubmitted: find, decoration: InputDecoration(labelText: t('Name or number'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: paper)),
               for (final x in found) Padding(padding: const EdgeInsets.only(top: 8), child: RowCard(leading: const Icon(Icons.person_outline), margin: EdgeInsets.zero, title: Text('${x['full_name']}'), subtitle: Text('${x['student_no']}'), onTap: () => setState(() => student = x))),
             ] else
               Container(
@@ -212,13 +212,16 @@ class _NewVisitScreenState extends State<NewVisitScreen> {
             const SizedBox(height: gapCard),
             TextField(controller: action, decoration: deco('Action taken')),
             const SizedBox(height: gapCard),
-            Row(children: [Expanded(child: TextField(controller: med, decoration: deco('Medication'))), const SizedBox(width: 12), Expanded(child: TextField(controller: dose, decoration: deco('Dose')))]),
+            FieldPair(
+              first: TextField(controller: med, decoration: deco('Medication')),
+              second: TextField(controller: dose, decoration: deco('Dose')),
+            ),
             const SizedBox(height: gapCard),
             Pick<String>(label: t('Outcome'), value: outcome, items: [for (final o in const ['returned_to_class', 'sent_home', 'referred']) DropdownMenuItem(value: o, child: Text(t(outcomeText(o))))], onChanged: (v) => setState(() => outcome = v ?? outcome)),
           ]),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineError(err!)),
           const SizedBox(height: 16),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save')))),
+          PrimaryAction(t('Save'), onPressed: busy ? null : save, expand: true),
         ]),
       );
 }

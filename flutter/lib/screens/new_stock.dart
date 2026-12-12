@@ -90,18 +90,16 @@ class _NewItemScreenState extends State<NewItemScreen> {
           gap(TextField(controller: sku, maxLength: 30, decoration: _deco('SKU'))),
           gap(TextField(controller: name, maxLength: 100, decoration: _deco('Name'))),
           gap(TextField(controller: category, maxLength: 40, decoration: _deco('Category'))),
-          gap(Row(children: [
-            Expanded(child: TextField(controller: unit, maxLength: 20, decoration: _deco('Unit (pcs, box...)'))),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: location, maxLength: 60, decoration: _deco('Location'))),
-          ])),
-          gap(Row(children: [
-            Expanded(child: TextField(controller: qty, keyboardType: TextInputType.number, decoration: _deco('Opening stock'))),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: reorder, keyboardType: TextInputType.number, decoration: _deco('Reorder level'))),
-          ])),
+          gap(FieldPair(
+            first: TextField(controller: unit, maxLength: 20, decoration: _deco('Unit (pcs, box...)')),
+            second: TextField(controller: location, maxLength: 60, decoration: _deco('Location')),
+          )),
+          gap(FieldPair(
+            first: TextField(controller: qty, keyboardType: TextInputType.number, decoration: _deco('Opening stock')),
+            second: TextField(controller: reorder, keyboardType: TextInputType.number, decoration: _deco('Reorder level')),
+          )),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: InlineError(err!)),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save item')))),
+          PrimaryAction(t('Save item'), onPressed: busy ? null : save, expand: true),
         ]),
       );
 }
@@ -161,7 +159,7 @@ class _NewSupplierScreenState extends State<NewSupplierScreen> {
           gap(TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 30, decoration: _deco('Phone'))),
           gap(TextField(controller: email, keyboardType: TextInputType.emailAddress, maxLength: 100, decoration: _deco('Email'))),
           if (err != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: InlineError(err!)),
-          SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : save, child: Text(t('Save supplier')))),
+          PrimaryAction(t('Save supplier'), onPressed: busy ? null : save, expand: true),
         ]),
       );
 }

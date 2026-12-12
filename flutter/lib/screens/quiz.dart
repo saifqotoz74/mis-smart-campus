@@ -133,7 +133,7 @@ class _QuizScreenState extends State<QuizScreen> {
       for (var i = 0; i < qs.length; i++) _question(i, qs[i]),
       if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: InlineError(err!)),
       const SizedBox(height: gapCard),
-      SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => submit(), child: Text(t('Hand in')))),
+      PrimaryAction(t('Hand in'), onPressed: busy ? null : () => submit(), expand: true),
     ]);
   }
 
@@ -164,7 +164,7 @@ class _QuizScreenState extends State<QuizScreen> {
     return ListView(padding: const EdgeInsets.all(gutter), children: [
       Panel(children: [
         Text('${r['pct']}%', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: pass ? okColor : badColor)),
-        Text('${r['points']} / ${r['total']} · ${t('Pass mark')} ${r['pass_pct']}%'),
+        PhraseLine(['${r['points']} / ${r['total']}', '${t('Pass mark')} ${r['pass_pct']}%']),
         const SizedBox(height: 8),
         if (r['pending'] == true) Pill(t('Waiting for your teacher'), color: warnColor) else Pill(t(pass ? 'Passed' : 'Not passed yet'), color: pass ? okColor : badColor, icon: pass ? Icons.check_circle : Icons.info_outline),
         if ('${r['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('${r['note']}'))),
@@ -181,7 +181,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 : [x['chosen'] == null ? t('Not answered') : '${((x['options'] as List)[x['chosen'] as int])}', if (x['chosen'] != null && x['correct_index'] != null && x['right'] != true) '${t('Correct answer')}: ${(x['options'] as List)[x['correct_index'] as int]}'],
           )),
       const SizedBox(height: gapCard),
-      SizedBox(height: 52, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Done')))),
+      PrimaryAction(t('Done'), onPressed: () => Navigator.pop(context), expand: true),
     ]);
   }
 }

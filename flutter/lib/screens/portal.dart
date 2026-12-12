@@ -47,7 +47,7 @@ class _PortalScreenState extends State<PortalScreen> {
         load: () async => (await widget.api.call('GET', '/portal')) as Map,
         builder: (c, d, reload) {
           final kids = ((d['children'] as List?) ?? []).cast<Map>();
-          if (kids.isEmpty) return EmptyBox(icon: Icons.family_restroom, text: t('No student is linked to this account yet.'));
+          if (kids.isEmpty) return EmptyBox(icon: Icons.family_restroom, text: t('No student is linked to this account yet.'), detail: t('The school links your children to this account. Ask the office if one is missing.'));
           final cur = kids.firstWhere((k) => k['id'] == sel, orElse: () => kids.first);
           final id = cur['id'] as int;
           final att = (cur['attendance_30d'] as Map?) ?? {};
@@ -70,12 +70,12 @@ class _PortalScreenState extends State<PortalScreen> {
               Rise(
                 child: Panel(children: [
                   Text('${cur['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
-                  Text('${cur['grade_name'] ?? ''} · ${cur['class_name'] ?? ''} · ${cur['student_no']}', style: const TextStyle(color: ink2)),
+                  PhraseLine([gradeLabel('${cur['grade_name'] ?? ''}'), '${cur['class_name'] ?? ''}', '${cur['student_no']}'], style: const TextStyle(color: ink2)),
                 ]),
               ),
               const SizedBox(height: 4),
               SectionTitle(t('Attendance, last 30 days')),
-              Row(children: [
+              StatRow(tiles: [
                 StatTile('${att['present'] ?? 0}', t('Present'), color: okColor),
                 StatTile('${att['late'] ?? 0}', t('Late'), color: warnColor),
                 StatTile('${att['absent'] ?? 0}', t('Absent'), color: badColor),
@@ -87,8 +87,8 @@ class _PortalScreenState extends State<PortalScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(children: [
-                        Text(niceDay('${r['day']}')),
-                        const Spacer(),
+                        Expanded(child: Text(niceDay('${r['day']}'), overflow: TextOverflow.ellipsis)),
+                        const SizedBox(width: sp12),
                         Text(t(switch ('${r['status']}') { 'present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', _ => 'Excused' }), style: TextStyle(color: switch ('${r['status']}') { 'present' => okColor, 'absent' => badColor, 'late' => warnColor, _ => infoColor }, fontWeight: FontWeight.w600)),
                       ]),
                     ),
@@ -104,13 +104,14 @@ class _PortalScreenState extends State<PortalScreen> {
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${x['description']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
+                          PhraseLine(invoiceParts('${x['description']}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
                           Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                             MetaLine(t('Due'), niceDay('${x['due_on']}'), valueStyle: const TextStyle(fontSize: 13)),
-                            Text('${t('Balance')}: ${money(x['balance_cents'] as num?)}', style: const TextStyle(color: ink2, fontSize: 13)),
+                            MetaLine(t('Balance'), money(x['balance_cents'] as num?), valueStyle: const TextStyle(color: ink2, fontSize: 13)),
                           ]),
                         ]),
                       ),
+                      const SizedBox(width: sp12),
                       Pill(t(invState('${x['state']}').$1), color: invState('${x['state']}').$2, icon: invState('${x['state']}').$3),
                     ]),
                   ),
@@ -142,7 +143,7 @@ class _Section extends StatelessWidget {
           if (s.connectionState != ConnectionState.done) return const Skeleton();
           if (s.hasError) return Panel(children: [Text(niceError(s.error!), style: const TextStyle(color: badColor))]);
           final m = childById(((s.data as Map)['children'] as List?) ?? [], id);
-          return m == null ? Panel(children: [Text(t('Nothing to show.'))]) : show(m);
+          return m == null ? Panel(children: [Text(t('There is nothing to show for this child yet.'))]) : show(m);
         },
       );
 }
@@ -152,10 +153,10 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
   final tx = ((k['transactions'] as List?) ?? []).cast<Map>();
   final limit = (w['daily_limit_cents'] as num?) ?? 0;
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [
+    StatRow(tiles: [
       StatTile(money(w['balance_cents'] as num?), t('Balance')),
       StatTile(money(w['spent_today_cents'] as num?), t('Spent today'), color: warnColor),
-      StatTile(limit > 0 ? money(limit) : t('None'), t('Daily limit')),
+      StatTile(limit > 0 ? money(limit) : t('No limit'), t('Daily limit')),
     ]),
     if (onLimit != null) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: onLimit, icon: const Icon(Icons.speed), label: Text(t('Set daily limit')))),
     if (tx.isNotEmpty)
@@ -163,9 +164,17 @@ Widget _wallet(Map k, {VoidCallback? onLimit}) {
         for (final x in tx.take(8))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [
-              Expanded(child: Text('${niceDay('${x['day']}')} · ${x['note'] ?? x['kind']}', overflow: TextOverflow.ellipsis)),
-              Text(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // The date is one unbreakable run and the amount is a figure: what is left belongs to
+              // the description, which wraps. Ellipsized, "1 x Sandwich" read as "1 x Sand…". The two
+              // are on their own lines rather than joined by a middot, which would have been left
+              // hanging at the end of the date whenever the description moved down.
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(niceDay('${x['day']}')),
+                Text('${x['note'] ?? x['kind']}'),
+              ])),
+              const SizedBox(width: sp12),
+              FigureText(money(x['amount_cents'] as num?), style: TextStyle(fontWeight: FontWeight.w700, color: ((x['amount_cents'] as num?) ?? 0) < 0 ? badColor : okColor)),
             ]),
           ),
       ]),
@@ -178,8 +187,8 @@ Widget _bus(Map k) {
   final today = ((k['today'] as List?) ?? []).cast<Map>();
   return Panel(children: [
     Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-    Text('${t('Stop')}: ${r['stop']} · ${r['pickup_time']}'),
-    if ('${r['driver_name'] ?? ''}'.isNotEmpty) Text('${t('Driver')}: ${r['driver_name']}${'${r['driver_phone'] ?? ''}'.isEmpty ? '' : ' · ${r['driver_phone']}'}'),
+    PhraseLine(['${t('Stop')}: ${r['stop']}', '${r['pickup_time']}']),
+    if ('${r['driver_name'] ?? ''}'.isNotEmpty) PhraseLine(['${t('Driver')}: ${r['driver_name']}', if ('${r['driver_phone'] ?? ''}'.isNotEmpty) '${r['driver_phone']}']),
     if (today.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('Boarded today'), color: okColor, icon: Icons.check_circle)),
   ]);
 }

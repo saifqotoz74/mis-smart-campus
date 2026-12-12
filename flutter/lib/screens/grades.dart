@@ -45,9 +45,11 @@ class _GradesScreenState extends State<GradesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canWrite && cls != null ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: create, icon: const Icon(Icons.add), label: Text(t('New assessment'))) : null,
+        floatingActionButton: canWrite && cls != null ? primaryFab(t('New assessment'), icon: const Icon(Icons.add), onPressed: create) : null,
         body: Column(children: [
-          Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c))),
+          // The class picker is the control for the list under it, exactly like a search field, so
+          // it is pinned and it gets the strip's rule and gap.
+          PinnedStrip(child: Padding(padding: const EdgeInsets.all(gutter), child: ClassPicker(api: widget.api, onPicked: (c) => setState(() => cls = c)))),
           Expanded(
             child: cls == null
                 ? const SizedBox()
@@ -56,11 +58,11 @@ class _GradesScreenState extends State<GradesScreen> {
                     load: () async => (await widget.api.call('GET', '/classes/${cls!['id']}/assessments')) as Map,
                     builder: (c, d, reload) {
                       final l = (d['assessments'] as List?) ?? [];
-                      if (l.isEmpty) return EmptyBox(icon: Icons.fact_check_outlined, text: t('No assessments for this class yet.'));
+                      if (l.isEmpty) return EmptyBox(icon: Icons.fact_check_outlined, text: t('This class has no assessment yet.'), detail: t('An assessment you add appears here with its scores.'));
                       return RefreshIndicator(
                         onRefresh: reload,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(gutter, bandGap, gutter, navBarClearance),
+                          padding: EdgeInsets.fromLTRB(gutter, bandGap, gutter, fabClearance(c)),
                           itemCount: l.length,
                           separatorBuilder: (_, __) => const SizedBox(height: gapCard),
                           itemBuilder: (c, i) {
@@ -84,12 +86,14 @@ class _GradesScreenState extends State<GradesScreen> {
                                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                         Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                                         const SizedBox(height: 2),
-                                        Text('${a['subject_name']} · ${t(_cap('${a['kind']}'))} · ${niceDay('${a['held_on']}')}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                        PhraseLine(['${a['subject_name']}', t(_cap('${a['kind']}')), niceDay('${a['held_on']}')], style: const TextStyle(fontSize: 12, color: ink2)),
                                         const SizedBox(height: 6),
                                         Row(children: [
                                           Pill('${a['scored']}/${cls!['enrolled']}', color: done ? okColor : warnColor, icon: done ? Icons.check_circle : Icons.edit_note),
                                           const SizedBox(width: 8),
-                                          Text('${t('Max')} ${a['max_score']} · ${t('Weight')} ${a['weight']}', style: const TextStyle(fontSize: 12, color: ink2)),
+                                          Expanded(
+                                            child: PhraseLine(['${t('Max')} ${a['max_score']}', '${t('Weight')} ${a['weight']}'], style: const TextStyle(fontSize: 12, color: ink2)),
+                                          ),
                                         ]),
                                       ]),
                                     ),
@@ -218,12 +222,12 @@ class _ScoresScreenState extends State<ScoresScreen> {
                       Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(children: [
-                          Expanded(child: Text('${a!['subject_name']} · ${t('Max')} ${_fmt(max)} · ${t('Weight')} ${a!['weight']}', style: const TextStyle(color: ink2))),
+                          Expanded(child: PhraseLine(['${a!['subject_name']}', '${t('Max')} ${_fmt(max)}', '${t('Weight')} ${a!['weight']}'], style: const TextStyle(color: ink2))),
                         ]),
                       ),
                       Expanded(
                         child: roster.isEmpty
-                            ? EmptyBox(icon: Icons.group_outlined, text: t('No students in this class.'))
+                            ? EmptyBox(icon: Icons.group_outlined, text: t('This class has no student enrolled yet.'), detail: t('Students appear here once they are enrolled in a class.'))
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 90),
                                 itemCount: roster.length,
@@ -260,14 +264,11 @@ class _ScoresScreenState extends State<ScoresScreen> {
                           top: false,
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: 52,
-                              child: FilledButton.icon(
-                                onPressed: saving || hasProblem ? null : save,
-                                icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
-                                label: Text(tf('Save {n} scores', {'n': changed.length})),
-                              ),
+                            child: PrimaryAction(
+                              tf('Save {n} scores', {'n': changed.length}),
+                              onPressed: saving || hasProblem ? null : save,
+                              expand: true,
+                              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
                             ),
                           ),
                         ),
@@ -347,11 +348,10 @@ class _NewAssessmentState extends State<_NewAssessment> {
               const SizedBox(height: gapCard),
               Pick<String>(label: t('Type'), value: kind, items: [for (final k in assessmentKinds) DropdownMenuItem(value: k, child: Text(t(_cap(k))))], onChanged: (v) => setState(() => kind = v ?? 'quiz')),
               const SizedBox(height: gapCard),
-              Row(children: [
-                Expanded(child: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score')))),
-                const SizedBox(width: 12),
-                Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight')))),
-              ]),
+              FieldPair(
+                first: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Max score'))),
+                second: TextField(controller: weight, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Weight'))),
+              ),
               const SizedBox(height: gapCard),
               OutlinedButton.icon(
                 onPressed: () async {

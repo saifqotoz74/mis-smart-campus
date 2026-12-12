@@ -18,7 +18,7 @@ class HrScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
         length: 5,
         child: Column(children: [
-          TabBand(child: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))])),
+          TabStrip(tabs: [Tab(text: t('Staff')), Tab(text: t('Leave')), Tab(text: t('Payroll')), Tab(text: t('Hiring')), Tab(text: t('Training'))]),
           Expanded(child: TabBarView(children: [_Staff(api: api), _Leave(api: api), PayrollTab(api: api), HiringTab(api: api), TrainingTab(api: api)])),
         ]),
       );
@@ -32,10 +32,10 @@ class _Staff extends StatelessWidget {
         load: () async => (await api.call('GET', '/employees')) as Map,
         builder: (c, d, reload) {
           final l = ((d['employees'] as List?) ?? []).cast<Map>();
-          if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No staff yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.badge_outlined, text: t('No employee is recorded yet.'), detail: t('Staff records appear here once they are added.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               HeroCard(eyebrow: t('Staff'), figure: '${l.length}', line: countOf(l.length, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')),
               SectionTitle(t('Staff')),
               for (var i = 0; i < l.length; i++)
@@ -50,7 +50,7 @@ class _Staff extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${l[i]['full_name']}', style: Theme.of(c).textTheme.titleMedium),
-                          Text('${l[i]['job_title']}${'${l[i]['department'] ?? ''}'.isEmpty ? '' : ' · ${l[i]['department']}'}', style: const TextStyle(color: ink2)),
+                          PhraseLine(['${l[i]['job_title']}', if ('${l[i]['department'] ?? ''}'.isNotEmpty) '${l[i]['department']}'], style: const TextStyle(color: ink2)),
                         ])),
                         const Icon(forwardChevron, color: ink3),
                       ]),
@@ -104,7 +104,7 @@ class _LeaveState extends State<_Leave> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: add, icon: const Icon(Icons.add), label: Text(t('New leave request'))) : null,
+        floatingActionButton: canDecideLeave(widget.api.user?['role'] as String?) ? primaryFab(t('New leave request'), icon: const Icon(Icons.add), onPressed: add) : null,
         body: _list(),
       );
 
@@ -114,10 +114,10 @@ class _LeaveState extends State<_Leave> {
         builder: (c, d, reload) {
           final l = ((d['leave'] as List?) ?? []).cast<Map>();
           final can = canDecideLeave(widget.api.user?['role'] as String?);
-          if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave requests.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.event_busy_outlined, text: t('No leave request has been made yet.'), detail: t('A request you record appears here for approval.'));
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(padding: const EdgeInsets.fromLTRB(gutter, gutter, gutter, navBarClearance), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, fabClearance(c)), children: [
               HeroCard(eyebrow: t('Leave'), figure: '${l.where((x) => x['status'] == 'pending').length}', line: t('pending')),
               const SizedBox(height: 16),
               if (err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: InlineError(err!)),
@@ -131,13 +131,15 @@ class _LeaveState extends State<_Leave> {
                         Pill(t('${x['status']}'), icon: x['status'] == 'approved' ? Icons.check_circle_outline : x['status'] == 'rejected' ? Icons.cancel_outlined : Icons.schedule, color: x['status'] == 'approved' ? okColor : x['status'] == 'rejected' ? badColor : warnColor),
                       ]),
                       const SizedBox(height: gapCard),
-                      Text('${t('${x['kind']}')} · ${dateRangeText('${x['from_on']}', '${x['to_on']}')}${'${x['reason'] ?? ''}'.isEmpty ? '' : '\n${x['reason']}'}', style: const TextStyle(color: ink2)),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        PhraseLine([t('${x['kind']}'), dateRangeText('${x['from_on']}', '${x['to_on']}')], style: const TextStyle(color: ink2)),
+                        if ('${x['reason'] ?? ''}'.isNotEmpty) Text('${x['reason']}', style: const TextStyle(color: ink2)),
+                      ]),
                       if (can && x['status'] == 'pending')
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Row(children: [
+                          child: Wrap(spacing: 8, runSpacing: 8, children: [
                             FilledButton(onPressed: () => decide(x, 'approved'), child: Text(t('Approve'))),
-                            const SizedBox(width: 8),
                             OutlinedButton(onPressed: () => decide(x, 'rejected'), child: Text(t('Reject'))),
                           ]),
                         ),

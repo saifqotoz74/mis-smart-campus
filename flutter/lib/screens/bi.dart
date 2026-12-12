@@ -26,7 +26,8 @@ class RateRow extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
-            Text(trailing ?? pctText(value), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(width: sp12),
+            FigureText(trailing ?? pctText(value), style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 4),
           ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: ((value ?? 0).clamp(0, 100)) / 100, minHeight: 8, color: color, backgroundColor: color.withValues(alpha: 0.12))),
@@ -67,25 +68,25 @@ List<Widget> _executive(Map d) {
   final maxC = coll.fold<num>(1, (a, x) => ((x['cents'] as num?) ?? 0) > a ? x['cents'] as num : a);
   final fc = (d['forecast'] as Map?) ?? {};
   return [
-    // Same height for the three cards: a label that wraps to two lines used to make one card taller.
-    IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?), flush: true),
-        StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
-        StatTile(tf('{n} of {m}', {'n': '${today['bus_boarded_today'] ?? 0}', 'm': '${today['bus_riders'] ?? 0}'}), t('Bus boarded'), flush: true),
-      ]),
-    ),
+    // The three cards are the same height because StatTile reserves two lines of label in the
+    // reader's own text size. Wrapping them in an IntrinsicHeight asked each tile for an intrinsic
+    // height, and a tile cannot answer that: its label measures itself in a LayoutBuilder.
+    StatRow(crossAxisAlignment: CrossAxisAlignment.start, tiles: [
+      StatTile(pctText(today['attendance_rate']), t('Attendance today'), color: rateColor(today['attendance_rate'] as num?), flush: true),
+      StatTile(money(today['collections_7d_cents'] as num?), t('Collected, 7 days')),
+      StatTile(tf('{n} of {m}', {'n': '${today['bus_boarded_today'] ?? 0}', 'm': '${today['bus_riders'] ?? 0}'}), t('Bus boarded'), flush: true),
+    ]),
     SectionTitle(t('Branches')),
-    if (branches.isEmpty) Panel(children: [Text(t('No data for this period.'), style: const TextStyle(color: ink2))]),
+    if (branches.isEmpty) Panel(children: [Text(t('Nothing was recorded in this period.'), style: const TextStyle(color: ink2))]),
     for (final b in branches)
       Panel(children: [
         Text('${b['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        Text('${countOf((b['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')} · ${countOf((b['staff'] as num?) ?? 0, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')}', style: const TextStyle(color: ink2)),
+        PhraseLine([countOf((b['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students'), countOf((b['staff'] as num?) ?? 0, one: '{n} staff member', two: 'Two staff members', many: '{n} staff members')], style: const TextStyle(color: ink2)),
         RateRow(t('Attendance, 30 days'), b['attendance_rate'] as num?, color: rateColor(b['attendance_rate'] as num?)),
         RateRow(t('Fees collected'), b['collection_rate'] as num?, color: rateColor(b['collection_rate'] as num?)),
       ]),
     SectionTitle(t('Collections by month')),
-    if (coll.isEmpty) Panel(children: [Text(t('No data for this period.'), style: const TextStyle(color: ink2))]),
+    if (coll.isEmpty) Panel(children: [Text(t('Nothing was recorded in this period.'), style: const TextStyle(color: ink2))]),
     Panel(children: [for (final m in coll) RateRow('${m['month']}', ((m['cents'] as num?) ?? 0) * 100 / maxC, trailing: money(m['cents'] as num?), color: infoColor)]),
     SectionTitle(t('Forecast')),
     Panel(children: [
@@ -103,7 +104,7 @@ List<Widget> _principal(Map d) {
   final work = ((d['teacher_workload'] as List?) ?? []).cast<Map>();
   return [
     SectionTitle(t('Attendance by class, 30 days')),
-    Panel(children: [for (final c in classes) RateRow('${c['grade_name']} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
+    Panel(children: [for (final c in classes) RateRow('${gradeLabel('${c['grade_name']}')} ${c['name']} · ${countOf((c['students'] as num?) ?? 0, one: '{n} student', two: 'Two students', many: '{n} students')}', c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?))]),
     SectionTitle(t('Average score by subject')),
     Panel(children: [for (final s in subjects) RateRow('${s['subject']}', s['avg_percent'] as num?, color: rateColor((s['avg_percent'] as num?) == null ? null : (s['avg_percent'] as num) + 10))]),
     SectionTitle(t('Teacher workload')),
@@ -120,14 +121,14 @@ List<Widget> _teacher(Map d) {
     SectionTitle(t('My classes')),
     for (final c in classes)
       Panel(children: [
-        Text('${c['grade_name']} ${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text('${gradeLabel('${c['grade_name']}')} ${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
         RateRow(t('Attendance, 30 days'), c['attendance_rate'] as num?, color: rateColor(c['attendance_rate'] as num?)),
         RateRow(t('Homework done'), c['homework_completion'] as num?, color: rateColor(c['homework_completion'] as num?)),
       ]),
     SectionTitle(t('Grade spread')),
     Panel(children: [for (final b in dist) RateRow('${b['band']}', ((b['students'] as num?) ?? 0) * 100 / maxN, trailing: '${b['students']}', color: infoColor)]),
     SectionTitle(t('Students to check on')),
-    if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('Nobody is flagged right now.'))),
+    if (risk.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(t('No student is flagged right now.'))),
     for (final r in risk)
       Padding(padding: const EdgeInsets.only(bottom: gapCard), child: InfoCard(
           icon: Icons.insights_outlined,

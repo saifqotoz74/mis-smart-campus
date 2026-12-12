@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Rise(index: 1, child: HeroCard(eyebrow: t('Active students'), figure: '${d['students'] ?? 0}')),
               const SizedBox(height: sp16),
               if (rows.isEmpty)
-                Rise(index: 2, child: Panel(children: [Text(t('Nothing else to show for your role today.'), style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: ink2))]))
+                Rise(index: 2, child: Panel(children: [Text(t('No attendance, applications or fees to report today.'), style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: ink2))]))
               else
                 Rise(
                   index: 2,
@@ -56,16 +56,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           // row: at a larger system text a money figure grew past the row and the label
                           // was left a word per line. The label wraps, the figure scales down, and
                           // neither can push the other off the card.
-                          child: LayoutBuilder(builder: (c, box) => Row(children: [
-                            Container(width: 44, height: 44, decoration: BoxDecoration(color: rows[i].$3, borderRadius: BorderRadius.circular(13)), child: Icon(rows[i].$1, color: rows[i].$2)),
-                            const SizedBox(width: 14),
-                            Expanded(child: Text(rows[i].$4, style: Theme.of(c).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
-                            const SizedBox(width: 8),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.42),
-                              child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerEnd, child: Text(rows[i].$5, maxLines: 1, softWrap: false, style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600, color: ink))),
-                            ),
-                          ])),
+                          child: LabelFigureRow(
+                            leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: rows[i].$3, borderRadius: BorderRadius.circular(13)), child: Icon(rows[i].$1, color: rows[i].$2)),
+                            label: FitLabel(rows[i].$4, maxLines: 3, textAlign: TextAlign.start, style: Theme.of(c).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                            figure: rows[i].$5,
+                            figureStyle: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600, color: ink),
+                          ),
                         ),
                     ]),
                   ),

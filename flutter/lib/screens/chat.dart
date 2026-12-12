@@ -33,7 +33,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final canStart = ['parent', 'teacher'].contains(widget.api.user?['role']);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canStart ? FloatingActionButton.extended(backgroundColor: brand, foregroundColor: Colors.white, onPressed: start, icon: const Icon(Icons.edit_outlined), label: Text(t('New message'))) : null,
+      floatingActionButton: canStart ? primaryFab(t('New message'), icon: const Icon(Icons.edit_outlined), onPressed: start) : null,
       body: Loader<List>(
         reloadKey: version,
         load: () async {
@@ -48,11 +48,11 @@ class _ChatScreenState extends State<ChatScreen> {
         builder: (c, d, reload) {
           final l = (d[0] as List).cast<Map>();
           final unread = d[1] as Map;
-          if (l.isEmpty) return EmptyBox(icon: Icons.chat_bubble_outline, text: t('No conversations yet.'));
+          if (l.isEmpty) return EmptyBox(icon: Icons.chat_bubble_outline, text: t('You have not started a conversation yet.'), detail: t('Start one with a teacher or the school office.'));
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, navBarClearance),
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, fabClearance(c)),
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(height: gapCard),
               itemBuilder: (c, i) {
@@ -109,7 +109,7 @@ class _NewChat extends StatelessWidget {
           load: () async => (await api.call('GET', '/chat/teachers')) as Map,
           builder: (c, d, _) {
             final l = ((d['people'] as List?) ?? []).cast<Map>();
-            if (l.isEmpty) return EmptyBox(icon: Icons.person_off_outlined, text: t('Nobody to message yet.'));
+            if (l.isEmpty) return EmptyBox(icon: Icons.person_off_outlined, text: t('There is nobody you can message yet.'), detail: t('People appear here once the school links them to you.'));
             return ListView(children: [
               Padding(padding: const EdgeInsets.all(16), child: Text(t('Who do you want to message?'), style: const TextStyle(fontFamily: displayFont, fontSize: 19, fontWeight: FontWeight.w600))),
               for (final p in l)
@@ -237,7 +237,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 : Column(children: [
                     Expanded(
                       child: msgs.isEmpty
-                          ? EmptyBox(icon: Icons.chat_bubble_outline, text: t('Say hello.'))
+                          ? EmptyBox(icon: Icons.chat_bubble_outline, text: t('No message yet. Say hello to start.'), detail: t('Write in the box below to start.'))
                           : ListView.builder(
                               controller: scroll,
                               padding: const EdgeInsets.all(gutter),
@@ -250,7 +250,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                   child: Container(
                                     constraints: BoxConstraints(maxWidth: MediaQuery.of(c).size.width * 0.78),
                                     margin: const EdgeInsets.symmetric(vertical: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    padding: EdgeInsets.symmetric(horizontal: spaceFor(c, 4), vertical: spaceFor(c, 3)),
                                     decoration: BoxDecoration(color: mine ? brand : cardColor, borderRadius: BorderRadiusDirectional.only(topStart: const Radius.circular(rButton), topEnd: const Radius.circular(rButton), bottomStart: Radius.circular(mine ? rButton : 4), bottomEnd: Radius.circular(mine ? 4 : rButton)), border: mine ? null : Border.all(color: lineColor)),
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Text('${m['body']}', style: TextStyle(color: mine ? Colors.white : ink, height: 1.6, fontSize: 15)),

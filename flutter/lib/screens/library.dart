@@ -8,7 +8,7 @@ String bookCount(Map b) => tf('{a} of {n} available', {'a': '${b['available'] ??
 Widget _tabs(List<String> names, List<Widget> views) => DefaultTabController(
       length: names.length,
       child: Column(children: [
-        TabBand(child: TabBar(tabs: [for (final n in names) Tab(text: t(n))])),
+        TabStrip(tabs: [for (final n in names) Tab(text: t(n))]),
         Expanded(child: TabBarView(children: views)),
       ]),
     );
@@ -32,21 +32,21 @@ class _BooksState extends State<_Books> {
   String q = '';
   @override
   Widget build(BuildContext context) => Column(children: [
-        Padding(
+        PinnedStrip(child: Padding(
           padding: const EdgeInsets.all(gutter),
           child: TextField(
             decoration: InputDecoration(hintText: t('Search title, author or ISBN'), prefixIcon: const Icon(Icons.search), filled: true, fillColor: cardColor),
             textInputAction: TextInputAction.search,
             onSubmitted: (v) => setState(() => q = v.trim()),
           ),
-        ),
+        )),
         Expanded(
           child: Loader<Map>(
             reloadKey: q,
             load: () async => (await widget.api.call('GET', '/books?q=${Uri.encodeQueryComponent(q)}')) as Map,
             builder: (c, d, reload) {
               final l = ((d['books'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No books yet.') : t('Nothing matches.'));
+              if (l.isEmpty) return EmptyBox(icon: q.isEmpty ? Icons.menu_book_outlined : Icons.search_off, text: q.isEmpty ? t('No book is in the catalogue yet.') : t('No book matches this search.'), detail: q.isEmpty ? t('Books appear here once they are added to the catalogue.') : t('Clear the search to see every book.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -150,22 +150,16 @@ class _LoansState extends State<_Loans> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        TabBand(
-          child: SizedBox(
-            height: 52,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
-              for (final s in const [('open', 'On loan'), ('overdue', 'Overdue'), ('fines', 'Unpaid fines'), ('all', 'All')])
-                Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(t(s.$2)), selected: st == s.$1, onSelected: (_) => setState(() => st = s.$1))),
-            ]),
-          ),
-        ),
+        ChipBand(children: [
+          for (final s in const [('open', 'On loan'), ('overdue', 'Overdue'), ('fines', 'Unpaid fines'), ('all', 'All')]) ChoiceChip(label: Text(t(s.$2)), selected: st == s.$1, onSelected: (_) => setState(() => st = s.$1)),
+        ]),
         Expanded(
           child: Loader<Map>(
             reloadKey: '$st-$version',
             load: () async => (await widget.api.call('GET', '/loans?status=$st')) as Map,
             builder: (c, d, reload) {
               final l = ((d['loans'] as List?) ?? []).cast<Map>();
-              if (l.isEmpty) return EmptyBox(icon: Icons.swap_horiz, text: t('No loans here.'));
+              if (l.isEmpty) return EmptyBox(icon: Icons.swap_horiz, text: t('No loan matches this filter.'), detail: t('Clear the filter to see every loan.'));
               return RefreshIndicator(
                 onRefresh: reload,
                 child: ListView.separated(
@@ -183,7 +177,7 @@ class _LoansState extends State<_Loans> {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${x['title']}', style: Theme.of(c).textTheme.titleMedium),
                           const SizedBox(height: 2),
-                          Text('${atomName('${x['full_name']}')} · ${x['barcode']}', style: const TextStyle(color: ink2)),
+                          PhraseLine([atomName('${x['full_name']}'), '${x['barcode']}'], style: const TextStyle(color: ink2)),
                         ])),
                       ]),
                       const Divider(height: 28),
@@ -268,9 +262,9 @@ class _DeskState extends State<_Desk> {
           if (done != null) Padding(padding: const EdgeInsets.only(top: 14), child: InlineOk(done!)),
         ]),
         const SizedBox(height: 16),
-        SizedBox(height: 52, child: FilledButton.icon(onPressed: busy ? null : () => go(true), icon: const DirectionalIcon(Icons.logout), label: Text(t('Check out')))),
+        PrimaryAction(t('Check out'), onPressed: busy ? null : () => go(true), icon: const DirectionalIcon(Icons.logout), expand: true),
         const SizedBox(height: 10),
-        SizedBox(height: 52, child: OutlinedButton.icon(onPressed: busy ? null : () => go(false), icon: const DirectionalIcon(Icons.login), label: Text(t('Return')))),
+        SecondaryAction(t('Return'), onPressed: busy ? null : () => go(false), icon: const DirectionalIcon(Icons.login), expand: true),
       ]);
 }
 

@@ -803,7 +803,8 @@ void batch9() {
   testWidgets('staff and pay: leave decision asks first', (t) async {
     final log = <String>[];
     await boot(t, HrScreen(api: fake9('branch_admin', log)), ar: false);
-    expect(find.text('Teacher · Math'), findsOneWidget);
+    expect(t.widgetList<PhraseLine>(find.byType(PhraseLine)).any((w) => w.parts.join('|') == 'Teacher|Math'), isTrue,
+        reason: 'the staff row shows the job title and the department, joined by a middot');
     await t.tap(find.text('Leave'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilledButton, 'Approve'));
@@ -1479,7 +1480,7 @@ void batch15() {
     await t.tap(find.text('Choose a CSV file'));
     await t.pumpAndSettle();
     expect(find.text('Import 2 students'), findsNothing);
-    await t.tap(find.widgetWithText(FilledButton, 'Check the file'));
+    await t.tap(find.widgetWithText(OutlinedButton, 'Check the file'));
     await t.pumpAndSettle();
     await t.binding.setSurfaceSize(const Size(420, 2000));
     await t.pumpAndSettle();
@@ -1503,7 +1504,7 @@ void batch15() {
     await boot(t, ImportStudentsScreen(api: fake15('branch_admin', [], importErrors: [{'row': 2, 'error': 'Date of birth is invalid'}])), ar: false);
     await t.tap(find.text('Choose a CSV file'));
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(FilledButton, 'Check the file'));
+    await t.tap(find.widgetWithText(OutlinedButton, 'Check the file'));
     await t.pumpAndSettle();
     await t.binding.setSurfaceSize(const Size(420, 2000));
     await t.pumpAndSettle();
@@ -2208,6 +2209,23 @@ void restyle1() {
     expect(find.widgetWithText(AppBar, 'Inventory'), findsOneWidget);
   });
 
+  // The More sheet's footer puts «تسجيل الخروج» and «English» side by side. At 1.6 the Arabic label
+  // wrapped to two lines and the English one did not, and a Row centres its children, so the two
+  // buttons sat at different heights and the row read as broken. They are one height now, whatever
+  // their labels do, and this is the state that showed it.
+  testWidgets('shell: the two footer actions are one height at 1.6 in Arabic', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await bootApp(t, Shell(api: fakeR('branch_admin'), onSignedOut: () {}), ar: true);
+    await t.tap(find.byIcon(Icons.more_horiz));
+    await t.pumpAndSettle();
+    final lang = t.getSize(find.widgetWithText(OutlinedButton, 'English'));
+    final out = t.getSize(find.widgetWithText(OutlinedButton, I18n.i.tr('Sign out')));
+    expect(out.height, closeTo(lang.height, 0.5),
+        reason: 'the two footer actions are ${out.height} and ${lang.height} high at 1.6 Arabic');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('shell: a one-place domain goes straight to the place, with no page in between', (t) async {
     await bootApp(t, Shell(api: fakeR('teacher'), onSignedOut: () {}));
     await t.tap(find.text('More'));
@@ -2515,7 +2533,8 @@ void restyle7() {
   testWidgets('R7 staff has summary and salary card', (tester) async {
     await bootApp(tester, Scaffold(body: HrScreen(api: fake9('branch_admin', []))));
     expect(find.byType(HeroCard), findsOneWidget);
-    expect(find.text('Teacher · Math'), findsOneWidget);
+    expect(tester.widgetList<PhraseLine>(find.byType(PhraseLine)).any((w) => w.parts.join('|') == 'Teacher|Math'), isTrue,
+        reason: 'the staff row shows the job title and the department, joined by a middot');
     expect(find.text('9000.00'), findsOneWidget);
   });
   testWidgets('R7 library book availability wraps under the title', (tester) async {
@@ -2542,8 +2561,15 @@ void restyle8() {
     await bootApp(tester, Scaffold(body: PayrollTab(api: fake18('principal', []))));
     await tester.tap(find.text(niceMonth('2026-10')));
     await tester.pumpAndSettle();
-    expect(find.text('Base: 9000.00'), findsOneWidget);
-    expect(find.textContaining('Deductions: 1000.00'), findsOneWidget);
+    // A payslip line is one run: the label and its figure are joined by a no-break space inside a
+    // single part, so the figure can never land on a line of its own away from its label.
+    String flat(String x) => x.replaceAll('\u00a0', ' ');
+    Finder line(String want) => find.byWidgetPredicate((w) => w is Text && flat(w.data ?? '').contains(want));
+    expect(line('Base: 9000.00'), findsOneWidget);
+    expect(line('Deductions: 1000.00'), findsOneWidget);
+    final p = tester.renderObject<RenderParagraph>(line('Base: 9000.00'));
+    final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: p.text.toPlainText().length));
+    expect(boxes.map((b) => b.top.round()).toSet().length, 1, reason: 'the label and its figure split onto two lines');
   });
 }
 
@@ -2573,7 +2599,8 @@ void restyle10() {
   testWidgets('R10 exam card shows subject, question count and start state', (tester) async {
     await bootApp(tester, Scaffold(body: MyExamsScreen(api: fake6('student', []))));
     expect(find.text('Math quiz'), findsOneWidget);
-    expect(find.text('Math · ${niceDate('2026-12-01')}'), findsOneWidget);
+    expect(find.text('Math'), findsOneWidget);
+    expect(find.text(niceDate('2026-12-01')), findsOneWidget);
     expect(find.text('Two questions'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
   });

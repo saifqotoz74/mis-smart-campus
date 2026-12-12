@@ -104,9 +104,10 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
                         Radio<int>(value: i),
                         Expanded(child: TextField(controller: opts[i], maxLength: 200, decoration: InputDecoration(labelText: '${t('Option')} ${i + 1}', filled: true, fillColor: cardColor, counterText: ''))),
                         if (opts.length > 2)
-                          IconButton(
-                            tooltip: t('Remove'),
-                            icon: const Icon(Icons.close),
+                          DestructiveAction(
+                            t('Remove this option'),
+                            compact: true,
+                            icon: Icons.close,
                             onPressed: () => setState(() {
                               opts.removeAt(i).dispose();
                               if (correct == i) {
@@ -122,14 +123,13 @@ class _NewQuestionScreenState extends State<NewQuestionScreen> {
               ),
               if (opts.length < 6) Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => setState(() => opts.add(TextEditingController())), icon: const Icon(Icons.add), label: Text(t('Add an option')))),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: TextField(controller: points, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Points'))),
-                const SizedBox(width: 12),
-                Expanded(child: Pick<String>(label: t('Difficulty'), value: difficulty, items: [for (final d in const ['easy', 'medium', 'hard']) DropdownMenuItem(value: d, child: Text(t(d == 'easy' ? 'Easy' : d == 'medium' ? 'Medium' : 'Hard')))], onChanged: (v) => setState(() => difficulty = v ?? 'medium'))),
-              ]),
+              FieldPair(
+                first: TextField(controller: points, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: deco('Points')),
+                second: Pick<String>(label: t('Difficulty'), value: difficulty, items: [for (final d in const ['easy', 'medium', 'hard']) DropdownMenuItem(value: d, child: Text(t(d == 'easy' ? 'Easy' : d == 'medium' ? 'Medium' : 'Hard')))], onChanged: (v) => setState(() => difficulty = v ?? 'medium')),
+              ),
               if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: InlineError(err!)),
               const SizedBox(height: 16),
-              SizedBox(height: 52, child: FilledButton(onPressed: busy ? null : () => save(subs), child: Text(t('Save question')))),
+              PrimaryAction(t('Save question'), onPressed: busy ? null : () => save(subs), expand: true),
             ]);
           },
         ),

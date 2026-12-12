@@ -35,7 +35,7 @@ class StudentDetailScreen extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${s['full_name']}', style: const TextStyle(fontFamily: displayFont, fontFamilyFallback: [arabicFont], fontSize: 25, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 4),
-                        Text('${s['student_no']} · ${s['grade_name'] != null ? '${s['grade_name']} ${s['class_name']}' : t('no class')}', style: const TextStyle(color: ink2)),
+                        PhraseLine(['${s['student_no']}', s['grade_name'] != null ? '${gradeLabel('${s['grade_name']}')} ${s['class_name']}' : t('no class')], style: const TextStyle(color: ink2)),
                         const SizedBox(height: 8),
                         Pill(t('${s['status']}'.isEmpty ? 'active' : '${s['status']}'), color: active ? okColor : warnColor, icon: active ? Icons.check_circle : Icons.info_outline),
                       ]),
@@ -43,7 +43,7 @@ class StudentDetailScreen extends StatelessWidget {
                   ]),
                 ]),
                 SectionTitle(t('Last 30 days')),
-                Row(children: [
+                StatRow(tiles: [
                   StatTile('${att['present'] ?? 0}', t('Present'), color: okColor),
                   StatTile('${att['absent'] ?? 0}', t('Absent'), color: badColor),
                   StatTile('${att['late'] ?? 0}', t('Late'), color: warnColor),
@@ -57,13 +57,13 @@ class StudentDetailScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${g['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text([g['relation'], g['phone'], g['email']].where((e) => e != null && '$e'.isNotEmpty).join(' · '), style: const TextStyle(color: ink2)),
+                        PhraseLine([for (final e in [g['relation'], g['phone'], g['email']]) if (e != null && '$e'.isNotEmpty) '$e'], style: const TextStyle(color: ink2)),
                       ]),
                     ),
                 ]),
                 if (fees != null && fees['billed'] != null) ...[
                   SectionTitle(t('Fees')),
-                  Row(children: [
+                  StatRow(tiles: [
                     StatTile(money(fees['billed']), t('Billed')),
                     StatTile(money(fees['paid']), t('Paid'), color: okColor),
                     StatTile(money((fees['billed'] as num) - (fees['paid'] as num)), t('Balance'), color: (fees['billed'] as num) > (fees['paid'] as num) ? badColor : null),
@@ -76,7 +76,7 @@ class StudentDetailScreen extends StatelessWidget {
                 SectionTitle(t('Enrollment history')),
                 Panel(children: [
                   if (enr.isEmpty) Text(t('No enrollments yet.'), style: const TextStyle(color: ink2)),
-                  for (final e in enr) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text('${e['year_name']} · ${e['class_name']}')),
+                  for (final e in enr) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: PhraseLine(['${e['year_name']}', '${e['class_name']}'])),
                 ]),
                 const SizedBox(height: 24),
               ]),
@@ -107,7 +107,7 @@ class _ReportCardState extends State<ReportCard> {
           builder: (c, d, _) {
             final rep = d['report'] as Map?;
             final terms = (d['terms'] as List?) ?? [];
-            if (rep == null) return Panel(children: [Text(t('No grades yet.'), style: const TextStyle(color: ink2))]);
+            if (rep == null) return Panel(children: [Text(t('No grade has been recorded yet.'), style: const TextStyle(color: ink2))]);
             final subjects = (rep['subjects'] as List?) ?? [];
             final term = d['term'] as Map?;
             return Panel(children: [
@@ -127,7 +127,7 @@ class _ReportCardState extends State<ReportCard> {
                 Expanded(child: _kv(t('Rank'), rep['class_rank'] == null ? '-' : '${rep['class_rank']} / ${rep['ranked_of']}')),
               ]),
               const Divider(height: 24),
-              if (subjects.isEmpty) Text(t('No grades yet.'), style: const TextStyle(color: ink2)),
+              if (subjects.isEmpty) Text(t('No grade has been recorded yet.'), style: const TextStyle(color: ink2)),
               for (final x in subjects) _subject(x as Map),
             ]);
           },
@@ -147,7 +147,8 @@ class _ReportCardState extends State<ReportCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('${x['subject_name']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-          Text('$pct%  ${x['letter'] ?? ''}', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+          const SizedBox(width: sp12),
+          FigureText('$pct%  ${x['letter'] ?? ''}', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
         const SizedBox(height: 6),
         ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (pct / 100).clamp(0, 1), minHeight: 8, color: color, backgroundColor: lineColor)),
@@ -211,7 +212,7 @@ class _BehaviourListState extends State<BehaviourList> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${n['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${_style('${n['kind']}').$3} · ${n['points']} · ${niceDay('${n['happened_on']}')}${n['by_name'] != null ? ' · ${n['by_name']}' : ''}', style: const TextStyle(fontSize: 12, color: ink2)),
+                        PhraseLine([_style('${n['kind']}').$3, '${n['points']}', niceDay('${n['happened_on']}'), if (n['by_name'] != null) '${n['by_name']}'], style: const TextStyle(fontSize: 12, color: ink2)),
                         if ('${n['details'] ?? ''}'.isNotEmpty) Text('${n['details']}'),
                       ]),
                     ),
